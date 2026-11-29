@@ -334,8 +334,11 @@ function qualityTab(){
 
 // ---------- screen ----------
 function tokenCard(){
-  return `<form class="card rs-login" id="rsTokenForm"><h2>NGL Admin</h2><p class="rs-note">Result Corrections</p>
-    <label class="field"><span>GitHub token</span><input id="rsToken" type="password" autocomplete="off" placeholder="Enter GitHub token"/></label>
+  // A username + password pair so Chrome offers to save the token (and fills it in next time). Stored by Chrome only, not by this page.
+  return `<form class="card rs-login" id="rsTokenForm" method="post" action="#"><h2>NGL Admin</h2><p class="rs-note">Result Corrections</p>
+    <input name="username" type="text" autocomplete="username" value="NGL Result Corrections (GitHub)" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px"/>
+    <label class="field"><span>GitHub token</span><input id="rsToken" name="password" type="password" autocomplete="current-password" placeholder="Enter GitHub token"/></label>
+    <p class="rs-note">Chrome will offer to save it, so it fills in by itself next time.</p>
     <button class="btn" type="submit">Access Admin</button><p class="rs-login-err" id="rsTokenErr" hidden>Enter your GitHub token to make corrections.</p></form>`;
 }
 function banner(){
