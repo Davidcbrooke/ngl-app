@@ -44,7 +44,7 @@ const SCREENS = [
   ['Grow Better', '#/better/grow', 'Be Better', 'marketing social media rebound therapy'],
   ['Connect Better', '#/better/connect', 'Be Better', 'clubs collaboration'],
   ['Group Buying: staff kit', '#/groupbuy', 'Group Buying', 't-shirts quarter zips logo clothing kit order'],
-  ['Contact NGL', '#/help', 'Help', 'email chat call dave']
+  ['Contact NGL', '#/help', 'Help', 'email call dave']
 ];
 const INDEX = [
   ...SCREENS.map(([t, go, where, words]) => ({t, go, where, words})),

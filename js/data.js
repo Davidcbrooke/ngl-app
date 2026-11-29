@@ -74,8 +74,13 @@ export const FAQ = [
   {id:'licence', q:'What does a licence cost, and what do I get?', a:'My club → Licences shows every programme. Explore any programme before you buy; a licence unlocks the lesson plans, ordering at club prices and the family app.', go:'#/club'},
   {id:'pay', q:'How do I pay for an order?', a:'You pay when you order, through Stripe’s secure checkout: card, Apple Pay, Google Pay or Pay by bank from your banking app. Stripe emails your receipt and the order shows as Paid straight away. If you didn’t finish paying, open the order in Shop & orders and choose Finish payment.', go:'#/shop/orders'},
   {id:'parents', q:'What do I give parents?', a:'My club → Family codes: one link and QR code per programme.', go:'#/club'},
-  {id:'judges', q:'How do my coaches become judges?', a:'Share the NGL Judging Pathway link; each judge registers themselves.', go:'#/help'},
-  {id:'contact', q:'Who do I talk to?', a:'Chat with us, email admin@nationalgymnasticsleague.co.uk, or book a call with Dave.', go:'#/help'}
+  {id:'judges', q:'How do my coaches become judges?', a:'Share the NGL Judging Pathway link; each judge registers themselves.', go:'#/judging'},
+  {id:'provide-judge', q:'Do we need to provide a judge?', a:'Clubs should be able to provide a judge if asked to. If you’re a smaller club and that’s difficult, talk to Dave: we don’t want it to stop anyone entering.', go:'#/judging'},
+  {id:'refunds', q:'Can we get a refund?', a:'No. Places can’t be refunded once they’re booked, so check your numbers before you buy.', go:'#/competitions/places'},
+  {id:'spectators', q:'How many spectator tickets do we get?', a:'Every gymnast’s ticket includes 1 spectator ticket. How many extra spectator tickets there are depends on the size of the venue.', go:'#/competitions'},
+  {id:'finals', q:'How do gymnasts qualify for the 2027 National Finals?', a:'Selection is based on all-around scores, so only gymnasts who enter the 4-piece or 6-piece competitions are eligible. Every gymnast still appears on the National League table, so they can see where they rank nationally.', go:'#/competitions/results'},
+  {id:'kit', q:'What should gymnasts wear?', a:'Leotards for girls; leotards and shorts for boys.', go:'#/rules'},
+  {id:'contact', q:'Who do I talk to?', a:'Email admin@nationalgymnasticsleague.co.uk, or book a call with Dave.', go:'#/help'}
 ];
 
 // ---------- Shared NGL content (same for every club) ----------
