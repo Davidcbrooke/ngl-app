@@ -79,7 +79,7 @@ export const FAQ = [
   {id:'refunds', q:'Can we get a refund?', a:'No. Places can’t be refunded once they’re booked, so check your numbers before you buy.', go:'#/competitions/places'},
   {id:'spectators', q:'How many spectator tickets do we get?', a:'Every gymnast’s ticket includes 1 spectator ticket. How many extra spectator tickets there are depends on the size of the venue.', go:'#/competitions'},
   {id:'finals', q:'How do gymnasts qualify for the 2027 National Finals?', a:'Selection is based on all-around scores, so only gymnasts who enter the 4-piece or 6-piece competitions are eligible. Every gymnast still appears on the National League table, so they can see where they rank nationally.', go:'#/competitions/results'},
-  {id:'kit', q:'What should gymnasts wear?', a:'Leotards for girls; leotards and shorts for boys.', go:'#/rules'},
+  {id:'kit', q:'What should gymnasts wear?', a:'Leotards, with shorts if they like: the same for girls and boys.', go:'#/rules'},
   {id:'contact', q:'Who do I talk to?', a:'Email admin@nationalgymnasticsleague.co.uk, or book a call with Dave.', go:'#/help'}
 ];
 
