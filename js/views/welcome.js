@@ -16,15 +16,15 @@ let deferredPrompt = null, installed = false, landOS = isIOS ? 'ios' : /Android/
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; if (document.querySelector('.land')) showGate(); });
 window.addEventListener('appinstalled', () => { installed = true; deferredPrompt = null; if (document.querySelector('.land')) showGate(); });
 
-// Phones and tablets must install the app before using it. Computers see the download page too (install and pin it to
-// the taskbar or Dock), with "Continue in the browser" for clubs and the NGL team at a desk (remembered on that computer).
+// Phones, tablets and computers see the download page first (install it, or pin it to the taskbar or Dock).
+// "Already signed up? Log in" carries on in the browser (remembered in that browser): links from social posts open
+// in the browser, not the installed app, so clubs and parents who already have the app must be able to get in.
 // ?gate always shows it; ?demo and automated tests skip it.
 export function needGate(){
   const q = new URLSearchParams(location.search);
   if (q.has('gate')) return true;
   if (isStandalone || MODE === 'demo' || navigator.webdriver) return false;
-  if (isMobile) return true;
-  let ok = false; try { ok = localStorage.getItem('ngl.browser') === '1'; } catch (_) {}
+  let ok = false; try { ok = localStorage.getItem('ngl.browser') === '1'; } catch (_) {}   // chose "Log in" here before
   return !ok;
 }
 
@@ -57,12 +57,13 @@ export function showGate(){
     <section class="land-hero"><div class="land-bar">${['#E84187', '#F8D438', '#E88230', '#0071B3', '#01AFB8', '#6AA525', '#90276A'].map(c => `<i style="background:${c}"></i>`).join('')}</div>
       <img class="land-icon" src="img/icon-512.png" alt="NGL app icon">
       <h1>The NGL app</h1>
-      <p>Competitions, programmes, awards and results in one place, for British Gymnastics clubs and their families.</p></section>
+      <p>Competitions, programmes, awards and results in one place, for British Gymnastics clubs and their families.</p>
+      <button class="land-login" data-land="browser">Already signed up? <b>Log in</b></button></section>
     <div class="land-wrap">
       <div class="card land-card"><h2>Download the app</h2><p class="land-small">Choose your device</p>
         <div class="osbtns">${os('ios', 'iPhone', APPLE)}${os('android', 'Android', DROID)}${os('pc', 'Computer', PC)}</div>
         <div class="land-stepsbox">${installSteps(landOS)}</div>
-        ${isMobile ? '' : `<p class="land-small" style="margin-top:16px"><a href="#" data-land="browser">Continue in the browser</a></p>`}
+        <p class="land-small" style="margin-top:16px">Already have the app? Open NGL from your ${isMobile ? 'home screen' : 'taskbar or Dock'}, or <a href="#" data-land="browser">log in here</a>.</p>
       </div>
       <div class="card land-card"><h2>What's inside</h2>
         ${[[ico('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3a3 3 0 0 1-3 4M7 5H4a3 3 0 0 0 3 4"/>', '#0073b3'), 'Families', 'Your gymnast’s awards, progress and results: enter your club’s code'],
@@ -75,7 +76,8 @@ export function showGate(){
   root.hidden = false; document.querySelector('.app').hidden = true;
   root.querySelectorAll('[data-land]').forEach(b => b.addEventListener('click', e => { e.preventDefault();
     if (b.dataset.land === 'os') { landOS = b.dataset.v; showGate(); }
-    if (b.dataset.land === 'browser') { try { localStorage.setItem('ngl.browser', '1'); } catch (_) {} location.reload(); return; }
+    if (b.dataset.land === 'browser') { try { localStorage.setItem('ngl.browser', '1'); } catch (_) {}
+      const u = new URL(location.href); u.searchParams.delete('gate'); location.replace(u.href); return; }
     if (b.dataset.land === 'install' && deferredPrompt) { deferredPrompt.prompt(); deferredPrompt.userChoice.then(r => { if (r.outcome === 'accepted') installed = true; deferredPrompt = null; showGate(); }); }
   }));
 }

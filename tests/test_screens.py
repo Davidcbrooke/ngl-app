@@ -44,6 +44,17 @@ def test_download_page(page):
     assert "COMPUTER" in page.p.inner_text(".land").upper()
 
 
+def test_download_page_log_in(page):
+    # Links from social posts open in the phone's browser, not the installed app: signed-up clubs must be able to log in
+    page.p.goto(page.base + "?db=test&gate")
+    page.p.wait_for_selector(".land-login", timeout=20000)
+    assert "LOG IN" in page.p.inner_text(".land-login").upper()
+    page.p.click(".land-login")
+    page.p.wait_for_selector("[data-who=club]", timeout=20000)
+    assert "gate" not in page.p.url and "db=test" in page.p.url
+    assert page.p.evaluate("localStorage.getItem('ngl.browser')") == "1"
+
+
 def test_seven_menu_items_in_order(page):
     page.go(demo=True)
     labels = [t.strip() for t in page.p.locator("#nav a:not(.admin-link) span:first-of-type").all_inner_texts()]

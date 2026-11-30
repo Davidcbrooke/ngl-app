@@ -275,6 +275,7 @@ a.card:hover{border-color:#cfcde3}.nav a{color:#dcdcf2}.nav a.on{color:var(--nav
 .land-hero{background:radial-gradient(circle at 50% 30%,#2a245f 0%,#0a1440 75%);color:#fff;text-align:center;padding:calc(44px + env(safe-area-inset-top,0px)) 24px 76px;border-radius:0 0 34px 34px;position:relative;overflow:hidden}
 .land-bar{position:absolute;left:0;right:0;top:0;display:flex;height:6px}.land-bar i{flex:1}
 .land-icon{width:112px;height:112px;border-radius:26px;box-shadow:0 12px 30px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.25);display:block;margin:0 auto}
+.land-login{margin:20px auto 0;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:10px 22px;border-radius:999px;border:2px solid rgba(255,255,255,.85);background:rgba(255,255,255,.08);color:#fff;font:500 16px var(--body);cursor:pointer}.land-login b{font-weight:900}.land-login:hover,.land-login:focus-visible{background:#fff;color:var(--navy)}
 .land-hero h1{font:900 40px var(--cond);text-transform:uppercase;margin:16px 0 0;color:#fff}.land-hero p{opacity:.88;max-width:34ch;margin:10px auto 0;line-height:1.45}
 .land-wrap{max-width:520px;margin:-44px auto 0;padding:0 16px 40px;position:relative}
 .land-card{margin-bottom:14px}.land-card h2{text-align:center;margin:0 0 4px}
