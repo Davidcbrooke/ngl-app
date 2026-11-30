@@ -27,7 +27,7 @@ const ownersFirst = (a, b) => (b.owner - a.owner) || String(a.name || a.email).l
 
 const demoAdmin = {
   async team(){ return demoTeam; },
-  async setAccess(){ throw new Error(SAMPLE); }, async invite(){ throw new Error(SAMPLE); }, async removeMember(){ throw new Error(SAMPLE); },
+  async setAccess(){ throw new Error(SAMPLE); }, async invite(){ throw new Error(SAMPLE); }, async removeMember(){ throw new Error(SAMPLE); }, async removeClub(){ throw new Error(SAMPLE); },
   async pending(){ return demoPending; },
   async attachPending(){ throw new Error(SAMPLE); },
   async clubs(){ return demoClubs; },
@@ -57,6 +57,18 @@ const fbAdmin = {
   async clubs(){
     return (await all('clubs')).map(c => ({...c, createdAt: c.createdAt ? iso(c.createdAt) : '', licences: {...DEFAULT_LICENCES, ...(c.licences || {})}}))
       .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  },
+  // Remove a club (test or duplicate account). Its places and orders move to another club, or (no other club) the places
+  // are cancelled and the orders marked test, so nothing is left pointing at a club that isn't there. The login itself stays
+  // in Firebase Authentication (delete it there if wanted); signing in with it again just shows an empty club.
+  async removeClub(id, to){
+    const {fs, D} = await fb(), b = fs.writeBatch(D);
+    const [res, ord] = await Promise.all([all('reservations'), all('orders')]);
+    res.filter(r => r.clubId === id && r.status !== 'cancelled').forEach(r => b.update(fs.doc(D, 'reservations', r.id),
+      to ? {clubId: to.id, clubName: to.name || '', movedFromClub: id} : {status: 'cancelled', cancelledAt: fs.serverTimestamp(), cancelledBy: 'admin (club removed)'}));
+    ord.filter(o => o.clubId === id).forEach(o => b.update(fs.doc(D, 'orders', o.id), to ? {clubId: to.id, clubName: to.name || '', movedFromClub: id} : {test: true}));
+    b.delete(fs.doc(D, 'clubs', id));
+    await b.commit();
   },
   async orders(){
     return (await all('orders')).map(o => ({...o, date: iso(o.createdAt), paidAt: o.paidAt ? iso(o.paidAt) : null, sentAt: o.sentAt ? iso(o.sentAt) : null}))

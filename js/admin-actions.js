@@ -29,6 +29,23 @@ export const ADM = {
     m.querySelector('#rmYes').addEventListener('click', async () => { try { await adm.removeMember(b.dataset.email); m.remove(); toast('Access removed'); rerender(); } catch (x) { fail(x); } });
   },
 
+  // Remove a test or duplicate club. Its places and orders move to the club chosen; with none chosen they're cancelled / marked test.
+  async 'adm-club-remove'(b){
+    const [cl, res, ord] = await Promise.all([adm.clubs(), adm.reservations(), adm.orders()]), c = cl.find(x => x.id === b.dataset.club); if (!c) return;
+    const nR = res.filter(r => r.clubId === c.id).length, nO = ord.filter(o => o.clubId === c.id).length;
+    const others = cl.filter(x => x.id !== c.id).sort((a, z) => String(a.name).localeCompare(String(z.name)));
+    const twin = others.find(x => (x.name || '').trim().toLowerCase() === (c.name || '').trim().toLowerCase());
+    const m = modal(`<h2>Remove ${esc(c.name || 'this club')}?</h2>
+      <p>${esc(c.contact || '')} · ${esc(c.email || '')}${c.createdAt ? ' · joined ' + date(c.createdAt) : ''}</p>
+      <p>${nR || nO ? `It has <b>${nR} competition booking${nR === 1 ? '' : 's'}</b> and <b>${nO} order${nO === 1 ? '' : 's'}</b>.` : 'It has no competition bookings or orders.'}</p>
+      ${nR || nO ? `<label class="field"><span>Move them to</span><select id="rcTo"><option value="">Nobody: it’s a test club (cancel the bookings, mark the orders as test)</option>
+        ${others.map(x => `<option value="${esc(x.id)}" ${twin && twin.id === x.id ? 'selected' : ''}>${esc(x.name)} (${esc(x.email || '')})</option>`).join('')}</select></label>` : ''}
+      <p style="font-size:13px;color:var(--muted)">The club disappears from the Club Hub straight away. This can’t be undone; the club could sign up again if it was a mistake.</p>
+      <div class="btn-row"><button class="btn" id="rcYes" style="background:var(--red,#c6152e)">Remove club</button><button class="btn ghost" type="button" data-close>Cancel</button></div>`);
+    m.querySelector('#rcYes').addEventListener('click', async () => { const sel = m.querySelector('#rcTo'), to = sel && sel.value ? others.find(x => x.id === sel.value) : null;
+      try { await adm.removeClub(c.id, to); m.remove(); toast((c.name || 'Club') + ' removed' + (to ? ', bookings moved to ' + to.name : '')); location.hash = '#/admin/clubs'; rerender(); } catch (x) { fail(x); } });
+  },
+
   async 'adm-attach'(b){
     const sel = document.getElementById('att-' + b.dataset.key), id = sel && sel.value; if (!id) return toast('Choose the club first.', false);
     try { const club = (await adm.clubs()).find(c => c.id === id); const n = await adm.attachPending(b.dataset.ids.split(','), club);

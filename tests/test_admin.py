@@ -81,3 +81,13 @@ def test_club_sees_staff_only_admin_login(page):
     txt = page.p.inner_text("#page")
     assert "this is for ngl admin staff only" in txt.lower()
     assert page.p.locator("#admGate #agEmail").count() == 1 and page.p.locator("#admGate #agPw").count() == 1
+
+
+def test_admin_remove_club(page):
+    """Owners can remove a test or duplicate club; the box offers to move its bookings and orders to another club."""
+    page.go("#/admin/clubs/demo", demo=True)
+    page.p.click("[data-act=adm-club-remove]")
+    page.p.wait_for_selector(".modal #rcYes", timeout=15000)
+    assert "REMOVE" in page.p.inner_text(".modal h2").upper()
+    page.p.click(".modal #rcYes")          # sample data: refuses politely, nothing removed
+    page.p.wait_for_selector(".toast", timeout=5000)

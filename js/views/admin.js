@@ -26,7 +26,7 @@ export default async function admin(parts = [], ctx = {}){
   if (sub === 'app') return appFrame(id, me);
   if (MODS[sub] !== undefined) return appModule(sub, me, parts.slice(1));
   const known = SUB.some(s => s[0] === sub) ? sub : '';
-  const body = !allowed(me, known) ? NO_ACCESS : known === '' ? await overview(me) : await ({clubs, orders, competitions, music, team}[known])(id);
+  const body = !allowed(me, known) ? NO_ACCESS : known === '' ? await overview(me) : await ({clubs, orders, competitions, music, team}[known])(id, me);
   return head('NGL Admin', me.owner ? 'Run the league: every NGL admin app in one place.' : `Hello${me.name ? ' ' + esc(me.name) : ''}. These are the apps Dave has given you.`)
     + tabs(SUB.filter(s => allowed(me, s[0])), known, '#/admin') + body;
 }
@@ -104,9 +104,9 @@ async function team(){
     <p class="lead" style="font-size:13px;margin:10px 0 0">They get an email to set their own password, then see only the apps you ticked.</p></div>`;
 }
 
-async function clubs(id){
+async function clubs(id, me){
   const cl = await adm.clubs();
-  if (id) return clubPage(cl.find(c => c.id === id));
+  if (id) return clubPage(cl.find(c => c.id === id), me);
   return `<div class="card"><label class="field" style="margin-top:0"><span>Find a club</span><input id="admFind" placeholder="Club name, contact, email or BG number" data-filter="#admClubs tr.c"></label>
     <table id="admClubs"><tr><th>Club</th><th>Joined</th>${PATHWAYS.slice(0, 4).map(p => `<th title="${esc(p.n)}">${dot(p.k)}</th>`).join('')}<th></th></tr>
     ${cl.map(c => `<tr class="c" data-text="${esc([c.name, c.contact, c.email, c.bgNumber].join(' ').toLowerCase())}"><td><b>${esc(c.name)}</b><br><small style="color:var(--muted)">${esc(c.contact || '')} · ${esc(c.email || '')}</small></td>
@@ -114,7 +114,7 @@ async function clubs(id){
       <td><a class="btn sm ghost" href="#/admin/clubs/${esc(c.id)}">Open</a></td></tr>`).join('')}</table></div>`;
 }
 
-async function clubPage(c){
+async function clubPage(c, me = {}){
   if (!c) return '<div class="card empty">Club not found. <a href="#/admin/clubs">All clubs</a></div>';
   const [ord, res, cal] = await Promise.all([adm.orders(), adm.reservations(), adm.calendar()]);
   const mine = ord.filter(o => o.clubId === c.id), places = res.filter(r => r.clubId === c.id);
@@ -126,7 +126,8 @@ async function clubPage(c){
     <p class="lead" style="font-size:13px;margin:10px 0 0">Licences paid at checkout switch on automatically. Use this for trials, corrections or a licence paid another way.</p></div>
   <div><div class="card" style="margin-bottom:16px"><h2>Orders</h2>${mine.length ? mine.map(o => `<div class="row"><div class="grow"><b>${esc(o.id)}</b><small>${date(o.date)} · ${esc(o.details)} · ${gbp(o.total)}</small></div>${statusPill(o)}</div>`).join('') : '<p class="empty">No orders.</p>'}</div>
   <div class="card"><h2>Competition places</h2>${places.length ? places.map(r => { const k = cal.find(x => x.id === r.compId) || {name: r.compId};
-    return `<div class="row"><div class="grow"><b>${esc(k.name)}</b><small>${r.places} places · ${esc(r.ref || '')}</small></div>${pill(r.status, r.status === 'waiting' ? 'warn' : 'ok')}</div>`; }).join('') : '<p class="empty">No reservations.</p>'}</div></div></div>`;
+    return `<div class="row"><div class="grow"><b>${esc(k.name)}</b><small>${r.places} places · ${esc(r.ref || '')}</small></div>${pill(r.status, r.status === 'waiting' ? 'warn' : 'ok')}</div>`; }).join('') : '<p class="empty">No reservations.</p>'}</div></div></div>
+  ${me.owner ? `<div class="card" style="margin-top:16px"><div class="row" style="border:0"><div class="grow"><b>Remove this club</b><small>For a test account or a club that has joined twice. Its places and orders can move to the right club first.</small></div><button class="btn sm ghost" data-act="adm-club-remove" data-club="${esc(c.id)}">Remove club</button></div></div>` : ''}`;
 }
 
 async function orders(filter = 'post'){
