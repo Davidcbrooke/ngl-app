@@ -65,9 +65,14 @@ def test_log_out_and_back_in(account):
     pg.p.fill("#pw", account["pw"])
     pg.p.click("#f button")
     pg.p.wait_for_selector("#page h1", timeout=20000)
+    pg.route("#/home")     # back in as the same club
+    pg.p.wait_for_function("document.querySelector('#page h1') && document.querySelector('#page h1').innerText.toUpperCase().includes('AUTOTEST')", timeout=15000)
     pg.route("#/shop/orders")
     pg.p.wait_for_selector("#page >> text=Orders & receipts", timeout=20000)
-    pg.p.wait_for_selector("#page table >> text=ORD-", timeout=20000)
+    # The club's orders load. There's an order row only if the card-checkout test ran;
+    # it's skipped while the card script reads the live database, so "No orders yet" is fine too.
+    loaded = pg.p.locator("#page table >> text=ORD-").or_(pg.p.locator("#page .empty >> text=No orders yet"))
+    loaded.first.wait_for(timeout=20000)
 
 
 def test_graduation_shows_for_families(account):
