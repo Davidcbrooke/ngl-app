@@ -1,6 +1,6 @@
 // Data layer. Every screen asks this file for data, never Firebase directly,
 // so the sandbox (sample data) and live (Firebase) run exactly the same screens.
-import { RULES_BASE, CARD_PAY_URL, ADMIN_EMAILS, ENV } from './config.js';
+import { RULES_BASE, CARD_PAY_URL, ADMIN_EMAILS, ENV, BREVO_SIGNUP_URL, FIREBASE } from './config.js';
 import { fb } from './firebase.js';
 import PRICES from './prices.js';
 
@@ -365,6 +365,13 @@ const fbApi = {
     await fs.setDoc(fs.doc(D, 'clubs', cred.user.uid), {name: d.name, contact: d.contact, email: d.email, bgNumber: d.bgNumber || '', phone: d.phone || '', createdAt: fs.serverTimestamp()});
     // Confirm-your-email link (made-up test addresses are skipped)
     if (!/@example\.com$/i.test(d.email)) auth.sendEmailVerification(cred.user).catch(e => console.warn('Verification email not sent', e.code || e));
+    // Add the club to Brevo (welcome email an hour later). Live address only, never tests or sample data; a failure never stops registering.
+    // The token is fetched first and the request uses keepalive, so it still goes when the page reloads straight after.
+    if (ENV === 'live') try {
+      const t = await cred.user.getIdToken();
+      fetch(BREVO_SIGNUP_URL, {method: 'POST', mode: 'no-cors', keepalive: true, headers: {'Content-Type': 'text/plain'}, body: JSON.stringify({uid: cred.user.uid, idToken: t, project: FIREBASE.projectId})})
+        .catch(e => console.warn('Brevo sign-up not sent', e));
+    } catch (e) { console.warn('Brevo sign-up not sent', e); }
     return cred;
   },
   async reset(email){ const {auth, A} = await fb(); return auth.sendPasswordResetEmail(A, email); },

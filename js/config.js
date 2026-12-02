@@ -31,6 +31,10 @@ export const INVOICE = {name: 'SAADI Gymnastics Ltd trading as National Gymnasti
 // Receipt emails ("Email it to me"): same EmailJS service and template as today's hubs (sends from admin@nationalgymnasticsleague.co.uk).
 export const EMAILJS = {serviceId: 'service_3qlufgh', templateId: 'template_8i40iia', publicKey: 'ZSjEpECoOMHkWNB1D'};
 // Card payments: the STAGING copy of the "NGL card payments" Apps Script (Stripe TEST mode, staging database).
+// New club sign-ups -> Brevo list 4 "NGL Club Hub: registered clubs" (Brevo automation 1 sends the welcome email an hour later).
+// Apps Script "NGL Club Hub to Brevo sign-ups" (bookingoffice@) holds the Brevo key and checks the club's own sign-in token
+// against Firestore before adding it. Source: ngl-workspace areas/ngl/club-hub-licensing/scripts/brevo-signup.gs
+export const BREVO_SIGNUP_URL = 'https://script.google.com/macros/s/AKfycbznS0LdsczWgS7poUlevqgDobziGY6CSSU3vjiYk43w0zoX0y_y4tTWeLTZPcQ1aRrA/exec';
 export const CARD_PAY_URL = 'https://script.google.com/macros/s/AKfycbzhIP9CZydepNQ05-rwfN4RqcURJIi-00qVZAJJBe9C-r7Mdu7r_-eamCZFYjzImRH-vw/exec';
 // NGL admins: must match isAdmin() in firestore.rules, and the email must be verified.
 export const ADMIN_EMAILS = ['admin@nationalgymnasticsleague.co.uk', 'bookingoffice@saadigymnastics.co.uk'];
