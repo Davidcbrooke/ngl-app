@@ -24,7 +24,8 @@ export default async function judging(){
     ${waiting.map(i => `<tr><td><b>${esc(i.name)}</b><br><small style="color:var(--muted)">${esc(i.email)}</small></td><td>–</td><td>${pill('Invited' + (i.at ? ' ' + date(i.at) : ''), 'warn')} <button class="btn sm ghost" data-act="judge-link" data-id="${esc(i.id)}">Invite link</button></td></tr>`).join('')}</table></div>`;
   return head('Judging', 'The NGL Judging Pathway: more judges, judging from home, and the same high standard everywhere.') +
     `<div class="card jw-hero"><p><b>Why we’re doing this.</b> Competitions only work with enough good judges, and every club feels the shortage. The NGL Judging Pathway encourages judges back into the sport, makes it easier to judge by judging from home, and builds consistency: the same few judges marking the same piece across the country. Capability grows step by step through the Elevien academy, the NGL quizzes and shadowing.</p>
-     <p><b>How it works for your club.</b> Invite your coaches or staff below. Each judge gets their own Judging Pathway login: they see the judge screens only (register, qualifications and quizzes, apply to judge, their calendar), never your Club Hub.</p></div>
+     <p><b>How it works for your club.</b> Invite your coaches or staff below. Each judge gets their own Judging Pathway login: they see the judge screens only (register, qualifications and quizzes, apply to judge, their calendar), never your Club Hub.</p>
+     <p style="margin:14px 0 0"><button class="btn ghost" data-act="judge-login">Open the Judging Pathway</button> <small style="color:var(--muted)">To log in or register as a judge. Direct link: club.nationalgymnasticsleague.co.uk/#/judge</small></p></div>
     ${why}
     <div class="row" style="border:0;margin:18px 0 8px;padding:0"><h2 class="grow" style="margin:0">Your club’s judges</h2><button class="btn" data-act="judge-invite">Invite a judge</button></div>
     ${list}`;

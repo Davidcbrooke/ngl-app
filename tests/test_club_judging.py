@@ -32,3 +32,17 @@ def test_phone_menu_scrolls(phone):
     assert nav.evaluate("n => getComputedStyle(n).overflowX") == "auto"
     # the current page's button is in view
     assert phone.p.locator("#nav a.on").evaluate("a => { const r = a.getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1; }")
+
+
+def test_open_the_judging_pathway_button(page):
+    """Judging page > Open the Judging Pathway: warns that it logs the club out, then opens the judge login."""
+    page.go("#/judging", demo=True)
+    page.p.click("[data-act=judge-login]")
+    page.p.wait_for_selector(".modal >> text=logs you out of the Club Hub")
+    page.p.click(".modal [data-go]")
+    page.p.wait_for_load_state()
+    assert page.p.evaluate("localStorage.getItem('ngl.who')") == "judge"
+    # With 'judge' remembered, the (test) database copy of the app opens on the Judging Pathway login
+    page.p.goto(page.base + "?db=test")
+    page.p.wait_for_selector(".jg, #authRoot >> text=Judging Pathway", timeout=20000)
+    assert "Judging Pathway" in page.p.inner_text("#authRoot")

@@ -24,6 +24,13 @@ export const totals = lines => { const items = lines.reduce((a, l) => a + l.qty 
 const ACT = {
   // Home: the "Welcome to the new Club Hub" note, hidden once the club has read it (on this device)
   'hide-welcome'(b){ try { localStorage.setItem('ngl-welcome-new-hub', '1'); } catch (e) {} b.closest('.new-hub')?.remove(); },
+  // Judging: open the Judging Pathway login. Judges have their own login, so the club is logged out first
+  // (otherwise the judge screens would offer to make the club's own login a judge). The judge screens have "I'm a club" to come back.
+  async 'judge-login'(){
+    const m = modal(`<h2>Log in as a judge</h2><p class="lead">Judges use their own Judging Pathway login, so this logs you out of the Club Hub first. To come back, choose “I’m a club” on the judge screen and log in again.</p>
+      <div class="row" style="border:0;padding:0;gap:10px;justify-content:flex-end"><button class="btn ghost" data-close>Cancel</button><button class="btn" data-go>Log out and open the Judging Pathway</button></div>`);
+    m.querySelector('[data-go]').onclick = async () => { try { localStorage.setItem('ngl.who', 'judge'); } catch (_) {} await api.signOut(); };
+  },
   // Judging: invite a coach or member of staff to the Judging Pathway (their own login, linked to this club)
   async 'judge-invite'(){
     const m = modal(`<h2>Invite a judge</h2><p class="lead">They get a link to register on the NGL Judging Pathway with your club filled in. They use their own login and only see the judge screens.</p><form>
