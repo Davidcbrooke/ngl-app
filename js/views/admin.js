@@ -42,7 +42,7 @@ function board(me){
 
 // Rebuilt admin apps, each in its own file (js/admin/<id>.js), loaded the first time it's opened. true = has its own stylesheet.
 // value = the app's stylesheet (css/admin-<name>.css), '' = none
-const MODS = {sales: '', finance: 'finance', planning: 'planning', staffing: 'staffing', music: 'music', musicplayer: 'music', results: 'results', judging: 'judging', powerleague: 'powerleague', 'gl-hub': 'glhub', rotation: 'rotation', groupbuy: 'groupbuy', email: 'email', projection: 'projection', mailer: 'mailer'};
+const MODS = {sales: '', finance: 'finance', planning: 'planning', staffing: 'staffing', music: 'music', musicplayer: 'music', results: 'results', judging: 'judging', powerleague: 'powerleague', 'gl-hub': 'glhub', rotation: 'rotation', groupbuy: 'groupbuy', email: 'email', projection: 'projection', mailer: 'mailer', mailouts: 'mailouts'};
 async function appModule(sub, me, rest){
   // Booking emails has no tile of its own: it opens from Competitions and Competition planning (Competitions or Competition planning ticks)
   const a = sub === 'mailer' ? {id: 'competitions', access: 'planning', name: 'Booking emails'} : APPS.find(x => x.id === sub);

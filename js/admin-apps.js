@@ -16,6 +16,14 @@ export const APPS = [
   "icon": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"M3 7l9 6 9-6\"/>"
  },
  {
+  "group": "office",
+  "id": "mailouts",
+  "to": "#/admin/mailouts",
+  "name": "Mail-outs",
+  "desc": "Calendar of every email from Brevo: what went out, what's scheduled or planned, to whom and from whom",
+  "icon": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/><path d=\"M7 14l5 3 5-3\"/>"
+ },
+ {
   "group": "clubs",
   "id": "clubs",
   "name": "Club registrations",

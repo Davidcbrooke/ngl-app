@@ -38,7 +38,7 @@ def test_admin_places_waiting_for_a_club(page):
 def test_admin_has_every_app(page):
     page.go("#/admin", demo=True)
     page.p.wait_for_selector(".appt", timeout=15000)
-    assert page.p.locator(".appt").count() == 20          # the 19 original Admin Hub apps + Orders
+    assert page.p.locator(".appt").count() == 21          # the 19 original Admin Hub apps + Orders + Mail-outs
     hrefs = page.p.eval_on_selector_all(".appt", "els => els.map(e => e.getAttribute('href'))")
     assert all(h.startswith("#/admin/") and not h.startswith("#/admin/app/") for h in hrefs), hrefs   # every app is rebuilt inside the app now
     assert page.p.locator(".appt .livetag").count() == 0
@@ -47,7 +47,7 @@ def test_admin_has_every_app(page):
 def test_admin_team_grid(page):
     page.go("#/admin/team", demo=True)
     page.p.wait_for_selector("input[data-team]", timeout=15000)
-    assert page.p.locator("input[data-team]").count() == 3 * 20          # 3 people x 20 apps
+    assert page.p.locator("input[data-team]").count() == 3 * 21          # 3 people x 21 apps
     assert page.p.locator("input[data-team='christine@example.com']:checked").count() == 4
     assert "CHRISTINE" in page.p.inner_text("#page").upper()
 

@@ -1,0 +1,60 @@
+/* NGL Admin · Mail-outs (js/admin/mailouts.js). App colours from css/app.css; every class starts mo- */
+.mo-root{max-width:1180px}
+.mo-top{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:0 0 12px}
+.mo-top small{color:var(--muted);font-size:13px}
+.mo-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;font-weight:600;color:var(--ink)}
+.mo-legend span{display:inline-flex;align-items:center;gap:6px}
+.mo-legend span::before{content:"";width:12px;height:12px;border-radius:4px;background:var(--c)}
+.mo-legend span.never::before{background:#fff;border:2px solid var(--red)}
+.mo-err{border-left:6px solid var(--warn);background:#fff8ec;font-size:14px;margin-bottom:12px}
+.mo-today{border-left:6px solid var(--ok);font-size:14px;margin-bottom:12px}
+.mo-today small{display:block;color:var(--muted)}
+
+.mo-head{display:flex;align-items:center;gap:8px;margin:8px 0}
+.mo-head h2{margin:0 6px;font-family:var(--cond);font-weight:900;text-transform:uppercase;color:var(--navy);font-size:24px;min-width:200px;text-align:center}
+.mo-head small{color:var(--muted)}
+
+.mo-cal{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.mo-dow,.mo-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.mo-dow span{background:var(--navy);color:#fff;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:6px 8px}
+.mo-day{min-height:96px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:4px;display:flex;flex-direction:column;gap:3px}
+.mo-day:nth-child(7n){border-right:0}
+.mo-day.out{background:var(--wash)}
+.mo-day.out .mo-n{color:#b4b2c8}
+.mo-day.today{background:#fff8ec}
+.mo-day.today .mo-n{background:var(--red);color:#fff;border-radius:999px;padding:0 7px}
+.mo-n{font-size:12px;font-weight:700;color:var(--muted);align-self:flex-start}
+.mo-chip{all:unset;cursor:pointer;display:block;background:var(--c);color:#fff;border-radius:6px;padding:3px 6px;font-size:11.5px;line-height:1.25;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mo-chip i{font-style:normal;opacity:.85;margin-right:4px}
+.mo-chip em,.mo-row em{font-style:normal;background:#fff;color:var(--navy);border-radius:4px;padding:0 4px;margin-right:4px;font-size:10px;font-weight:800}
+.mo-chip.never{background:#fff;color:var(--red);box-shadow:inset 0 0 0 2px var(--red)}
+.mo-chip:hover,.mo-chip:focus-visible{filter:brightness(1.1);outline:2px solid var(--navy);outline-offset:1px}
+
+.mo-sec{font-family:var(--cond);font-weight:900;text-transform:uppercase;color:var(--navy);font-size:18px;margin:22px 0 8px}
+.mo-list{padding:0;overflow:hidden}
+.mo-list .empty{padding:16px}
+.mo-row{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:grid;grid-template-columns:150px minmax(0,1.6fr) minmax(0,1.2fr) 170px;gap:12px;align-items:center;padding:10px 14px 10px 16px;border-bottom:1px solid var(--line);border-left:6px solid var(--c);font-size:14px}
+.mo-row:last-child{border-bottom:0}
+.mo-row:hover{background:var(--wash)}
+.mo-row.auto{cursor:default;--c:var(--perf)}
+.mo-row.never{border-left-color:var(--red);background:#fff5f6}
+.mo-row b{display:block;color:var(--ink)}
+.mo-row small{display:block;color:var(--muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis}
+.mo-when{color:var(--muted);font-size:13px}
+.mo-what b,.mo-to b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mo-row em{background:var(--navy);color:#fff}
+.mo-st{font-weight:700;color:var(--c);font-size:13px}
+.mo-row.never .mo-st{color:var(--red)}
+
+.mo-badge{display:inline-block;background:var(--c);color:#fff;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700}
+.mo-badge.never{background:#fff;color:var(--red);box-shadow:inset 0 0 0 2px var(--red)}
+.mo-det{border-collapse:collapse;width:100%;font-size:14px}
+.mo-det th{text-align:left;color:var(--muted);font-weight:600;padding:6px 12px 6px 0;vertical-align:top;width:90px}
+.mo-det td{padding:6px 0;overflow-wrap:anywhere}
+
+@media (max-width:760px){
+  .mo-day{min-height:64px}
+  .mo-chip{font-size:0;height:8px;padding:0}
+  .mo-chip i,.mo-chip em{display:none}
+  .mo-row{grid-template-columns:1fr;gap:4px}
+}
