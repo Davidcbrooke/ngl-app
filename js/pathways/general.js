@@ -56,7 +56,7 @@ const tabs = {
   async teach(p){
     const club = S.club.name || '';
     const mail = 'mailto:admin@nationalgymnasticsleague.co.uk?subject=' + encodeURIComponent('Training League videos: ' + club) + '&body=' + encodeURIComponent('Hi NGL,\n\nHere are our Training League videos.\n\nFor each video: gymnast first name and surname initial, boy or girl, BG number, age group, training hours and the challenge.\n\nWe confirm parent consent has been given for every gymnast in these videos.\n\nClub: ' + club + '\n');
-    return `<h2 class="flow-h">Training League</h2><p class="lead">13 conditioning challenges for boys and girls, filmed in training and open all season. Every result goes into the live table and onto the gymnast’s NGL Profile Card.</p>
+    return `<h2 class="flow-h">Training League</h2><p class="lead">12 conditioning challenges for boys and girls, filmed in training and open all season. Every result goes into the live table and onto the gymnast’s NGL Profile Card.</p>
       <div class="grid g3">
         <div class="card"><h3>1 · Film in training</h3><p class="lead" style="font-size:14px">Phone side-on, whole body in shot, one take. Say the gymnast’s name and the challenge at the start.</p><a class="btn sm ghost" href="${LINKS.coachGuide}" target="_blank" rel="noopener">Print the coach guide</a></div>
         <div class="card"><h3>2 · Send it to NGL</h3><p class="lead" style="font-size:14px">First name, surname initial, boy or girl, BG number, age group and training hours. Confirm parent consent has been given.</p><a class="btn sm" href="${mail}">Email your videos</a></div>

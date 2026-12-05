@@ -13,7 +13,7 @@ export const SECTIONS = [
    icon: I('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 9v11"/>')},
   {k: 'qualifiers', tag: 'General League', title: 'National Finals qualifiers', sub: 'Who has qualified to represent their region at the NGL National Finals.', src: GH + 'national-qualifier.html?family=1',
    icon: I('<circle cx="12" cy="14" r="6"/><path d="M9 3l3 5 3-5M12 11l1 2 2 .3-1.5 1.4.4 2.1-1.9-1-1.9 1 .4-2.1L9 13.3l2-.3z"/>')},
-  {k: 'training', tag: 'General League · Boys & Girls', title: 'Training League', sub: '13 challenges filmed in training, for boys and girls, with NGL Profile Cards.', src: GH + 'ngl-training-league.html?site=1', dark: true,
+  {k: 'training', tag: 'General League · Boys & Girls', title: 'Training League', sub: '12 challenges filmed in training, for boys and girls, with NGL Profile Cards.', src: GH + 'ngl-training-league.html?site=1', dark: true,
    icon: I('<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>')}
 ];
 const CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';

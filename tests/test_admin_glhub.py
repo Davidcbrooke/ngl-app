@@ -77,7 +77,7 @@ def test_hub_sections_boy_training_league(page):
     open_hub(page, "#/admin/gl-hub/1000001/stats")
     page.p.wait_for_selector("#ghRoot .gh-screen[data-tab=stats] .gh-pl", timeout=10000)
     stats = page.p.inner_text("#ghRoot .gh-screen")
-    for t in ["Training League", "OVR", "1st of 12 · 9-11 · 2-5 hrs", "10m Sprint", "Handstand Hold", "Pommel"]:
+    for t in ["Training League", "OVR", "1st of 12 · 9-11 · 2-5 hrs", "12m Sprint", "Handstand Hold", "Pommel"]:
         assert t.upper() in stats.upper(), t
     page.p.click("#ghRoot .gh-tabs a:has-text('Comps')")
     page.p.wait_for_selector("#ghRoot [data-act=gh-video]", timeout=10000)

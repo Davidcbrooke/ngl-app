@@ -71,7 +71,7 @@ function reservedPanel(comps){
 const RESULTS = [
   ['table', '2027 league table', 'Live results and the National League Table for the 2027 season', 'var(--gen)', 'https://www.nationalgymnasticsleague.co.uk/2027-season-results-and-league-table'],
   ['comp', '2026 results', 'Last season’s results, league table and National Qualifiers', 'var(--red)', 'https://www.nationalgymnasticsleague.co.uk/resultsandleaguetable'],
-  ['fam', 'Training League', '13 challenges filmed in training · NGL Profile Cards', 'var(--perf)', 'https://www.nationalgymnasticsleague.co.uk/training-league']
+  ['fam', 'Training League', '12 challenges filmed in training · NGL Profile Cards', 'var(--perf)', 'https://www.nationalgymnasticsleague.co.uk/training-league']
 ];
 
 export default async function competitions([sub = '']){
