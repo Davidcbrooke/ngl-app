@@ -4,13 +4,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>NGL Rotation Planner</title>
 <meta name="theme-color" content="#1e1a4c">
-<meta name="apple-mobile-web-app-title" content="Rotations">
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/ngl-favicon-32.png">
-<link rel="icon" type="image/png" sizes="192x192" href="/icons/ngl-favicon-192.png">
-<link rel="apple-touch-icon" href="/icons/ngl-apple-touch-icon.png">
-<style>html,body{margin:0;height:100%;background:#1e1a4c}iframe{position:fixed;inset:0;width:100%;height:100%;border:0;display:block}</style>
-</head><body>
-<!-- NGL Rotation Planner lives in the GYMNASTICS-RESULTS repo; this page shows it at a club.nationalgymnasticsleague.co.uk address. -->
-<iframe id="app" title="NGL Rotation Planner" allow="clipboard-read; clipboard-write; fullscreen; screen-wake-lock" allowfullscreen></iframe>
-<script>document.getElementById('app').src='https://davidcbrooke.github.io/GYMNASTICS-RESULTS/NGL_Rotation_Planner.html?app=1'+location.search.replace(/^\?/,'&')+location.hash;</script>
-</body></html>
+<!-- The Rotation Planner is now part of the NGL app (one login for everything): this old address forwards to it.
+     The live gym screen (live/, stream/) and the guide (guide/) stay at their addresses. -->
+<script>location.replace('/#/tools/rotation');</script>
+<style>body{margin:0;background:#1e1a4c;color:#fff;font:16px Roboto,Arial,sans-serif;display:grid;place-items:center;height:100vh}a{color:#fff}</style>
+</head><body><p>Opening the <a href="/#/tools/rotation">NGL Rotation Planner</a>…</p></body></html>

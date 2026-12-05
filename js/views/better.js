@@ -15,7 +15,7 @@ const SUPPORT = [
       actions:[{l:'Book a JustGo demo', href:'https://justgo.com/book-a-demo/'}]},
      {name:'NGL Rotation Planner', kind:'Free NGL tool', headline:'Free for every NGL club',
       text:'Build your weekly session plan once, then show it live on any screen in your gym. It follows the clock, so coaches and gymnasts always know which apparatus they should be on.',
-      actions:[{l:'Open the planner', href:'https://club.nationalgymnasticsleague.co.uk/rotation-planner/'},{l:'How to use it', href:'https://club.nationalgymnasticsleague.co.uk/rotation-planner/guide/', ghost:true}]}
+      actions:[{l:'Open the planner', href:'#/tools/rotation'},{l:'How to use it', href:'https://club.nationalgymnasticsleague.co.uk/rotation-planner/guide/', ghost:true}]}
    ]},
   {id:'coach', name:'Coach Better', c:'#c8202f', tag:'Our coaches are our business',
    intro:'Great clubs are built by great coaches. Coach Better makes development more accessible and more connected, from young leaders and club CPD to high-performance expertise, so knowledge stays in your club and coaches stay in the sport.',

@@ -15,7 +15,7 @@ export const LEVELS = [
 export const BANDS = PRICES.licences.recreational.bands;   // from NGL's price list (prices.json)
 const SAMPLE_URL = 'content/rec-sample.json';
 // Parents open the one NGL app with the club's code
-const ROTA_URL = 'https://club.nationalgymnasticsleague.co.uk/rotation-planner/';
+const ROTA_URL = '#/tools/rotation';   // the Rotation Planner inside the app
 const PIECE_NAMES = {FF: 'Forward Floor', BF: 'Backward Floor', VT: 'Vault', BM: 'Beam', BA: 'Bars', FT: 'Fast Track'};
 const PIECE_COL = {FF: '#4a90d9', BF: '#01afb8', VT: '#5cb85c', BM: '#e8914f', BA: '#7b68ee', FT: '#d9534f'};
 const RUNGS = [{name: 'Beginner', age: 'Guide 4–5 yrs'}, {name: 'Development', age: 'Guide 5–7 yrs'}, {name: 'Proficient', age: 'Guide 7–9 yrs'}, {name: 'Advanced', age: 'Guide 10+'}];
@@ -105,7 +105,7 @@ const sampleNote = what => sample() ? `<div class="card" style="border-left:4px 
 
 // ---------- Teach: Run your class · Lesson plan · Warm-ups · Club plan ----------
 const TEACH = [['', 'Run your class'], ['plan', 'Lesson plan'], ['warmups', 'Warm-ups'], ['club', 'Club plan']];
-function teachPills(sub){ return `<div class="paths" style="margin-bottom:14px">${TEACH.map(([k, l]) => `<a class="${(sub || '') === k ? 'on' : ''}" style="--c:var(--rec)" href="#/programmes/recreational/teach${k ? '/' + k : ''}">${l}</a>`).join('')}<a style="--c:var(--rec)" href="${ROTA_URL}" target="_blank" rel="noopener">Class rotations ↗</a></div>`; }
+function teachPills(sub){ return `<div class="paths" style="margin-bottom:14px">${TEACH.map(([k, l]) => `<a class="${(sub || '') === k ? 'on' : ''}" style="--c:var(--rec)" href="#/programmes/recreational/teach${k ? '/' + k : ''}">${l}</a>`).join('')}<a style="--c:var(--rec)" href="${ROTA_URL}">Class rotations</a></div>`; }
 
 function lessonPlan(){
   const blocks = clubPlan().blocks, now = planNow(), b = blocks.find(x => x.n === UI.block) || blocks[0], p = b.pieces.find(x => x.code === UI.piece);
@@ -174,7 +174,7 @@ function runPick(){
     ${rec ? `<p class="flow-l">1 · Which class?</p>${days.length > 1 ? `<div class="chips">${days.map(d => `<button class="chip ${d === day ? 'on' : ''}" data-act="rec-run-set" data-k="day" data-v="${d}">${d === today ? 'Today' : d.slice(0, 3)}</button>`).join('')}</div>` : ''}
       <div class="bbgrid">${classes.map(c => `<button class="bigbtn ${c.key === UI.run.cls ? 'now' : ''}" data-act="rec-run-set" data-k="cls" data-v="${esc(c.key)}"><b>${hhmm(c.start)}</b><small>${esc(c.day)} · ${c.groups} group${c.groups === 1 ? '' : 's'}</small></button>`).join('')}</div>
       ${cls ? `<p class="flow-l">2 · Which group are you coaching?</p><div class="bbgrid three">${Array.from({length: cls.groups}, (_, gi) => `<button class="bigbtn ${gi === UI.run.gi ? 'now' : ''}" style="border-left:8px solid ${GROUP_COLS[gi][1]}" data-act="rec-run-set" data-k="gi" data-v="${gi}"><b>${esc((cls.names && cls.names[gi]) || GROUP_COLS[gi][0])}</b><small>Rotation ${gi < 3 ? 'A' : 'B'}</small></button>`).join('')}</div>` : ''}`
-    : `<div class="card" style="margin:14px 0"><p class="lead" style="margin:0 0 8px">Add your Recreational classes in the free NGL Rotation Planner and this screen will know each group’s rotation order for you.</p><a class="btn sm ghost" href="${ROTA_URL}" target="_blank" rel="noopener">Open the Rotation Planner ↗</a></div>
+    : `<div class="card" style="margin:14px 0"><p class="lead" style="margin:0 0 8px">Add your Recreational classes in the free NGL Rotation Planner and this screen will know each group’s rotation order for you.</p><a class="btn sm ghost" href="${ROTA_URL}">Open the Rotation Planner</a></div>
       <p class="flow-l">Which piece does your group start on?</p><p class="lead" style="font-size:13px">With up to six groups in the hall, groups start on all six pieces. Your group then goes round the other two pieces in its set.</p>
       <div class="bbgrid three">${pieces.map(c => { const p = b.pieces.find(x => x.code === c); return `<button class="bigbtn ${UI.run.startCode === c ? 'now' : ''}" data-act="rec-run-set" data-k="startCode" data-v="${c}"><b>${esc(p.piece)}</b><small>${esc(p.theme)}</small></button>`; }).join('')}</div>`}
     <p class="flow-l">${rec ? '3 · ' : ''}Which books is your group on?</p>${groupPicker(true)}
