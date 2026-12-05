@@ -423,3 +423,61 @@ function bookingsFix_(go){
   for (let i = 0; i < all.length; i += 400) commitRaw(STAGING, all.slice(i, i + 400));
   Logger.log('Done: ' + writes.length + ' written, ' + dels.length + ' removed. Now run placesBuild.');
 }
+
+// ============================================================================================================
+// ROTATION PLANNER CATCH-UP (5 Dec 2026). After switch-over the old planner page (club.../rotation-planner/,
+// the GYMNASTICS-RESULTS planner) kept saving to ngl-schools. Before that page forwards to the planner in the app,
+// this copies across ONLY Rotation Planner data saved there since the switch-over:
+//   - a club's plan (rotaJson + rotaUpdatedAt) when the old copy is newer than the one in the app; nothing else on
+//     the club is touched (field mask), and a plan saved in the app is never overwritten by an older one;
+//   - clubs that signed up on the old planner after switch-over (new club doc: name, contact, email, source, plan);
+//     accounts that were folded into another at switch-over (mergedFrom) are copied onto that club, never re-created;
+//   - live-screen copies (rotaLive) that are newer, and feedback not already copied.
+// rotaCatchUpCheck() only reports. rotaCatchUp() writes. Safe to run more than once. Then run moveLogins() in
+// "NGL login move" so planner-only sign-ups can log in to the app with their password (it skips existing logins).
+// ============================================================================================================
+function rotaCatchUpCheck(){ return rotaCatchUp_(false); }
+function rotaCatchUp(){ return rotaCatchUp_(true); }
+function rotaCatchUp_(go){
+  const lock = getDoc(STAGING, 'migration/golive');
+  const since = lock && lock.fields && lock.fields.at ? new Date(fromVal_(lock.fields.at)) : new Date('2026-11-27T10:00:00Z');
+  const ms = v => { if (!v) return 0; const d = toDate(v); return isNaN(d) ? 0 : d.getTime(); };
+  const now = new Date(), writes = [], rep = {plansUpdated: [], clubsAdded: [], olderNotCopied: [], live: 0, feedback: 0};
+  const app = {}, mergedTo = {};
+  listAll(STAGING, 'clubs').forEach(c => { app[c.id] = c.data;
+    [].concat(c.data.mergedFrom || []).forEach(m => { mergedTo[String(m).split('/').pop()] = c.id; }); });
+  const patch = (path, obj, mask, mustBeNew) => { const w = doc(path, obj); w.updateMask = {fieldPaths: mask || Object.keys(obj)};
+    if (mustBeNew) w.currentDocument = {exists: false}; return w; };
+
+  listAll(LIVE, 'clubs').forEach(c => { const d = c.data; if (!d.rotaJson && d.source !== 'rotations') return;
+    const id = app[c.id] ? c.id : mergedTo[c.id], name = d.name || '(no name)';
+    if (id) {
+      const a = app[id] || {};
+      if (d.rotaJson && ms(d.rotaUpdatedAt) > since.getTime() && ms(d.rotaUpdatedAt) > ms(a.rotaUpdatedAt)) {
+        writes.push(patch('clubs/' + id, {rotaJson: d.rotaJson, rotaUpdatedAt: toDate(d.rotaUpdatedAt)}, ['rotaJson', 'rotaUpdatedAt']));
+        rep.plansUpdated.push(name + (id !== c.id ? ' (onto ' + (a.name || id) + ')' : '')); }
+      return; }
+    if (ms(d.createdAt) > since.getTime()) {
+      const out = {name: d.name || '', contact: d.contact || '', email: d.email || '', source: 'rotations', createdAt: d.createdAt ? toDate(d.createdAt) : now, movedFrom: LIVE + '/clubs/' + c.id};
+      if (d.rotaJson) { out.rotaJson = d.rotaJson; out.rotaUpdatedAt = d.rotaUpdatedAt ? toDate(d.rotaUpdatedAt) : now; }
+      writes.push(patch('clubs/' + c.id, out, null, true)); rep.clubsAdded.push(name + ' (' + mask(d.email || '') + ')');
+    } else rep.olderNotCopied.push(name + ' (' + mask(d.email || '') + ')');   // left out at switch-over on purpose (tests, removed clubs)
+  });
+
+  const appLive = {}; listAll(STAGING, 'rotaLive').forEach(x => { appLive[x.id] = x.data; });
+  listAll(LIVE, 'rotaLive').forEach(x => { const id = app[x.id] ? x.id : (mergedTo[x.id] || x.id);
+    if (ms(x.data.updatedAt) > since.getTime() && ms(x.data.updatedAt) > ms((appLive[id] || {}).updatedAt)) { writes.push(doc('rotaLive/' + id, x.data)); rep.live++; } });
+
+  const appFb = new Set(listAll(STAGING, 'rotaFeedback').map(x => x.id));
+  listAll(LIVE, 'rotaFeedback').forEach(x => { if (!appFb.has(x.id)) { writes.push(doc('rotaFeedback/' + x.id, Object.assign({}, x.data, {uid: mergedTo[x.data.uid] || x.data.uid || ''}))); rep.feedback++; } });
+
+  Logger.log((go ? 'WRITING' : 'CHECK ONLY (nothing written)') + ' · since switch-over ' + since.toISOString());
+  Logger.log('Plans newer in the old planner (' + rep.plansUpdated.length + '): ' + (rep.plansUpdated.join(', ') || 'none'));
+  Logger.log('Planner sign-ups since switch-over (' + rep.clubsAdded.length + '): ' + (rep.clubsAdded.join(', ') || 'none'));
+  Logger.log('Live-screen copies newer: ' + rep.live + ' · feedback to copy: ' + rep.feedback);
+  Logger.log('Older planner-only accounts not in the app (left as they were): ' + (rep.olderNotCopied.join(', ') || 'none'));
+  if (!go || !writes.length) return rep;
+  for (let i = 0; i < writes.length; i += 400) commitRaw(STAGING, writes.slice(i, i + 400));
+  Logger.log('Done: ' + writes.length + ' writes. Next: run moveLogins in "NGL login move".');
+  return rep;
+}

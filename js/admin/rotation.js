@@ -1,4 +1,4 @@
-// NGL Admin · Rotation Planner clubs. Copied word for word from GYMNASTICS-RESULTS/NGL_Admin.html:
+// NGL Admin · Rotation Planner. Copied word for word from GYMNASTICS-RESULTS/NGL_Admin.html:
 // the same three counts, the Registered Clubs table (Club Hub clubs plus clubs still on the old planner),
 // "Show every Club Hub club", Import Data (paste JSON) and View. Only the shell, look and data layer changed:
 // - Club Hub clubs: Firestore clubs/{uid} (name, contact, email, source, createdAt, rotaJson); Import writes
@@ -14,7 +14,8 @@ import { esc, toast, modal } from '../ui.js';
 
 const OLD_DB_URL = 'https://saadi-rotation-default-rtdb.europe-west1.firebasedatabase.app';   // old Rotation Planner database (read only)
 const LIVE = MODE !== 'demo';
-const S = { clubs: [], showAll: false, loaded: null, loading: false, err: '', oldNote: '', importing: null };
+const S = { clubs: [], feedback: [], fbNote: '', showAll: false, loaded: null, loading: false, err: '', oldNote: '', importing: null };
+const DAY = 864e5, RECENT = 30;   // "in use" = saved or shown on the live screen in the last 30 days
 const redraw = () => document.getElementById('roRoot') && window.NGL_RENDER && window.NGL_RENDER();
 const toDate = v => !v ? null : v.toDate ? v.toDate() : new Date(v);
 function parseRota(j){ try { return j ? (typeof j === 'string' ? JSON.parse(j) : j) : null; } catch (e) { return null; } }
@@ -27,15 +28,18 @@ const rota = (groups, locs, perDay) => ({
 });
 function demoClubs(){
   return [
-    {uid: 'demo-saadi', store: 'hub', name: 'SAADI Gymnastics', contact: 'Dave Brooke', email: 'dave@saadi.example', created: ago(3), source: 'rotations',
+    {uid: 'demo-saadi', store: 'hub', name: 'SAADI Gymnastics', contact: 'Dave Brooke', email: 'dave@saadi.example', created: ago(3), source: 'rotations', updated: ago(1), live: ago(1),
       rota: rota(['Ruby', 'Pink', 'Squad A', 'Squad B'], ['Main floor', 'Vault runway', 'Bars area', 'Beam room'], {mon: 6, wed: 5, sat: 8})},
-    {uid: 'demo-riverside', store: 'hub', name: 'Riverside Gym Academy', contact: 'Jo Evans', email: 'office@riverside.example', created: ago(12), source: 'rotations',
+    {uid: 'demo-riverside', store: 'hub', name: 'Riverside Gym Academy', contact: 'Jo Evans', email: 'office@riverside.example', created: ago(12), source: 'rotations', updated: ago(45),
       rota: rota(['Development', 'Competitive'], ['Sports hall', 'Annexe'], {tue: 4, thu: 4})},
     {uid: 'demo-northgate', store: 'hub', name: 'Northgate Gymnastics Club', contact: 'Sam Patel', email: 'info@northgate.example', created: ago(40), source: 'rotations', rota: null},
     {uid: 'demo-oakfield', store: 'hub', name: 'Oakfield Tumblers', contact: 'Priya Shah', email: 'hello@oakfield.example', created: ago(75), source: 'clubhub', rota: null},
     {uid: 'demo-old-1', store: 'old', name: 'Hillcrest Gymnastics', contact: 'Chris Lowe', email: 'chris@hillcrest.example', created: ago(210), source: 'rotations',
       rota: rota(['Recreational'], ['Hall'], {fri: 3})}
   ];
+}
+function demoFeedback(){
+  return [{id: 'f1', message: 'Could the live screen show the next group as well?', name: 'Jo Evans', clubName: 'Riverside Gym Academy', email: 'office@riverside.example', submittedAt: ago(2), status: 'new'}];
 }
 
 /* ---------- data ---------- */
@@ -48,13 +52,22 @@ async function oldClubs(){
 }
 async function load(){
   S.err = ''; S.oldNote = '';
-  if (!LIVE) { S.clubs = demoClubs(); return; }
+  if (!LIVE) { S.clubs = demoClubs(); S.feedback = demoFeedback(); return; }
   const list = [];
   try {
     const {fs, D} = await fb();
     const snap = await fs.getDocs(fs.collection(D, 'clubs'));
     snap.forEach(d => { const c = d.data(); if (!c.name && !c.email) return;
-      list.push({uid: d.id, store: 'hub', name: c.name || '', contact: c.contact || '', email: c.email || '', created: toDate(c.createdAt), source: c.source || '', rota: parseRota(c.rotaJson)}); });
+      list.push({uid: d.id, store: 'hub', name: c.name || '', contact: c.contact || '', email: c.email || '', created: toDate(c.createdAt), updated: toDate(c.rotaUpdatedAt), source: c.source || '', rota: parseRota(c.rotaJson)}); });
+    // the public live-screen copy: when each club's live screen was last updated
+    try { const lv = await fs.getDocs(fs.collection(D, 'rotaLive')); const at = {};
+      lv.forEach(d => { at[d.id] = toDate((d.data() || {}).updatedAt); }); list.forEach(c => { c.live = at[c.uid] || null; }); }
+    catch (e) { console.warn('Live screen copies not read', e); }
+    // ideas and feedback sent from the planner
+    try { const fbs = await fs.getDocs(fs.collection(D, 'rotaFeedback')); const out = [];
+      fbs.forEach(d => { const x = d.data() || {}; out.push({id: d.id, message: x.message || '', name: x.name || '', clubName: x.clubName || '', email: x.email || '', submittedAt: toDate(x.submittedAt), status: x.status || ''}); });
+      S.feedback = out.sort((a, b) => (b.submittedAt || 0) - (a.submittedAt || 0)); S.fbNote = ''; }
+    catch (e) { console.warn('Feedback not read', e); S.feedback = []; S.fbNote = 'Ideas and feedback couldn’t be loaded with this login.'; }
   } catch (e) {
     console.error(e);
     S.err = e.code === 'permission-denied' ? "This login can't read the Club Hub clubs. Sign in with an NGL admin account for the Club Hub."
@@ -80,14 +93,20 @@ async function reload(){ S.loading = true; redraw(); try { await load(); } final
 
 /* ---------- screen ---------- */
 const usesPlanner = c => c.source === 'rotations' || c.store === 'old' || !!(c.rota && (c.rota.groups || []).length);
+const recent = d => !!d && (Date.now() - d.getTime()) < RECENT * DAY;
+const ukDate = d => d ? d.toLocaleDateString('en-GB') : '—';
+function lastUsed(d){ if (!d) return '<span class="ro-dim">Never saved</span>';
+  const days = Math.floor((Date.now() - d.getTime()) / DAY);
+  return `${ukDate(d)}${days <= 0 ? ' <span class="pill ok">Today</span>' : recent(d) ? '' : ' <span class="ro-dim">(' + days + ' days ago)</span>'}`; }
 const countSessions = r => Object.values((r && r.sessions) || {}).reduce((t, day) => t + Object.values(day || {}).reduce((t2, arr) => t2 + ((arr || []).length || 0), 0), 0);
 
 function statsHTML(){
   const now = new Date(), list = S.clubs.filter(usesPlanner);
   const n = list.filter(c => c.created && c.created.getFullYear() === now.getFullYear() && c.created.getMonth() === now.getMonth()).length;
   const act = list.filter(c => c.rota && (c.rota.groups || []).length > 0).length;
+  const used = list.filter(c => recent(c.updated)).length, live = list.filter(c => recent(c.live)).length;
   const card = (id, v, l) => `<div class="card stat ro-stat"><b id="${id}">${S.loading && !S.clubs.length ? '—' : v}</b><span>${l}</span></div>`;
-  return `<div class="ro-stats">${card('roStatTotal', list.length, 'Registered Clubs')}${card('roStatNew', n, 'New This Month')}${card('roStatActive', act, 'Active (have sessions)')}</div>`;
+  return `<div class="ro-stats">${card('roStatTotal', list.length, 'Registered Clubs')}${card('roStatNew', n, 'New This Month')}${card('roStatActive', act, 'Active (have sessions)')}${card('roStatUsed', used, 'Used in the last 30 days')}${card('roStatLive', live, 'Live screen in the last 30 days')}</div>`;
 }
 function tableHTML(){
   if (S.loading) return '<div class="empty">Loading...</div>';
@@ -97,7 +116,7 @@ function tableHTML(){
   if (!list.length) return toggle + '<div class="empty">No clubs registered yet.</div>';
   const k = l => `<span class="ro-k">${l}</span>`;
   return toggle + `<div class="ro-tw"><table class="ro-table"><thead><tr>
-    <th>Club Name</th><th>Contact</th><th>Email</th><th>Joined</th><th>Groups</th><th>Sessions</th><th>Actions</th>
+    <th>Club Name</th><th>Contact</th><th>Email</th><th>Joined</th><th>Groups</th><th>Sessions</th><th>Last used</th><th>Live screen</th><th>Actions</th>
   </tr></thead><tbody>${list.map(c => {
     const isNew = c.created && (Date.now() - c.created.getTime()) < 7 * 864e5;
     const tag = c.store === 'old' ? '<span class="pill amber">Old planner</span>' : (c.source !== 'rotations' && !usesPlanner(c) ? '<span class="pill">Club Hub only</span>' : '');
@@ -108,18 +127,29 @@ function tableHTML(){
       <td>${k('Joined')}${c.created ? c.created.toLocaleDateString('en-GB') : '—'}</td>
       <td class="ro-groups">${k('Groups')}${((c.rota && c.rota.groups) || []).length}</td>
       <td class="ro-sessions">${k('Sessions')}${countSessions(c.rota)}</td>
+      <td class="ro-used">${k('Last used')}${c.store === 'old' ? '<span class="ro-dim">Old planner</span>' : lastUsed(c.updated)}</td>
+      <td class="ro-live">${k('Live screen')}${c.live ? ukDate(c.live) + (recent(c.live) ? ' <span class="pill ok">In use</span>' : '') : '<span class="ro-dim">Not set up</span>'}</td>
       <td class="ro-acts">${c.store === 'hub' ? `<button class="btn sm" data-act="ro-import" data-uid="${esc(c.uid)}">Import Data</button>` : ''}<button class="btn sm ghost" data-act="ro-view" data-uid="${esc(c.uid)}">View</button></td>
     </tr>`; }).join('')}</tbody></table></div>`;
 }
 function view(){
-  return `<div class="ro-root" id="roRoot"><p class="lead">Registered clubs and data imports for the Rotation Planner</p>
+  return `<div class="ro-root" id="roRoot"><p class="lead">Who has signed up, who is using it, the live screen, ideas and feedback, and data imports</p>
     ${!LIVE ? '' : '<p class="ro-src">Club Hub clubs from this app’s database; old planner clubs read only from the Rotation Planner’s old database.</p>'}
     ${statsHTML()}
     <div class="card ro-panel"><div class="ro-hdr"><h2>Registered Clubs</h2>
-      <span class="ro-hdr-acts"><button class="btn sm ghost" data-act="ro-refresh">↻ Refresh</button></span></div>
+      <span class="ro-hdr-acts"><button class="btn sm ghost" data-act="ro-copy">Copy emails</button><button class="btn sm ghost" data-act="ro-email">Email all</button><button class="btn sm ghost" data-act="ro-refresh">↻ Refresh</button></span></div>
       ${S.oldNote && !S.loading ? `<p class="ro-note">${esc(S.oldNote)}</p>` : ''}
-      <div id="roClubs">${tableHTML()}</div></div></div>`;
+      <div id="roClubs">${tableHTML()}</div></div>
+    ${feedbackHTML()}</div>`;
 }
+
+function feedbackHTML(){
+  const body = S.loading ? '<div class="empty">Loading...</div>' : S.fbNote ? `<p class="ro-note">${esc(S.fbNote)}</p>`
+    : !S.feedback.length ? '<div class="empty">No ideas or feedback yet.</div>'
+    : `<ul class="ro-fb">${S.feedback.map(f => `<li data-fb="${esc(f.id)}"><p>${esc(f.message)}</p><span class="ro-dim">${esc(f.name || 'Someone')}${f.clubName ? ', ' + esc(f.clubName) : ''}${f.email ? ' · <a href="mailto:' + esc(f.email) + '">' + esc(f.email) + '</a>' : ''} · ${ukDate(f.submittedAt)}</span></li>`).join('')}</ul>`;
+  return `<div class="card ro-panel" id="roFeedback"><div class="ro-hdr"><h2>Ideas &amp; Feedback</h2></div>${body}</div>`;
+}
+const plannerEmails = () => [...new Set(S.clubs.filter(usesPlanner).map(c => String(c.email || '').trim()).filter(Boolean))];
 
 /* ---------- import and view ---------- */
 const find = uid => S.clubs.find(x => x.uid === uid);
@@ -137,6 +167,10 @@ const importErr = msg => { const e = document.getElementById('roImportErr'); if 
 
 export const RO = {
   'ro-refresh'(){ reload(); },
+  async 'ro-copy'(){ const e = plannerEmails(); if (!e.length) { toast('No email addresses to copy.'); return; }
+    try { await navigator.clipboard.writeText(e.join('; ')); toast(e.length + ' email addresses copied'); } catch (x) { toast('Couldn’t copy. Your browser blocked it.'); } },
+  'ro-email'(){ const e = plannerEmails(); if (!e.length) { toast('No email addresses yet.'); return; }
+    location.href = 'mailto:?bcc=' + encodeURIComponent(e.join(',')) + '&subject=' + encodeURIComponent('NGL Rotation Planner'); },
   'ro-import'(b){ const c = find(b.dataset.uid); if (c) openImport(c.uid, c.name || 'Club'); },
   'ro-import-cancel'(){ closeImport(); },
   async 'ro-import-do'(b){

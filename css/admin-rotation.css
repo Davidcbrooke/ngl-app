@@ -1,6 +1,6 @@
 /* NGL Admin · Rotation Planner clubs (js/admin/rotation.js). App colours from css/app.css; every class starts ro- */
 .ro-src{color:var(--muted);font-size:13px;margin:-12px 0 16px}
-.ro-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.ro-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:18px}
 .ro-stat{text-align:center}
 @media(max-width:600px){.ro-stats{grid-template-columns:minmax(0,1fr)}.ro-stat{display:flex;align-items:baseline;gap:12px;text-align:left}.ro-stat b{font-size:26px}}
 .ro-panel{padding:0;overflow:hidden}
@@ -41,3 +41,10 @@
 .ro-dlg-err{min-height:1.4em;margin:8px 0 0;color:var(--red);font-weight:600;font-size:13.5px}
 .ro-dlg-acts{justify-content:flex-end}
 .ro-viewline{margin:8px 0}
+
+.ro-dim{color:var(--muted);font-size:12px}
+.ro-panel+.ro-panel{margin-top:18px}
+.ro-fb{list-style:none;margin:0;padding:4px 20px 8px}
+.ro-fb li{padding:12px 0;border-top:1px solid var(--line,#e6e3ef)}
+.ro-fb li:first-child{border-top:0}
+.ro-fb p{margin:0 0 4px}

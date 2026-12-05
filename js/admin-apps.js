@@ -181,8 +181,8 @@ export const APPS = [
   "group": "clubs",
   "id": "rotation",
   "to": "#/admin/rotation",
-  "name": "Rotation Planner clubs",
-  "desc": "Registered clubs and data imports for the Rotation Planner",
+  "name": "Rotation Planner",
+  "desc": "Who has signed up, who is using it, the live screen, ideas and feedback, and data imports",
   "icon": "<path d=\"M20 12a8 8 0 1 1-2.3-5.7\"/><path d=\"M20 4v5h-5\"/>"
  }
 ];

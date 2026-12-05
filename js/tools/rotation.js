@@ -1217,7 +1217,7 @@ function adminHTML(){
       <div class="rp-panel-body" id="feedbackInbox"><p class="s-empty">Loading...</p></div></div>
     <div class="card rp-panel"><div class="rp-panel-hdr"><h2>All Clubs</h2><span class="btn-row" style="margin:0">
       <button class="btn sm ghost" data-act="rp-emailall" title="Open your email with all club emails in BCC">Email All</button><button class="btn sm ghost" data-act="rp-copyemails" title="Copy all emails to clipboard">Copy Emails</button></span></div>
-      <div class="rp-panel-body"><p style="margin:0">Registered clubs, Import Data and View are in <a href="#/admin/rotation">NGL Admin → Rotation Planner clubs</a>.</p></div></div></div>`;
+      <div class="rp-panel-body"><p style="margin:0">Who has signed up, who is using it, feedback and Import Data are in <a href="#/admin/rotation">NGL Admin → Rotation Planner</a>.</p></div></div></div>`;
 }
 function sponsorsAdminHTML(){
   if(!sponsorList.length) return '<p class="s-empty">No sponsors uploaded yet.</p>';

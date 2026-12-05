@@ -1,4 +1,4 @@
-"""NGL Admin · Rotation Planner clubs (sample data): copied from GYMNASTICS-RESULTS/NGL_Admin.html.
+"""NGL Admin · Rotation Planner (sample data): copied from GYMNASTICS-RESULTS/NGL_Admin.html.
 Sample data keeps every change in memory only, so nothing here touches a database."""
 import json
 
@@ -16,10 +16,10 @@ def row(page, uid):
 
 def test_rotation_opens(page):
     open_rotation(page)
-    assert "ROTATION PLANNER CLUBS" in page.p.inner_text("#page h1").upper()
+    assert "ROTATION PLANNER" in page.p.inner_text("#page h1").upper()
     assert page.p.text_content("#roRoot .ro-hdr h2") == "Registered Clubs"
     heads = page.p.locator("#roRoot .ro-table th").all_inner_texts()
-    assert [h.upper() for h in heads] == ["CLUB NAME", "CONTACT", "EMAIL", "JOINED", "GROUPS", "SESSIONS", "ACTIONS"]
+    assert [h.upper() for h in heads] == ["CLUB NAME", "CONTACT", "EMAIL", "JOINED", "GROUPS", "SESSIONS", "LAST USED", "LIVE SCREEN", "ACTIONS"]
 
 
 def test_clubs_list_and_counts(page):
@@ -97,3 +97,13 @@ def test_rotation_on_phone(phone):
     phone.go("#/admin/rotation", demo=True)
     phone.p.wait_for_selector("#roRoot .ro-table tbody tr", timeout=20000)
     assert phone.p.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+
+
+def test_usage_and_feedback(page):
+    open_rotation(page)
+    assert page.p.inner_text("#roStatUsed") == "1"      # SAADI saved yesterday; Riverside 45 days ago
+    assert page.p.inner_text("#roStatLive") == "1"
+    assert "In use" in row(page, "demo-saadi").locator(".ro-live").inner_text()
+    assert "Never saved" in row(page, "demo-northgate").locator(".ro-used").inner_text()
+    assert "days ago" in row(page, "demo-riverside").locator(".ro-used").inner_text()
+    assert "live screen show the next group" in page.p.inner_text("#roFeedback")
