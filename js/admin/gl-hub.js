@@ -280,7 +280,7 @@ function isBoy(id){ return GYM[id] && GYM[id].discipline === "MAG"; }
 function plFor(id){ return PL.byGym[id] || null; }
 function demoPL(){
   function seeded(n){ var x = Math.sin(n * 9.17) * 10000; return x - Math.floor(x); }
-  var base = {sprint:2.3, jump:175, tuck:22, push:20, pull:8, chin:10, dips:9, muscle:4, rope:14, splits:20, mush:12, vsit:25, hand:9};
+  var base = {sprint:2.3, jump:175, tuck:22, push:20, pull:8, chin:10, dips:9, muscle:4, rope:14, mush:12, vsit:25, hand:9};
   var list = [];
   for(var i = 0; i < 12; i++){
     var r = {};
@@ -327,7 +327,7 @@ function plCard(id){
 const PLK = (function(){
   /* Challenges. dir: 1 = higher is better, -1 = lower is better. off: added before rating (pike reach can be below the toes). */
   const CH = [
-    {k:'sprint', n:'10m Sprint', stat:'SPD', unit:'s', dir:-1, step:0.01},
+    {k:'sprint', n:'12m Sprint', stat:'SPD', unit:'s', dir:-1, step:0.01},
     {k:'jump', n:'Standing Long Jump', stat:'POW', unit:'cm', dir:1, step:1},
     {k:'tuck', n:'Tuck Jumps in 30s', stat:'POW', unit:'reps', dir:1, step:1},
     {k:'push', n:'Push-ups in 30s', stat:'STR', unit:'reps', dir:1, step:1},
@@ -336,12 +336,11 @@ const PLK = (function(){
     {k:'dips', n:'Max Dips', stat:'STR', unit:'reps', dir:1, step:1},
     {k:'muscle', n:'Muscle-ups on Rings in 1 min', stat:'STR', unit:'reps', dir:1, step:1},
     {k:'rope', n:'5m Straddle Rope Climb', stat:'STR', unit:'s', dir:-1, step:0.01},
-    {k:'splits', n:'Oversplit Blocks', stat:'FLX', unit:'cm', dir:1, step:1},
-    {k:'mush', n:'Mushroom Circles in 30s', stat:'CTL', unit:'reps', dir:1, step:1},
+    {k:'mush', n:'Max Circles', stat:'CTL', unit:'reps', dir:1, step:1},
     {k:'vsit', n:'V-Sit Hold on Beam', stat:'BAL', unit:'s', dir:1, step:1},
     {k:'hand', n:'Handstand Hold', stat:'CTL', unit:'s', dir:1, step:1}
   ];
-  const STATS = ['SPD','POW','STR','FLX','BAL','CTL'];
+  const STATS = ['SPD','POW','STR','BAL','CTL'];
   /* One set of rules for every age. nLow/unitLow (an easier version for ages 6–11) are not used at present. */
   const young = age => age === '6-8' || age === '9-11';
   const chName = (c, age) => (c.nLow && young(age)) ? c.nLow : c.n;

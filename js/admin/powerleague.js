@@ -22,8 +22,8 @@ const PRIV = 'ngl_power_league_private';
 const GENDERS = ['Boys','Girls'], AGES = ['6-8','9-11','12-14','15+'], HRS = ['2-5','6-10'];
 /* Challenges. dir: 1 = higher is better, -1 = lower is better. off: added before rating (pike reach can be below the toes). */
 const CH = [
-  {k:'sprint', n:'10m Sprint', stat:'SPD', unit:'s', dir:-1, step:0.01,
-   ok:['Standing start behind the line, no rocking start','Time from first movement to chest crossing the 10m line'],
+  {k:'sprint', n:'12m Sprint', stat:'SPD', unit:'s', dir:-1, step:0.01,
+   ok:['Standing start behind the line, no rocking start','Time from first movement to chest crossing the 12m line'],
    no:['False or flying start','Start or finish line out of shot']},
   {k:'jump', n:'Standing Long Jump', stat:'POW', unit:'cm', dir:1, step:1,
    ok:['Both feet behind the line, two-foot take-off, no step','Must stick the landing and hold for 2 seconds','Measured from the line to the back of the nearest heel'],
@@ -49,11 +49,8 @@ const CH = [
   {k:'rope', n:'5m Straddle Rope Climb', stat:'STR', unit:'s', dir:-1, step:0.01,
    ok:['Feet off the floor, legs held in straddle the whole climb','Arms only','Time from leaving the floor to a hand touching the 5m mark'],
    no:['Legs touching or wrapping the rope','Legs dropping out of straddle']},
-  {k:'splits', n:'Oversplit Blocks', stat:'FLX', unit:'cm', dir:1, step:1,
-   ok:['Front heel on a stack of blocks, back leg straight behind','Hips square and down on the floor, held for 2 seconds','Left or right leg, whichever is better: measure the total height of the blocks in cm'],
-   no:['Bent front or back knee','Hips lifted off the floor or turned out']},
-  {k:'mush', n:'Mushroom Circles in 30s', stat:'CTL', unit:'reps', dir:1, step:1,
-   ok:['Hands on the mushroom, legs straight and together','Every full circle counts'],
+  {k:'mush', n:'Max Circles', stat:'CTL', unit:'reps', dir:1, step:1,
+   ok:['Hands on the mushroom, legs straight and together','Count every full circle until the gymnast stops or comes off'],
    no:['Feet or legs touching the mushroom or floor: that circle doesn’t count']},
   {k:'vsit', n:'V-Sit Hold on Beam', stat:'BAL', unit:'s', dir:1, step:1,
    ok:['On a low beam for safety','Legs straight and together, lifted into a V with the chest towards the knees','No hands: hands off the beam','Time runs until the shape breaks'],
@@ -62,7 +59,7 @@ const CH = [
    ok:['Arms straight, legs together, straight body','Freestanding: no wall','Time starts when the feet come together at the top'],
    no:['Walking on the hands, legs apart or bent arms','Time stops when the gymnast moves or comes down']}
 ];
-const STATS = ['SPD','POW','STR','FLX','BAL','CTL'];
+const STATS = ['SPD','POW','STR','BAL','CTL'];
 /* One set of rules for every age. nLow/unitLow (an easier version for ages 6–11) are not used at present. */
 const young = age => age === '6-8' || age === '9-11';
 const chName = (c, age) => (c.nLow && young(age)) ? c.nLow : c.n;
@@ -111,15 +108,15 @@ const today0 = new Date(), ago = n => new Date(today0.getTime() - n * 864e5).toI
 const R = (best, d, prev) => ({best, date:ago(d), history:(prev != null ? [{v:prev, date:ago(d + 21)}] : []).concat([{v:best, date:ago(d)}])});
 function demoData(){
   const g = [
-    {id:'demo-g1', first:'Oliver', init:'H', club:'SAADI Gymnastics', gender:'Boys', age:'9-11', hrs:'6-10', results:{sprint:R(2.18, 12, 2.31), jump:R(186, 12, 179), tuck:R(24, 12), push:R(31, 12, 27), pull:R(9, 12), chin:R(11, 12), dips:R(19, 12), muscle:R(2, 12), rope:R(11.4, 12), splits:R(22, 12), mush:R(17, 12), vsit:R(26, 12), hand:R(31, 12, 24)}},
-    {id:'demo-g2', first:'Harry', init:'P', club:'Riverside Gym Academy', gender:'Boys', age:'9-11', hrs:'6-10', results:{sprint:R(2.25, 20), jump:R(178, 20), tuck:R(22, 20), push:R(28, 20), pull:R(7, 20), chin:R(9, 20), dips:R(16, 20), rope:R(13.2, 20), splits:R(18, 20), mush:R(14, 20), vsit:R(21, 20), hand:R(18, 20)}},
+    {id:'demo-g1', first:'Oliver', init:'H', club:'SAADI Gymnastics', gender:'Boys', age:'9-11', hrs:'6-10', results:{sprint:R(2.18, 12, 2.31), jump:R(186, 12, 179), tuck:R(24, 12), push:R(31, 12, 27), pull:R(9, 12), chin:R(11, 12), dips:R(19, 12), muscle:R(2, 12), rope:R(11.4, 12), mush:R(17, 12), vsit:R(26, 12), hand:R(31, 12, 24)}},
+    {id:'demo-g2', first:'Harry', init:'P', club:'Riverside Gym Academy', gender:'Boys', age:'9-11', hrs:'6-10', results:{sprint:R(2.25, 20), jump:R(178, 20), tuck:R(22, 20), push:R(28, 20), pull:R(7, 20), chin:R(9, 20), dips:R(16, 20), rope:R(13.2, 20), mush:R(14, 20), vsit:R(21, 20), hand:R(18, 20)}},
     {id:'demo-g3', first:'Leo', init:'M', club:'Northgate Gymnastics Club', gender:'Boys', age:'9-11', hrs:'6-10', results:{sprint:R(2.31, 5), jump:R(171, 5), push:R(25, 5), hand:R(12, 5)}},
-    {id:'demo-g4', first:'Amelia', init:'R', club:'SAADI Gymnastics', gender:'Girls', age:'9-11', hrs:'6-10', results:{sprint:R(2.24, 9), jump:R(174, 9), tuck:R(23, 9), push:R(26, 9), pull:R(5, 9), chin:R(8, 9), dips:R(14, 9), muscle:R(1, 9), rope:R(14.8, 9), splits:R(38, 9, 33), mush:R(12, 9), vsit:R(29, 9), hand:R(27, 9)}},
-    {id:'demo-g5', first:'Isla', init:'T', club:'Herts Academy', gender:'Girls', age:'9-11', hrs:'6-10', results:{sprint:R(2.29, 15), jump:R(168, 15), tuck:R(21, 15), push:R(22, 15), splits:R(35, 15), vsit:R(24, 15), hand:R(33, 15)}},
-    {id:'demo-g6', first:'Ava', init:'K', club:'Riverside Gym Academy', gender:'Girls', age:'12-14', hrs:'6-10', results:{sprint:R(2.09, 7), jump:R(198, 7), tuck:R(26, 7), push:R(30, 7), pull:R(8, 7), chin:R(12, 7), dips:R(21, 7), muscle:R(3, 7), rope:R(10.6, 7), splits:R(41, 7), mush:R(16, 7), vsit:R(35, 7), hand:R(44, 7)}},
+    {id:'demo-g4', first:'Amelia', init:'R', club:'SAADI Gymnastics', gender:'Girls', age:'9-11', hrs:'6-10', results:{sprint:R(2.24, 9), jump:R(174, 9), tuck:R(23, 9), push:R(26, 9), pull:R(5, 9), chin:R(8, 9), dips:R(14, 9), muscle:R(1, 9), rope:R(14.8, 9), mush:R(12, 9), vsit:R(29, 9), hand:R(27, 9)}},
+    {id:'demo-g5', first:'Isla', init:'T', club:'Herts Academy', gender:'Girls', age:'9-11', hrs:'6-10', results:{sprint:R(2.29, 15), jump:R(168, 15), tuck:R(21, 15), push:R(22, 15), vsit:R(24, 15), hand:R(33, 15)}},
+    {id:'demo-g6', first:'Ava', init:'K', club:'Riverside Gym Academy', gender:'Girls', age:'12-14', hrs:'6-10', results:{sprint:R(2.09, 7), jump:R(198, 7), tuck:R(26, 7), push:R(30, 7), pull:R(8, 7), chin:R(12, 7), dips:R(21, 7), muscle:R(3, 7), rope:R(10.6, 7), mush:R(16, 7), vsit:R(35, 7), hand:R(44, 7)}},
     {id:'demo-g7', first:'Freya', init:'B', club:'SAADI Gymnastics', gender:'Girls', age:'6-8', hrs:'2-5', results:{sprint:R(2.62, 3), jump:R(132, 3), tuck:R(15, 3), hand:R(6, 3)}},
     {id:'demo-g8', first:'Noah', init:'W', club:'Herts Academy', gender:'Boys', age:'12-14', hrs:'2-5', results:{}},
-    {id:'demo-g9', first:'Sophie', init:'L', club:'Northgate Gymnastics Club', gender:'Girls', age:'9-11', hrs:'2-5', results:{sprint:R(2.41, 30), jump:R(152, 30), tuck:R(18, 30), push:R(17, 30), splits:R(26, 30), vsit:R(15, 30), hand:R(9, 30)}},
+    {id:'demo-g9', first:'Sophie', init:'L', club:'Northgate Gymnastics Club', gender:'Girls', age:'9-11', hrs:'2-5', results:{sprint:R(2.41, 30), jump:R(152, 30), tuck:R(18, 30), push:R(17, 30), vsit:R(15, 30), hand:R(9, 30)}},
     {id:'demo-g10', first:'Jack', init:'D', club:'SAADI Gymnastics', age:'15+', hrs:'6-10', results:{sprint:R(1.96, 40), jump:R(231, 40), push:R(38, 40), pull:R(14, 40), chin:R(16, 40), dips:R(29, 40), muscle:R(7, 40), rope:R(7.9, 40), hand:R(52, 40)}}   // older entry: no gender, so a boy
   ];
   return {G:g, BG:{'demo-g1':'1234567', 'demo-g4':'2345678', 'demo-g6':'3456789', 'demo-g10':'4567890'}};
