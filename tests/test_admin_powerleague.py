@@ -20,7 +20,7 @@ def test_opens_with_gymnast_list(page):
     assert page.p.locator("#tlList tr[data-g]").count() == 10
     # every challenge in, with a BG number on file
     r = row(page, "Oliver H.").inner_text()
-    assert "SAADI Gymnastics" in r and "13 / 13" in r and "✓" in r
+    assert "SAADI Gymnastics" in r and "12 / 12" in r and "✓" in r
     # an older entry with no gender shows as a boy
     assert "Boys" in row(page, "Jack D.").inner_text()
     # the public table link opens the live page
@@ -49,7 +49,7 @@ def test_add_gymnast_and_enter_results(page):
     assert "Maya S. added" in page.toast()
     r = row(page, "Maya S.")
     r.wait_for(timeout=10000)
-    assert "0 / 13" in r.inner_text() and "✓" in r.inner_text()
+    assert "0 / 12" in r.inner_text() and "✓" in r.inner_text()
     assert page.p.input_value("#tlFirst") == ""
 
     # open the results dialog and enter two results
@@ -61,7 +61,7 @@ def test_add_gymnast_and_enter_results(page):
     page.p.click("#tlSave")
     page.p.wait_for_function("!document.getElementById('tlDlg')", timeout=10000)
     assert "2 results saved" in page.p.locator(".toast").last.inner_text()
-    page.p.wait_for_function("[...document.querySelectorAll('#tlList tr[data-g]')].some(r => r.textContent.includes('Maya S.') && r.textContent.includes('2 / 13'))", timeout=10000)
+    page.p.wait_for_function("[...document.querySelectorAll('#tlList tr[data-g]')].some(r => r.textContent.includes('Maya S.') && r.textContent.includes('2 / 12'))", timeout=10000)
 
 
 def test_best_result_stays(page):
@@ -87,7 +87,7 @@ def test_remove_result_and_gymnast(page):
     assert x.inner_text() == "Sure?"
     x.click()
     page.p.wait_for_function("!document.querySelector('#tlDlg [data-act=tl-clear][data-k=hand]')", timeout=10000)
-    assert "3 / 13" in row(page, "Leo M.").inner_text()
+    assert "3 / 12" in row(page, "Leo M.").inner_text()
     d = page.p.locator("#tlDlg [data-act=tl-del]")
     d.click()
     assert d.inner_text() == "Tap again to remove"
