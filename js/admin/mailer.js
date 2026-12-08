@@ -113,10 +113,15 @@ async function loadData(){
   return out;
 }
 // Every booking for the mailer: reservations (email from the club's account) and places waiting for a club (booking email)
+// A club's addresses: its login email, then any others it added under My club > Club details (extraEmails). Each gets its own copy.
+function clubEmails(c){
+  const all = [c.email, ...(Array.isArray(c.extraEmails) ? c.extraEmails : [])].map(e => String(e || '').trim()).filter(Boolean);
+  return all.filter((e, i) => all.findIndex(x => x.toLowerCase() === e.toLowerCase()) === i);
+}
 function bookings(){
   const byId = Object.fromEntries(S.data.clubs.map(c => [c.id, c]));
-  const res = S.data.res.filter(r => r.status !== 'cancelled').map(r => { const c = byId[r.clubId] || {};
-    return {compId: r.compId, clubId: r.clubId || '', email: String(c.email || '').trim(), club: c.name || r.clubName || '', places: r.places, waitlist: r.status === 'waiting'}; });
+  const res = S.data.res.filter(r => r.status !== 'cancelled').flatMap(r => { const c = byId[r.clubId] || {}, to = clubEmails(c);
+    return (to.length ? to : ['']).map(email => ({compId: r.compId, clubId: r.clubId || '', email, club: c.name || r.clubName || '', places: r.places, waitlist: r.status === 'waiting'})); });
   const pend = S.data.pend.filter(p => p.status !== 'cancelled').map(p =>
     ({compId: p.compId, clubId: '', email: String(p.email || '').trim(), club: p.clubName || p.email || '', places: p.places, waitlist: p.status === 'waiting', pending: true}));
   return res.concat(pend);
@@ -124,7 +129,7 @@ function bookings(){
 function hubClubs(){
   if (S.data.clubsErr) { S.hubErr = 'Couldn’t read the Club Hub clubs (' + S.data.clubsErr.replace(/^.*\(|\)\.$/g, '') + ').'; return []; }
   S.hubErr = '';
-  return S.data.clubs.map(c => ({ id: c.id, email: String(c.email||'').trim(), club: c.name || c.email || '' }))
+  return S.data.clubs.flatMap(c => clubEmails(c).map(email => ({ id: c.id, email, club: c.name || c.email || '' })))
     .filter(c => /@/.test(c.email) && !/saadigymnastics\.co\.uk$|nationalgym/i.test(c.email));
 }
 function mailClubs(group, tpl){

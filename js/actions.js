@@ -111,10 +111,18 @@ const ACT = {
       <label class="field"><span>Main contact</span><input id="contact" required value="${esc(c.contact)}"></label>
       <label class="field"><span>BG club number</span><input id="bg" value="${esc(c.bgNumber || '')}"></label>
       <label class="field"><span>Phone</span><input id="phone" type="tel" value="${esc(c.phone || '')}"></label>
+      <label class="field"><span>Other email addresses for NGL emails</span><textarea id="extra" rows="3" placeholder="One per line, e.g. headcoach@yourclub.co.uk">${esc((c.extraEmails || []).join('\n'))}</textarea>
+        <small style="display:block;margin-top:4px;color:var(--muted);font-size:13px">Competition and booking emails go to ${esc(c.email || 'your login email')} and to everyone listed here (up to 5). Your login stays the same.</small></label>
       <p class="err" id="err"></p><div class="btn-row"><button class="btn">Save</button><button class="btn ghost" type="button" data-close>Cancel</button></div></form>`);
     const v = id => m.querySelector('#' + id).value.trim();
     m.querySelector('form').addEventListener('submit', async e => { e.preventDefault();
-      try { await api.updateClub({name: v('name'), contact: v('contact'), bgNumber: v('bg'), phone: v('phone')}); m.remove(); toast('Saved'); location.reload(); }
+      // extra addresses: lower case, no repeats, never the login email itself
+      const login = String(c.email || '').trim().toLowerCase();
+      const extra = [...new Set(v('extra').toLowerCase().split(/[\s,;]+/).filter(Boolean))].filter(x => x !== login);
+      const bad = extra.find(x => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
+      if (bad) { m.querySelector('#err').textContent = `“${bad}” doesn’t look like an email address.`; return; }
+      if (extra.length > 5) { m.querySelector('#err').textContent = 'Up to 5 other email addresses, please.'; return; }
+      try { await api.updateClub({name: v('name'), contact: v('contact'), bgNumber: v('bg'), phone: v('phone'), extraEmails: extra}); m.remove(); toast('Saved'); location.reload(); }
       catch (x) { m.querySelector('#err').textContent = x.message.startsWith('Sample') ? x.message : 'Couldn’t save. Please try again.'; console.error(x); } });
   },
 

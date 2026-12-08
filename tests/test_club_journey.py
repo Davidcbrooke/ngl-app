@@ -56,6 +56,28 @@ def test_basket_order_goes_straight_to_payment(account):
     assert "Not paid" in page_text and "Finish payment" in page_text and "£44" in page_text
 
 
+def test_club_adds_other_email_addresses(account):
+    """My club > Club details: other addresses for NGL emails are checked, tidied and saved on the club record."""
+    pg = account["page"]
+    pg.route("#/club")
+    assert "Emails from NGL" in pg.p.inner_text("#page") and "only" in pg.p.inner_text("#page")
+    pg.p.click("#page [data-act=edit-club] >> nth=0")
+    pg.p.fill("#extra", "not-an-email")
+    pg.p.click(".modal form .btn")
+    assert "doesn’t look like an email address" in pg.p.inner_text(".modal #err")
+    # mixed case, a repeat and the login email itself: two addresses are kept
+    pg.p.fill("#extra", f"Coach@Example.com, coach@example.com\n{account['email']}\nsecretary@example.com")
+    pg.p.click(".modal form .btn")
+    pg.p.wait_for_selector("#page >> text=coach@example.com, secretary@example.com", timeout=20000)
+    saved = pg.p.evaluate("""(async () => { const api = (await import('./js/data.js')).default; return (await api.club()).extraEmails; })()""")
+    assert saved == ["coach@example.com", "secretary@example.com"]
+    # and taken off again
+    pg.p.click("#page [data-act=edit-club] >> nth=0")
+    pg.p.fill("#extra", "")
+    pg.p.click(".modal form .btn")
+    pg.p.wait_for_selector("#page >> text=Add an email", timeout=20000)
+
+
 def test_log_out_and_back_in(account):
     pg = account["page"]
     pg.route("#/club")

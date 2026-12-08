@@ -119,7 +119,7 @@ async function clubPage(c, me = {}){
   const [ord, res, cal] = await Promise.all([adm.orders(), adm.reservations(), adm.calendar()]);
   const mine = ord.filter(o => o.clubId === c.id), places = res.filter(r => r.clubId === c.id);
   return `<p style="margin:0 0 6px"><a href="#/admin/clubs">← All clubs</a></p><h2 style="font-size:24px">${esc(c.name)}</h2>
-  <p class="lead">${esc(c.contact || '')} · ${esc(c.email || '')}${c.phone ? ' · ' + esc(c.phone) : ''}${c.bgNumber ? ' · BG ' + esc(c.bgNumber) : ''}</p>
+  <p class="lead">${esc(c.contact || '')} · ${esc(c.email || '')}${c.phone ? ' · ' + esc(c.phone) : ''}${c.bgNumber ? ' · BG ' + esc(c.bgNumber) : ''}${(c.extraEmails || []).length ? '<br>Also emailed: ' + esc(c.extraEmails.join(', ')) : ''}</p>
   <div class="grid g2"><div class="card"><h2>Licences</h2>${PATHWAYS.map(p => { const L = c.licences[p.k] || {};
     return `<div class="row"><span class="dot" style="background:${p.c}"></span><div class="grow"><b>${esc(p.n)}</b><small>${esc(L.label || '')}${L.band ? ' · ' + esc(L.band) : ''}${L.renews ? ' · renews ' + date(L.renews) : ''}</small></div>
       ${['soon'].includes(L.status) ? '' : on(L) && p.k !== 'general' ? `<button class="btn sm ghost" data-act="adm-lic" data-club="${esc(c.id)}" data-path="${p.k}" data-to="off">Switch off</button>` : p.k === 'general' ? pill(L.label || '', 'ok') : `<button class="btn sm" data-act="adm-lic" data-club="${esc(c.id)}" data-path="${p.k}" data-to="on">Switch on</button>`}</div>`; }).join('')}
