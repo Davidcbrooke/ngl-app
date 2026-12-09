@@ -1,4 +1,4 @@
-import api from '../data.js';
+﻿import api from '../data.js';
 import { esc, date, dot, pill, tabs, head, ic } from '../ui.js';
 if (!document.querySelector('link[data-comp-css]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/competitions.css'; l.dataset.compCss = '1'; document.head.appendChild(l); }
 
@@ -68,13 +68,14 @@ function reservedPanel(comps){
   return `<div class="card comp-mine"><h2>Your reserved competitions</h2><p class="lead" style="margin:0 0 8px">Buy your reserved places on JustGo Events: <b>Buy now</b> takes you straight to the competition. Three months before each competition it goes on general sale to every club, so buy before then to keep your places.</p>
     ${mine.map(c => { const st = bookingState(c); return `<div class="row"><div class="grow"><b>${dot(c.path)} ${esc(c.name)}</b><small>${date(c.date)} · ${esc(c.who)} · ${c.reserved} places${c.bought ? '' : stageOf(c) === 'open' ? ' · on general sale now: buy to keep your places' : ' · buy before general sale on ' + date(generalSaleFrom(c))}</small></div>${st.pill}${st.act}</div>`; }).join('')}</div>`;
 }
+// Results & league tables live inside the hub (no longer on the public website): each page fills the screen in an iframe
+const GHR = 'https://davidcbrooke.github.io/GYMNASTICS-RESULTS/';
 const RESULTS = [
-  ['table', '2027 league table', 'Live results and the National League Table for the 2027 season', 'var(--gen)', 'https://www.nationalgymnasticsleague.co.uk/2027-season-results-and-league-table'],
-  ['comp', '2026 results', 'Last season’s results, league table and National Qualifiers', 'var(--red)', 'https://www.nationalgymnasticsleague.co.uk/resultsandleaguetable'],
-  ['fam', 'Training League', '12 challenges filmed in training · NGL Profile Cards', 'var(--perf)', 'https://www.nationalgymnasticsleague.co.uk/training-league']
+  ['2027', '2027 season', 'Road to the Finals, National League Table and Competition Results', GHR + 'ngl-live-league-2027.html?family=1'],
+  ['2026', '2026 results', 'Every 2026 competition and the 2026 National League Table', GHR + 'RESULTS-VIEWER.HTML'],
+  ['training', 'Training League', '12 challenges filmed in training · NGL Profile Cards', GHR + 'ngl-training-league.html?site=1']
 ];
-
-export default async function competitions([sub = '']){
+export default async function competitions([sub = '', which = '']){
   const comps = await api.competitions();
   let body;
   if (sub === 'places') {
@@ -96,8 +97,10 @@ export default async function competitions([sub = '']){
         ${g.url ? `<audio controls preload="none" src="${esc(g.url)}" style="height:32px;margin-top:6px;max-width:100%"></audio>` : ''}<div class="upbar" id="up-${esc(m.ev.id)}-${esc(g.id)}" hidden><i></i></div></div>
         <label class="btn sm ${g.file ? 'ghost' : ''}" style="cursor:pointer">${g.file ? 'Replace' : 'Upload MP3'}<input type="file" accept="audio/mpeg,.mp3" hidden data-music="${esc(m.ev.id)}" data-gym="${esc(g.id)}"></label></div>`).join('')}</div>`; }).join('');
   } else if (sub === 'results') {
-    body = `<div class="grid g3">${RESULTS.map(x => `<a class="card tile" href="${x[4]}" target="_blank" rel="noopener">${ic(x[0], x[3])}<div><b>${x[1]} ↗</b><br><small style="color:var(--muted)">${x[2]}</small></div></a>`).join('')}</div>
-    <p class="lead" style="margin-top:14px">Share these with parents: <a href="#/club">My club → Family codes</a> has a link and QR code for the General League Family Hub.</p>`;
+    const r = RESULTS.find(x => x[0] === which) || RESULTS[0];
+    body = `<div class="chips" style="margin-bottom:12px">${RESULTS.map(x => `<a class="chip ${x === r ? 'on' : ''}" style="text-decoration:none" href="#/competitions/results/${x[0]}">${x[1]}</a>`).join('')}</div>
+    <p class="lead" style="margin:0 0 10px">${r[2]}. Parents see the same in the NGL app with your <a href="#/club">General League family code</a>.</p>
+    <div class="card" style="padding:0;overflow:hidden"><iframe title="${r[1]}" src="${r[3]}" style="width:100%;height:calc(100vh - 230px);min-height:620px;border:0;display:block"></iframe></div>`;
   } else {
     body = stages() + `<h2 style="margin:18px 0 8px">All competitions</h2>
     <div class="card comp-wrap"><table class="comp-all">

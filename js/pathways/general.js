@@ -10,8 +10,6 @@ const GR = 'https://davidcbrooke.github.io/GYMNASTICS-RESULTS/';
 const IMG = 'img/pathways/';
 export const LINKS = {
   powerLeague: GR + 'ngl-training-league.html', get parents(){ return S.code ? appLink('?code=' + encodeURIComponent(S.code)) : appLink('#/family/general'); },
-  league2027: 'https://www.nationalgymnasticsleague.co.uk/2027-season-results-and-league-table',
-  results2026: 'https://www.nationalgymnasticsleague.co.uk/resultsandleaguetable', qualifiers: GR + 'national-qualifier.html',
   coachGuide: GR + 'ngl-training-league-coach-guide.pdf'
 };
 const RULES = {
@@ -52,7 +50,7 @@ const tabs = {
       <h2>Coming up</h2><div class="card">${S.comps.slice(0, 4).map(compRow).join('') || '<p class="empty">The 2027 General League dates will appear here.</p>'}</div>
       <div class="grid g3" style="margin-top:16px">
         <a class="card tile" href="#/programmes/general/compete">${ic('rules', p.c)}<div><b>Rules by level</b><br><small style="color:var(--muted)">Girls and boys, Levels 1–4</small></div></a>
-        <a class="card tile" href="${LINKS.league2027}" target="_blank" rel="noopener">${ic('table', p.c)}<div><b>2027 league table ↗</b><br><small style="color:var(--muted)">Live results and the National League Table</small></div></a>
+        <a class="card tile" href="#/competitions/results/2027">${ic('table', p.c)}<div><b>2027 season</b><br><small style="color:var(--muted)">Road to the Finals, league table and results</small></div></a>
         <a class="card tile" href="#/programmes/general/awards">${ic('book', p.c)}<div><b>General Skills Book</b><br><small style="color:var(--muted)">£4 a book, out now</small></div></a></div>`;
   },
   async teach(p){
@@ -89,9 +87,9 @@ const tabs = {
       <div class="chips" style="margin-bottom:12px">${['girls', 'boys'].map(k => `<button class="chip ${g === k ? 'on' : ''}" data-act="gl-gender" data-v="${k}">${RULES[k].label}</button>`).join('')}</div>
       <h2>2027 dates · ${R.label}</h2><div class="card">${dates.map(compRow).join('') || '<p class="empty">The 2027 dates will appear here.</p>'}</div>
       <h2 style="margin-top:20px">League tables & results</h2><div class="grid g3">
-        <a class="card tile" href="${LINKS.league2027}" target="_blank" rel="noopener">${ic('table', p.c)}<div><b>2027 league table ↗</b><br><small style="color:var(--muted)">Live results and the National League Table</small></div></a>
-        <a class="card tile" href="${LINKS.results2026}" target="_blank" rel="noopener">${ic('comp', p.c)}<div><b>2026 results ↗</b><br><small style="color:var(--muted)">Last season’s results and league table</small></div></a>
-        <a class="card tile" href="${LINKS.qualifiers}" target="_blank" rel="noopener">${ic('comp', p.c)}<div><b>National Qualifiers ↗</b><br><small style="color:var(--muted)">Regional qualification</small></div></a></div>
+        <a class="card tile" href="#/competitions/results/2027">${ic('table', p.c)}<div><b>2027 season</b><br><small style="color:var(--muted)">Road to the Finals, league table and results</small></div></a>
+        <a class="card tile" href="#/competitions/results/2026">${ic('comp', p.c)}<div><b>2026 results</b><br><small style="color:var(--muted)">Last season’s results and league table</small></div></a>
+        <a class="card tile" href="#/competitions/results/training">${ic('comp', p.c)}<div><b>Training League</b><br><small style="color:var(--muted)">Live challenge table</small></div></a></div>
       <div class="flow-hrow" style="margin-top:20px"><h2 style="margin:0">Rules 2027 · ${R.label} (${R.name})</h2><a class="btn sm ghost" href="${R.pdf}" target="_blank" rel="noopener">Download all levels (PDF)</a></div>
       <div class="chips" style="margin:10px 0">${['1', '2', '3', '4'].map(k => `<button class="chip ${lv === k ? 'on' : ''}" data-act="gl-level" data-v="${k}">Level ${k}</button>`).join('')}</div>
       <div class="grid g2">${[[a, 'Competition rules'], [a + 1, 'Common deductions']].map(([n, t]) => `<figure class="card" style="margin:0"><a href="${R.dir}page-${P2(n)}.jpg" target="_blank" rel="noopener" title="Open full size"><img loading="lazy" src="${R.dir}page-${P2(n)}.jpg" alt="${R.label} Level ${lv} ${t.toLowerCase()}" style="width:100%;border-radius:8px"></a><figcaption class="lead" style="margin:8px 0 0">Level ${lv} · ${t} · tap to enlarge</figcaption></figure>`).join('')}</div>
