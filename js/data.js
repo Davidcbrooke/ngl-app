@@ -18,7 +18,7 @@ const demo = {
     preschool:   {status:'live', label:'Licence live', renews:'2027-09-01', band:'25–49 Pre-School gymnasts', packs:{pack2:true}},
     schools:     {status:'live', label:'Licence live', renews:'2027-10-25', band:'250–399 gymnasts', code:'SAADI-7K4P'},
     recreational:{status:'live', label:'Licence live', renews:'2027-04-02', band:'100–249 gymnasts', code:'SAADI-R9TQ'},
-    general:     {status:'waived', label:'Fee waived for 2027'},
+    general:     {status:'waived', label:'Fee waived for 2027', code:'SAADI-G4LT'},
     performance: {status:'soon', label:'Coming 2027'},
     university:  {status:'soon', label:'Coming soon'},
     masters:     {status:'soon', label:'Coming soon'}
@@ -128,6 +128,7 @@ const demoApi = {
   async claimPending(){ return 0; },
   async club(){ return demo.club; },
   async licences(){ return demo.licences; },
+  async generalCode(){ return demo.licences.general.code; },
   async competitions(){ return demo.competitions; },
   async music(){ return demo.music; },
   // The sample club's group-buying invoice (Shop & orders: Not paid · Finish payment) comes first
@@ -172,7 +173,26 @@ const fbApi = {
     CLUB = {email: u.email, ...(snap.exists() ? snap.data() : {name: 'Your club', contact: '', none: true})};   // none = an NGL team login with no club
     return CLUB;
   },
-  async licences(){ const c = await this.club(); return {...DEFAULT_LICENCES, ...(c.licences || {})}; },
+  async licences(){ const c = await this.club(), lic = {...DEFAULT_LICENCES, ...(c.licences || {})};
+    if (c.generalCode) lic.general = {...lic.general, code: c.generalCode};
+    return lic; },
+  // General League family code: every club has one (the 2027 licence fee is waived), made the first time it's needed.
+  // familyCodes/{CODE} = {programme:'general', clubId, clubName, status:'active'}; the club keeps it as clubs/{uid}.generalCode.
+  async generalCode(){
+    const c = await this.club(); if (c.none) return '';
+    if (c.generalCode) return c.generalCode;
+    const {fs, A, D} = await fb(), uid = A.currentUser.uid;
+    const stop = /^(GYMNASTICS?|GYM|CLUB|THE|ACADEMY|LTD|LIMITED|CIC|AND|OF)$/;
+    const word = (String(c.name || 'CLUB').toUpperCase().replace(/[^A-Z ]/g, ' ').split(/\s+/).filter(w => w && !stop.test(w))[0] || 'CLUB').slice(0, 10);
+    for (let n = 0; n < 5; n++) {
+      const k = code(word).slice(0, word.length + 5);   // WORD-XXXX, like the other family codes
+      try { await fs.setDoc(fs.doc(D, 'familyCodes', k), {programme: 'general', clubId: uid, clubName: c.name || '', status: 'active', createdAt: fs.serverTimestamp()}); }
+      catch (e) { if (e.code === 'permission-denied' && n < 4) continue; throw e; }   // taken (or not allowed): try another
+      await fs.updateDoc(fs.doc(D, 'clubs', uid), {generalCode: k});
+      CLUB.generalCode = k; return k;
+    }
+    return '';
+  },
   // NGL owner (ADMIN_EMAILS) or team member (adminUsers/{email}, set in NGL Admin > Team). Email must be confirmed.
   async adminMe(){
     if (ADMIN_ME !== undefined) return ADMIN_ME;

@@ -1,9 +1,9 @@
 // Parents in the one NGL app. One code box for every programme: the code is LOOKED UP (familyCodes/{CODE}),
 // never guessed from its format, so a code can only mean one programme at one club.
-//   familyCodes/{CODE} = {programme: 'preschool'|'schools'|'recreational', clubId, clubName, status: 'active'|'inactive',
+//   familyCodes/{CODE} = {programme: 'preschool'|'schools'|'recreational'|'general', clubId, clubName, status: 'active'|'inactive',
 //                         expires?, key? (Recreational content), term? (Recreational), plan? (Pre-School term plan), season?}
 // The phone keeps a list of the family's codes (localStorage 'ngl.family') and re-checks each one every time the app opens,
-// so a code whose licence has lapsed locks again. General League needs no code.
+// so a code whose licence has lapsed locks again. General League has a code like the others (each club's, from My club).
 // Each programme is its own module: js/family/<programme>.js
 //   export default async function render(ctx) -> HTML   ctx = {code, doc, clubName, parts, demo}
 //   export function after(ctx)  (optional: runs after the HTML is on screen)
@@ -21,7 +21,8 @@ export const PROGRAMMES = {
 const DEMO_CODES = {
   'SAADI-P2K4': {programme: 'preschool', clubId: 'demo', clubName: 'SAADI Gymnastics', status: 'active'},
   'SAADI-7K4P': {programme: 'schools', clubId: 'demo', clubName: 'SAADI Gymnastics', status: 'active', season: '2026/27'},
-  'SAADI-R9TQ': {programme: 'recreational', clubId: 'demo', clubName: 'SAADI Gymnastics', status: 'active', key: 'demo'}
+  'SAADI-R9TQ': {programme: 'recreational', clubId: 'demo', clubName: 'SAADI Gymnastics', status: 'active', key: 'demo'},
+  'SAADI-G4LT': {programme: 'general', clubId: 'demo', clubName: 'SAADI Gymnastics', status: 'active'}
 };
 const LS = 'ngl.family';
 const DOCS = {};

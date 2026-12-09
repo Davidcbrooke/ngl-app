@@ -171,7 +171,10 @@ service cloud.firestore {
     // Parents (not signed in): look up ONE family code at a time (never list them), the club's live timetable, Graduations
     match /familyCodes/{code} { allow get: if true; allow list: if isAdmin(); allow write: if isAdmin() || clubsTeam();
       // a club keeps its own Pre-School term plan up to date (nothing else on the code)
-      allow update: if signedIn() && resource.data.clubId == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['plan', 'updatedAt']); }
+      allow update: if signedIn() && resource.data.clubId == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['plan', 'updatedAt']);
+      // a club makes its own General League code (new codes only; a code already taken can't be overwritten)
+      allow create: if signedIn() && request.resource.data.clubId == request.auth.uid && request.resource.data.programme == 'general'
+        && request.resource.data.status == 'active' && request.resource.data.keys().hasOnly(['programme', 'clubId', 'clubName', 'status', 'createdAt']); }
     match /rotaLive/{clubId} { allow read: if true; allow write: if own(clubId) || isAdmin(); }
     // Rotation Planner: sponsor logos on every club's planner and live screen (anyone can see them; NGL adds and removes them),
     // and clubs' ideas (a club sends its own as 'new'; the NGL team reads them and marks them read)

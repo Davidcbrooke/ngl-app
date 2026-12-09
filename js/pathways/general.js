@@ -1,4 +1,4 @@
-// General League: compete locally, score nationally. Standard pathway model (DESIGN.md 6a).
+﻿// General League: compete locally, score nationally. Standard pathway model (DESIGN.md 6a).
 // Content and links follow today's General League hub (club.nationalgymnasticsleague.co.uk/general/).
 // The Skills Book is bought through the Club Hub's own checkout (same as every product), not a separate link.
 import { appLink } from '../config.js';
@@ -9,7 +9,7 @@ import { product, postageFor } from '../prices.js';
 const GR = 'https://davidcbrooke.github.io/GYMNASTICS-RESULTS/';
 const IMG = 'img/pathways/';
 export const LINKS = {
-  powerLeague: GR + 'ngl-training-league.html', get parents(){ return appLink('#/family/general'); },
+  powerLeague: GR + 'ngl-training-league.html', get parents(){ return S.code ? appLink('?code=' + encodeURIComponent(S.code)) : appLink('#/family/general'); },
   league2027: 'https://www.nationalgymnasticsleague.co.uk/2027-season-results-and-league-table',
   results2026: 'https://www.nationalgymnasticsleague.co.uk/resultsandleaguetable', qualifiers: GR + 'national-qualifier.html',
   coachGuide: GR + 'ngl-training-league-coach-guide.pdf'
@@ -22,14 +22,16 @@ const GB = product('gbook');
 export const BOOK = {price: GB.price, rrp: GB.rrp};   // from NGL's price list (prices.json)
 export const postage = postageFor;
 export const UI = {gender: 'girls', level: '1', qty: 20};
-const S = {club: null, comps: [], music: []};
+const S = {club: null, comps: [], music: [], code: ''};
 const forGender = c => /boys|mag/i.test(c.who) ? 'boys' : /girls|wag/i.test(c.who) && !/boys/i.test(c.who) ? 'girls' : 'both';
 export const parentMessage = () => { const club = (S.club && S.club.name) || 'our club';
-  return `Hi everyone,\n\n${club} competes in the NGL General League. You can follow every result, the National League Table and the Training League here:\n${LINKS.parents}\n\nSave it to your phone’s home screen so it’s always to hand.\n\nThank you,\n${club}`; };
+  return `Hi everyone,\n\n${club} competes in the NGL General League. In the NGL app you can fill in your gymnast’s General Skills Book, follow the Road to the National Finals, every result, the National League Table and the Training League:\n${LINKS.parents}\n${S.code ? '\nOur General League code is ' + S.code + '.\n' : ''}\nInstall the app on your phone so it’s always to hand.\n\nThank you,\n${club}`; };
 
 async function ready(){
   const [club, comps, music] = await Promise.all([api.club(), api.competitions(), api.music()]);
-  S.club = club; S.comps = comps.filter(c => c.path === 'general'); S.music = music; return S;
+  S.club = club; S.comps = comps.filter(c => c.path === 'general'); S.music = music;
+  try { S.code = await api.generalCode(); } catch (e) { console.warn('General League code not made yet', e.code || e); }
+  return S;
 }
 const compRow = c => `<div class="row"><div style="text-align:center;min-width:54px"><small style="color:var(--muted);font-weight:700">${date(c.date, {month: 'short'}).toUpperCase()}</small><br><b style="font:900 24px var(--cond);color:var(--navy)">${date(c.date, {day: 'numeric'})}</b></div>
   <div class="grow"><b>${esc(c.name)}</b><small>${esc(c.where)} · ${esc(c.who)}</small></div>
@@ -96,11 +98,11 @@ const tabs = {
       <p class="lead" style="font-size:13px;margin-top:10px">Based on the FIG Code of Points except where NGL changes are noted.</p>`;
   },
   async families(p){
-    return `<div class="card"><h2>Family Hub</h2><p class="lead">Share one link with your parents and gymnasts. It takes them to the NGL results, the National League Table and the Training League, and soon to each gymnast’s own General League Hub.</p>
+    return `<div class="card"><h2>Family Hub</h2><p class="lead">Share your General League code${S.code ? ' <b>' + esc(S.code) + '</b>' : ''} (or this link) with your parents. It opens the General League in the NGL app: their gymnast’s Skills Book to fill in, the Road to the National Finals, the National League Table, results and the Training League.</p>
       <div class="grid" style="grid-template-columns:200px 1fr;gap:20px;align-items:start"><div id="glQR" style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px;min-height:180px"></div>
       <div><div style="display:flex;gap:10px;flex-wrap:wrap"><input readonly value="${esc(LINKS.parents)}" aria-label="Parents’ link" style="flex:1;min-width:220px;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit"><button class="btn" data-act="rec-copy" data-v="${esc(LINKS.parents)}">Copy link</button></div>
         <label class="field"><span>A message you can send</span><textarea id="glMsg" rows="8">${esc(parentMessage())}</textarea></label><button class="btn ghost" data-act="gl-copy-msg">Copy message</button></div></div></div>
-      <div class="grid g3" style="margin-top:16px">${benefit('Results & league tables', 'Live results from every competition and the National League Table.')}${benefit('Training League', 'The table and every gymnast’s NGL Profile Card ratings, updated all season.')}${benefit('Their gymnast’s hub (coming soon)', 'Each gymnast’s own General League Hub: profile card, scores, stats and competitions.')}</div>`;
+      <div class="grid g3" style="margin-top:16px">${benefit('My Skills Book', 'The General Skills Book on their phone: Bronze, Silver and Gold for every skill, Levels 1–4, in case the book goes missing.')}${benefit('Road to the Finals & league tables', 'Live results, the National League Table by subdivision and who is on course for the National Finals.')}${benefit('Training League', 'The table and every gymnast’s NGL Profile Card ratings, updated all season.')}</div>`;
   },
   async licence(p){
     return `<div class="card" style="border-left:4px solid var(--gen)"><h2>Licence fee waived for 2027 ${pill('Fee waived', 'ok')}</h2>
