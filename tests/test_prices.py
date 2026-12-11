@@ -21,8 +21,9 @@ def test_price_list_holds_todays_prices():
     assert all(P["licences"][k]["vat"] for k in ("preschool", "recreational", "schools"))
     assert {k: v["price"] for k, v in P["packs"]["preschool"]["items"].items()} == {"pack2": 100, "pack3": 100, "pack4": 100, "seasonal": 50}
     assert P["packs"]["preschool"]["vat"] is True
-    assert {p["k"]: p["price"] for p in P["products"]} == {"gbook": 3, "recbook": 5, "recmedal": 3, "schbook": 5, "schcert": 0.1, "pspass": 5, "psmedal": 2, "tshirt": 12}
+    assert {p["k"]: p["price"] for p in P["products"]} == {"gbook": 3, "recbook": 4, "recmedal": 3, "schbook": 3, "schcert": 0.1, "pspass": 4, "psmedal": 2, "tshirt": 12}
     assert not any(p["vat"] for p in P["products"])
+    assert not any(p.get("needs") for p in P["products"])                          # no licence fees: every club can order everything
     assert [(b["upTo"], b["price"]) for b in P["postage"]["bands"]] == [(20, 4), (100, 8), (None, 12)]
     assert P["graduation"]["graduate"]["price"] == 5 and P["graduation"]["spectator"]["price"] == 5 and P["graduation"]["vat"] is True
     assert P["included"]["poster"]["price"] == 0
@@ -98,17 +99,6 @@ def real_orders(lab):
         n = count(pg); pg.p.click('[data-act=sch-medals] >> nth=0')
         submit_modal(pg, {"#mq": str(g), "#ms": str(s)})
         out[f"Graduation {g} + {s}"] = made(pg, n)
-    # Licences: every band of every pathway (the sample club is set to 'exploring' so the band tables show)
-    pg.p.evaluate("for (const k of ['preschool', 'recreational', 'schools']) DEMO.licences[k] = {status: 'explore', label: 'Explore free'}")
-    for path, act in (("preschool", "ps-buy"), ("recreational", "rec-buy"), ("schools", "sch-buy")):
-        for b in PRICES["licences"][path]["bands"]:
-            pg.route(f"#/programmes/{path}/licence")
-            n = count(pg); pg.p.click(f'[data-act={act}][data-band="{b["k"]}"]')
-            submit_modal(pg, {"#addr": "SAADI Gymnastics, Redbourn"} if path == "preschool" else None)
-            out[f"{path} licence {b['k']}"] = made(pg, n)
-    pg.p.evaluate("""() => { DEMO.licences.preschool = {status:'live', label:'Licence live', renews:'2027-09-01', band:'25–49 Pre-School gymnasts', packs:{pack2:true}};
-      DEMO.licences.schools = {status:'live', label:'Licence live', renews:'2027-10-25', band:'250–399 gymnasts'};
-      DEMO.licences.recreational = {status:'live', label:'Licence live', renews:'2027-04-02', band:'100–249 gymnasts'}; }""")
     # Group buying pay orders, as NGL Admin makes them (sample round)
     for o in pg.p.evaluate("async () => JSON.parse(JSON.stringify((await import('./js/admin/groupbuy.js')).demoPayOrders()))"):
         out[f"group buying {o['id']}"] = o
@@ -120,9 +110,9 @@ def check(pg, order, club="live"):
 
 
 def test_every_real_order_validates(lab, real_orders):
-    assert len(real_orders) >= 30
+    assert len(real_orders) >= 14
     kinds = {o.get("kind") for o in real_orders.values()}
-    assert {None, "supplies", "pack", "graduation", "licence", "groupbuy"} <= kinds
+    assert {None, "supplies", "pack", "graduation", "groupbuy"} <= kinds
     for name, o in real_orders.items():
         r = check(lab, o)
         assert r["ok"], f"{name}: {r['error']}\n{o}"
@@ -133,21 +123,19 @@ def test_every_real_order_validates(lab, real_orders):
 def test_real_orders_have_todays_totals(real_orders):
     t = {k: round(o["total"], 2) for k, o in real_orders.items()}
     assert t["shop: 10 books"] == 34                     # 10 × £3 + £4 postage
-    assert t["shop: everything"] == 10 * (3 + 5 + 3 + 5 + 0.1 + 5 + 2 + 12) + 8
-    assert t["shop: over 100 items"] == 10 * (3 + 5 + 3 + 5 + 0.1 + 5 + 2 + 12) + 90 + 12
+    assert t["shop: everything"] == 10 * (3 + 4 + 3 + 3 + 0.1 + 4 + 2 + 12) + 8
+    assert t["shop: over 100 items"] == 10 * (3 + 4 + 3 + 3 + 0.1 + 4 + 2 + 12) + 90 + 12
     assert [t[f"Skills Book × {q}"] for q in (1, 20, 21, 100, 150)] == [7, 64, 71, 308, 462]
     assert t["Pre-School seasonal"] == 60 and t["Pre-School pack3"] == 120
     assert t["Graduation 64 + 0"] == 384 and t["Graduation 20 + 7"] == 162
-    assert t["preschool licence xs"] == 180 and t["preschool licence m"] == 900
-    assert t["recreational licence xl"] == 2400 and t["schools licence m2"] == 1200
 
 
 # ---------- tampered orders are refused ----------
 TAMPER = {
     "a unit price changed to 1p": ("shop: everything", "o.lines.find(l => l.k === 'tshirt').unit = 0.01; fix(o)"),
     "the Skills Book at 1p": ("Skills Book × 150", "o.lines[0].unit = 0.01; fix(o)"),
-    "the VAT line removed": ("recreational licence xl", "o.lines = o.lines.filter(l => l.k !== 'vat'); fix(o)"),
-    "the VAT altered": ("schools licence l", "o.lines.find(l => l.k === 'vat').unit = 1; fix(o)"),
+    "the VAT line removed": ("Pre-School pack3", "o.lines = o.lines.filter(l => l.k !== 'vat'); fix(o)"),
+    "the VAT altered": ("Graduation 64 + 0", "o.lines.find(l => l.k === 'vat').unit = 1; fix(o)"),
     "the VAT a penny short": ("Graduation 20 + 7", "o.lines.find(l => l.k === 'vat').unit -= 0.01; fix(o)"),
     "postage removed": ("shop: over 100 items", "o.lines = o.lines.filter(l => l.k !== 'postage'); fix(o)"),
     "postage from a smaller band": ("shop: over 100 items", "o.lines.find(l => l.k === 'postage').unit = 4; fix(o)"),
@@ -157,11 +145,6 @@ TAMPER = {
     "a huge quantity": ("Skills Book × 20", "o.lines[0].qty = 1000000; fix(o)"),
     "a part quantity": ("Skills Book × 20", "o.lines[0].qty = 2.5; fix(o)"),
     "a total that doesn't match its lines": ("shop: 10 books", "o.total = 0.5"),
-    "a cheaper band's price on a dearer band": ("recreational licence xl", "o.lines[0].unit = 200; o.lines.find(l => l.k === 'vat').unit = 40; fix(o)"),
-    "a band that doesn't exist": ("schools licence xs", "o.band = '1 to 5 Schools gymnasts'"),
-    "two licences on one order": ("preschool licence m", "o.lines[0].qty = 2; o.lines.find(l => l.k === 'vat').unit = 300; fix(o)"),
-    "a licence for a pathway with no licence": ("preschool licence xs", "o.licPath = 'general'"),
-    "the free poster priced": ("preschool licence xs", "o.lines.find(l => l.k === 'poster').unit = -5; fix(o)"),
     "a pack at 1p": ("Pre-School pack4", "o.lines[0].unit = 0.01; o.lines[1].unit = 0; fix(o)"),
     "a pack that doesn't exist": ("Pre-School pack4", "o.pack = 'pack9'"),
     "Graduation medals at 1p": ("Graduation 64 + 0", "o.lines[0].unit = 0.01; o.lines[1].unit = 0; fix(o)"),
@@ -186,12 +169,11 @@ def test_tampered_order_is_refused(lab, real_orders, what):
     assert not r["ok"] and r["error"], f"{what} was allowed"
 
 
-def test_licensed_items_need_a_live_licence(lab, real_orders):
-    exploring = {"licences": {"preschool": {"status": "explore"}, "recreational": {"status": "explore"}, "schools": {"status": "explore"}}}
-    assert not check(lab, real_orders["shop: everything"], exploring)["ok"]          # Rec medals etc. need a live licence
-    assert check(lab, real_orders["shop: 10 books"], exploring)["ok"]                # the Skills Book doesn't
-    assert not check(lab, real_orders["Pre-School pack3"], exploring)["ok"]          # packs sit on a live licence
-    assert check(lab, real_orders["preschool licence s"], exploring)["ok"]           # and anyone can buy the licence itself
+def test_no_licence_needed(lab, real_orders):
+    """No licence fees (11 Dec 2026): a club with no licence at all can buy every product and every pack."""
+    none = {"licences": {}}
+    assert check(lab, real_orders["shop: everything"], none)["ok"]
+    assert check(lab, real_orders["Pre-School pack3"], none)["ok"]
 
 
 def test_no_price_list_no_payment(lab, real_orders):
@@ -218,18 +200,10 @@ def test_prices_on_screen_come_from_the_price_list(lab):
     pg.route("#/programmes/general/awards")
     t = pg.p.inner_text("#page")
     assert "£3 per book" in t and "Put our club logo on the front cover" in t      # the club-logo option
-    pg.p.evaluate("for (const k of ['preschool', 'recreational', 'schools']) DEMO.licences[k] = {status: 'explore', label: 'Explore free'}")
-    try:
-        for path, want in (("preschool", ["£150", "£250", "£400", "£750"]), ("recreational", ["£200", "£1,000", "£1,250", "£2,000"]), ("schools", ["£150", "£1,000", "£1,500"])):
-            pg.route(f"#/programmes/{path}/licence")
-            t = pg.p.inner_text("#page")
-            for w in want:
-                assert w in t, f"{path}: {w} not shown"
-        dl = pg.p.evaluate("async () => (await import('./js/data.js')).DEFAULT_LICENCES")   # the "exploring" banner for clubs without a licence
-        assert [dl[k]["price"] for k in ("preschool", "schools", "recreational")] == ["from £150 a year + VAT"] * 2 + ["from £200 a year + VAT"]
-    finally:
-        pg.p.evaluate("""() => { DEMO.licences.preschool = {status:'live', label:'Licence live', renews:'2027-09-01', band:'25–49 Pre-School gymnasts', packs:{pack2:true}};
-          DEMO.licences.schools = {status:'live', label:'Licence live', renews:'2027-10-25', band:'250–399 gymnasts'};
-          DEMO.licences.recreational = {status:'live', label:'Licence live', renews:'2027-04-02', band:'100–249 gymnasts'}; }""")
+    for path, want in (("preschool", ["No licence fee", "£4 each", "£2 each"]), ("recreational", ["No licence fee", "£4 each", "£3 each"]), ("schools", ["No licence fee", "£3 each", "£0.10 each"])):
+        pg.route(f"#/programmes/{path}/licence")
+        t = pg.p.inner_text("#page")
+        for w in want:
+            assert w.lower() in t.lower(), f"{path}: {w} not shown"
     pg.route("#/programmes/schools/compete")
     assert "£5 + VAT" in pg.p.inner_text("#page")

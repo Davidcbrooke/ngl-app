@@ -4,7 +4,7 @@
 import { appLink } from '../config.js';
 import api from '../data.js';
 import { esc, gbp, date, pill, ic } from '../ui.js';
-import { coming, loadScript, printHTML } from './index.js';
+import { coming, loadScript, printHTML, noFeeCard } from './index.js';
 import PRICES from '../prices.js';
 
 const BASE = 'preschool/';   // the app's own copy: data.js, theme pictures, lesson plans
@@ -133,10 +133,7 @@ const tabs = {
 
   async licence(p){
     const L = S.lic;
-    const status = L.active ? `<div class="card" style="border-left:4px solid ${p.c};margin-bottom:16px"><h2>Licence live ${pill('Live', 'ok')}</h2><p class="lead" style="margin:0">${esc(L.raw.band || '')}${L.raw.renews ? ' · renews ' + date(L.raw.renews) : ''}. Lesson plans 1–10${L.pack2 ? ', 11–20' : ''}${L.pack3 ? ', 21–30' : ''}${L.pack4 ? ', 31–40' : ''}${L.seasonal ? ' and the Seasonal Pack' : ''} unlocked.</p></div>`
-      : `<div class="card" style="margin-bottom:16px"><h2>Start your Pre-School licence</h2><p class="lead">The licence includes a free A1 Around the World poster, Lesson Plans 1–10, the term planner and the family app. An NGL Recreational or Schools licence doesn’t include Pre-School.</p>
-        <table><tr><th>Pre-School gymnasts</th><th>A year (+ VAT)</th><th></th></tr>${BANDS.map(b => `<tr><td>${esc(b.label)}</td><td><b>${gbp(b.price)}</b></td><td style="text-align:right"><button class="btn sm" data-act="ps-buy" data-band="${b.k}">Choose</button></td></tr>`).join('')}</table>
-        <p class="lead" style="font-size:13px;margin:10px 0 0">Prices exclude VAT (20%). Runs for 12 months. 5% off if it isn’t your club’s most expensive NGL licence.</p></div>`;
+    const status = noFeeCard(p, 'the Pre-School programme, Lesson Plans 1–10, the term planner and the family app');
     const pack = k => { const [n, d, price] = PACKS[k];
       return `<div class="card"><h2>${esc(n)}</h2><p class="lead">${esc(d)}</p><p style="font:900 26px var(--cond);color:var(--navy);margin:0 0 8px">${gbp(price)} <small style="font:400 13px var(--body);color:var(--muted)">+ VAT</small></p>
         ${L[k] ? pill('Added', 'ok') : L.active ? `<button class="btn sm" data-act="ps-pack" data-pack="${k}">Add the pack</button>` : '<span class="pill">Available once your licence is live</span>'}</div>`; };

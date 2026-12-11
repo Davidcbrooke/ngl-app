@@ -15,10 +15,10 @@ const demo = {
     schoolsList: [{id:'s1', name:'Redbourn Primary School', children:140}, {id:'s2', name:'Harpenden Junior School', children:165}],
     schoolEvents: [{id:'e1', title:'NGL Schools Graduation', date:'2027-07-10', time:'10:00', venue:'SAADI Gymnastics, Harpenden', schoolName:'', medals:0}]},
   licences: {
-    preschool:   {status:'live', label:'Licence live', renews:'2027-09-01', band:'25–49 Pre-School gymnasts', packs:{pack2:true}},
-    schools:     {status:'live', label:'Licence live', renews:'2027-10-25', band:'250–399 gymnasts', code:'SAADI-7K4P'},
-    recreational:{status:'live', label:'Licence live', renews:'2027-04-02', band:'100–249 gymnasts', code:'SAADI-R9TQ'},
-    general:     {status:'waived', label:'Fee waived for 2027', code:'SAADI-G4LT'},
+    preschool:   {status:'live', free:true, label:'No licence fee', packs:{pack2:true}, code:'SAADI-P2K4'},
+    schools:     {status:'live', free:true, label:'No licence fee', code:'SAADI-7K4P'},
+    recreational:{status:'live', free:true, label:'No licence fee', code:'SAADI-R9TQ'},
+    general:     {status:'live', free:true, label:'No licence fee', code:'SAADI-G4LT'},
     performance: {status:'soon', label:'Coming 2027'},
     university:  {status:'soon', label:'Coming soon'},
     masters:     {status:'soon', label:'Coming soon'}
@@ -71,7 +71,7 @@ export const FAQ = [
   {id:'booking', q:'How do I enter a competition?', a:'Reserve places in Competitions (no payment). We email a private JustGo link up to 5 months before; buy by 3 months before or the places go to the waiting list.', go:'#/competitions'},
   {id:'music', q:'How do I upload floor music?', a:'Competitions → Floor music. One MP3 per gymnast, up to 15MB, no voice-over or lyrics.', go:'#/competitions/music'},
   {id:'results', q:'Where are the results and league tables?', a:'Competitions → Results & league tables. Share the Family Hub link so parents can follow them too.', go:'#/competitions/results'},
-  {id:'licence', q:'What does a licence cost, and what do I get?', a:'My club → Licences shows every programme. Explore any programme before you buy; a licence unlocks the lesson plans, ordering at club prices and the family app.', go:'#/club'},
+  {id:'licence', q:'Is there a licence fee?', a:'No. Since December 2026 every club on the NGL Club Hub gets every programme, the lesson plans and the family app with no licence fee. You only pay for the books, medals and certificates you order (each programme’s Prices tab).', go:'#/programmes'},
   {id:'pay', q:'How do I pay for an order?', a:'You pay when you order, through Stripe’s secure checkout: card, Apple Pay, Google Pay or Pay by bank from your banking app. Stripe emails your receipt and the order shows as Paid straight away. If you didn’t finish paying, open the order in Shop & orders and choose Finish payment.', go:'#/shop/orders'},
   {id:'parents', q:'What do I give parents?', a:'My club → Family codes: one link and QR code per programme.', go:'#/club'},
   {id:'judges', q:'How do my coaches become judges?', a:'Share the NGL Judging Pathway link; each judge registers themselves.', go:'#/judging'},
@@ -88,12 +88,19 @@ export const FAQ = [
 // database (competitions, products collections) when the admin screens are built.
 export const CALENDAR = demo.competitions.map(({reserved, ref, buyBy, waiting, musicBy, ...c}) => c);
 const PRODUCTS = demo.products;
+// The Recreational programme parents see (recShared/{key}): one published programme for every club
+const REC_KEY = 'qd1gl7jmbd9o4duz6j1647pe61diuj691at8f91';
+const schoolYear = (d = new Date()) => { const y = d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1; return y + '/' + String(y + 1).slice(2); };
 const fromPrice = k => `from £${Math.min(...PRICES.licences[k].bands.map(b => b.price))} a year + VAT`;
+// No licence fees (Dave, 11 Dec 2026): every registered club has every live programme; NGL makes its money on the books.
+// Status 'live' unlocks a programme everywhere; 'free' marks it as no-fee (old paid licences keep their band/packs but show the same).
+export const FREE_PATHS = ['preschool', 'schools', 'recreational', 'general'];
+const FREE = {status:'live', free:true, label:'No licence fee'};
 const DEFAULT_LICENCES = {
-  preschool:   {status:'explore', label:'Explore free', price:fromPrice('preschool')},
-  schools:     {status:'explore', label:'Explore free', price:fromPrice('schools')},
-  recreational:{status:'explore', label:'Explore free', price:fromPrice('recreational')},
-  general:     {status:'waived', label:'Fee waived for 2027'},
+  preschool:   {...FREE},
+  schools:     {...FREE},
+  recreational:{...FREE},
+  general:     {...FREE},
   performance: {status:'soon', label:'Coming 2027'},
   university:  {status:'soon', label:'Coming soon'},
   masters:     {status:'soon', label:'Coming soon'}
@@ -129,6 +136,8 @@ const demoApi = {
   async club(){ return demo.club; },
   async licences(){ return demo.licences; },
   async generalCode(){ return demo.licences.general.code; },
+  async familyCode(k){ return (demo.licences[k] || {}).code || ''; },
+  async allFamilyCodes(){ return Object.fromEntries(FREE_PATHS.map(k => [k, (demo.licences[k] || {}).code || ''])); },
   async competitions(){ return demo.competitions; },
   async music(){ return demo.music; },
   // The sample club's group-buying invoice (Shop & orders: Not paid · Finish payment) comes first
@@ -174,22 +183,36 @@ const fbApi = {
     return CLUB;
   },
   async licences(){ const c = await this.club(), lic = {...DEFAULT_LICENCES, ...(c.licences || {})};
-    if (c.generalCode) lic.general = {...lic.general, code: c.generalCode};
+    for (const k of FREE_PATHS) {
+      lic[k] = {...lic[k], ...FREE};                                       // packs bought on Pre-School stay
+      const code = k === 'general' ? c.generalCode : (c.familyCodes || {})[k] || lic[k].code;
+      if (code) lic[k].code = code;
+    }
     return lic; },
+  // Each programme's family code, made the first time it's needed (no licence fees, so every club has one of each).
+  async familyCode(k){
+    const lic = await this.licences(); if (lic[k] && lic[k].code) return lic[k].code;
+    return k === 'general' ? this.generalCode() : this.makeCode(k);
+  },
+  async allFamilyCodes(){ const out = {}; for (const k of FREE_PATHS) { try { out[k] = await this.familyCode(k); } catch (e) { console.warn(k + ' family code not made yet', e.code || e); } } return out; },
   // General League family code: every club has one (the 2027 licence fee is waived), made the first time it's needed.
   // familyCodes/{CODE} = {programme:'general', clubId, clubName, status:'active'}; the club keeps it as clubs/{uid}.generalCode.
-  async generalCode(){
+  async generalCode(){ const c = await this.club(); if (c.none) return ''; if (c.generalCode) return c.generalCode; return this.makeCode('general'); },
+  // familyCodes/{CODE} = {programme, clubId, clubName, status:'active', key? (Recreational: the shared programme), season? (Schools)}.
+  // The club keeps it as clubs/{uid}.generalCode (General League) or clubs/{uid}.familyCodes.{programme}.
+  async makeCode(k){
     const c = await this.club(); if (c.none) return '';
-    if (c.generalCode) return c.generalCode;
     const {fs, A, D} = await fb(), uid = A.currentUser.uid;
+    const extra = k === 'recreational' ? {key: REC_KEY} : k === 'schools' ? {season: schoolYear()} : {};
     const stop = /^(GYMNASTICS?|GYM|CLUB|THE|ACADEMY|LTD|LIMITED|CIC|AND|OF)$/;
     const word = (String(c.name || 'CLUB').toUpperCase().replace(/[^A-Z ]/g, ' ').split(/\s+/).filter(w => w && !stop.test(w))[0] || 'CLUB').slice(0, 10);
     for (let n = 0; n < 5; n++) {
-      const k = code(word).slice(0, word.length + 5);   // WORD-XXXX, like the other family codes
-      try { await fs.setDoc(fs.doc(D, 'familyCodes', k), {programme: 'general', clubId: uid, clubName: c.name || '', status: 'active', createdAt: fs.serverTimestamp()}); }
+      const cd = code(word).slice(0, word.length + 5);   // WORD-XXXX, like the other family codes
+      try { await fs.setDoc(fs.doc(D, 'familyCodes', cd), {programme: k, clubId: uid, clubName: c.name || '', status: 'active', ...extra, createdAt: fs.serverTimestamp()}); }
       catch (e) { if (e.code === 'permission-denied' && n < 4) continue; throw e; }   // taken (or not allowed): try another
-      await fs.updateDoc(fs.doc(D, 'clubs', uid), {generalCode: k});
-      CLUB.generalCode = k; return k;
+      if (k === 'general') { await fs.updateDoc(fs.doc(D, 'clubs', uid), {generalCode: cd}); CLUB.generalCode = cd; }
+      else { await fs.updateDoc(fs.doc(D, 'clubs', uid), {['familyCodes.' + k]: cd}); CLUB.familyCodes = {...(CLUB.familyCodes || {}), [k]: cd}; }
+      return cd;
     }
     return '';
   },

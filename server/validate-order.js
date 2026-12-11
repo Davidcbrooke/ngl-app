@@ -73,7 +73,7 @@ function validateOrder_(order, prices, club) {
   } else if (kind === 'pack') {
     const P = (prices.packs || {})[order.licPath], pack = P && P.items && P.items[order.pack];
     if (!pack) return no('Unknown pack "' + order.pack + '".');
-    if (club && !(lic[order.licPath] && lic[order.licPath].status === 'live')) return no('Packs can be added once your licence is live.');
+    // No licence fees since 11 Dec 2026: any registered club can buy a pack (the club still has to exist: activate_ reads it).
     add('pack', 1, pence(pack.price), P.vat);
   } else if (kind === 'graduation') {
     const G = prices.graduation, g = byKey.graduation, s = byKey.spectator;

@@ -5,7 +5,7 @@
 import { appLink } from '../config.js';
 import api from '../data.js';
 import { esc, gbp, date, pill, ic } from '../ui.js';
-import { printHTML } from './index.js';
+import { printHTML, noFeeCard } from './index.js';
 import PRICES from '../prices.js';
 import { PLAN_WEEK_A as WEEK_A, PLAN_WEEK_B as WEEK_B, CLASS_RULES, PIECE_OPTS, planDefaults, buildClubPlan, clubWeekNow } from './rec-engine.js';
 
@@ -288,11 +288,7 @@ const tabs = {
         : `<p class="lead">Your family code is created when your licence switches on. In the sandbox it appears after the switch-over.</p>`) : `<span class="pill">The family app opens with your Recreational licence</span> <a class="btn sm ghost" href="#/programmes/recreational/licence">See the licence</a>`}</div>`;
   },
   async licence(p){
-    const L = S.lic || {};
-    if (licensed()) return `<div class="card" style="border-left:4px solid ${p.c}"><h2>Licence live ${pill('Live', 'ok')}</h2><p class="lead" style="margin:0">${esc(L.band || '')}${L.renews ? ' · renews ' + date(L.renews) : ''}. Every fortnight, all four books and 16 levels, the family app and ordering at club prices.</p></div>`;
-    return `<div class="card"><h2>Start your Recreational licence</h2><p class="lead">The complete programme from first forward roll to Indigo: lesson plans, warm-ups, your own club plan, Run your class, award books, competitions and the family app.</p>
-      <table><tr><th>Recreational gymnasts</th><th>A year (+ VAT)</th><th></th></tr>${BANDS.map(b => `<tr><td>${esc(b.label)}</td><td><b>${gbp(b.price)}</b></td><td style="text-align:right"><button class="btn sm" data-act="rec-buy" data-band="${b.k}">Choose</button></td></tr>`).join('')}</table>
-      <p class="lead" style="font-size:13px;margin:10px 0 0">Prices exclude VAT (20%). Runs for 12 months. 5% off if it isn’t your club’s most expensive NGL licence.</p></div>`;
+    return noFeeCard(p, 'the complete Recreational programme: lesson plans, warm-ups, your club plan, Run your class, competitions and the family app');
   }
 };
 

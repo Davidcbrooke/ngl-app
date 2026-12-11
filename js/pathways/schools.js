@@ -4,7 +4,7 @@
 import { appLink } from '../config.js';
 import api from '../data.js';
 import { esc, gbp, date, pill, ic } from '../ui.js';
-import { printHTML } from './index.js';
+import { printHTML, noFeeCard } from './index.js';
 import * as D from './schools-data.js';
 import PRICES from '../prices.js';
 
@@ -30,8 +30,8 @@ export function planStart(){
 }
 export function planCalc(p){
   const r2 = x => Math.round(x * 100) / 100;
-  const band = bandForCount(Math.max(1, p.bandChildren)), disc = otherLive() ? r2(band.price * 0.05) : 0;
-  const licNet = band.price - disc, licVat = p.vatRegistered ? 0 : r2(licNet * VAT_RATE);
+  const band = bandForCount(Math.max(1, p.bandChildren)), disc = 0;
+  const licNet = 0, licVat = p.vatRegistered ? 0 : r2(licNet * VAT_RATE);
   const book = D.shopItem('book').price, cert = D.shopItem('cert').price;
   const gradKeep = p.vatRegistered ? D.GRAD_CLUB_KEEPS : D.GRAD_FAMILY_PRICE - D.GRAD_NGL_FEE * (1 + VAT_RATE);
   const opt = (on, kind, newOnly) => {
@@ -63,15 +63,15 @@ export function planCalc(p){
 function planInputs(p){
   const num = (k, label, step = 1, pre = '', note = '') => `<label class="field"><span>${label}</span><span style="display:flex;align-items:center;gap:6px">${pre ? `<b>${pre}</b>` : ''}<input data-k="${k}" type="number" min="0" step="${step}" value="${esc(p[k])}"></span>${note ? `<small style="color:var(--muted)">${note}</small>` : ''}</label>`;
   const chk = (k, label, note = '') => `<label style="display:flex;gap:8px;align-items:center;font-weight:700;margin:6px 0"><input type="checkbox" data-k="${k}" ${p[k] ? 'checked' : ''} style="width:18px;height:18px"> ${label}</label>${note ? `<small style="color:var(--muted);display:block;margin-bottom:8px">${note}</small>` : ''}`;
-  return `<div class="grid g2"><div class="card"><h2>1. Your licence</h2>${num('bandChildren', 'Children across your schools', 1, '', 'Every child taking part, across every school (both options). This sets your licence band.')}
-      <p class="lead" id="pl_band" style="font-size:13px"></p>${chk('vatRegistered', 'Our club is VAT registered', 'If not, the 20% VAT on the licence is counted as a cost.')}
+  return `<div class="grid g2"><div class="card"><h2>1. Your schools</h2>${num('bandChildren', 'Children across your schools', 1, '', 'Every child taking part, across every school (both options).')}
+      <p class="lead" id="pl_band" style="font-size:13px"></p>${chk('vatRegistered', 'Our club is VAT registered', 'Changes what you keep from each Graduation.')}
       <h2 style="margin-top:16px">2. Costs for both options</h2>${num('coachRate', 'Coach pay per hour', 0.5, '£', 'Including travel if you pay it.')}
       ${num('gradRate', 'Children who graduate each year (%)', 1, '', `Families pay £${D.GRAD_FAMILY_PRICE} including one spectator. You keep £5 if VAT registered (£6 if not); NGL charges £5 + VAT, medal included.`)}
       ${num('newRate', 'New children each year after year 1 (%)', 1, '', 'Each child keeps one Awards Book for their whole time at school.')}</div>
     <div class="card">${chk('o1On', 'Option 1: Teacher-led', 'Your coaches train the school’s teachers, who run NGL Schools in PE lessons. The school pays you.')}
       ${num('o1Schools', 'Number of schools')}${num('o1Children', 'Children in teacher-led classes')}
       <p class="flow-l">Your yearly fee to each school, by children at that school</p><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px">${D.SCHOOL_FEE_TIERS.map(([k, , label]) => `<label class="field" style="margin:0"><span>${label}</span><input data-k="${k}" type="number" min="0" step="10" value="${esc(p[k])}"></label>`).join('')}</div>
-      ${num('o1BookPrice', 'Your price for each Awards Book, to the school', 0.5, '£', 'You buy books from NGL at £5; we suggest £8.')}${num('o1Visits', 'Coach visits to each school, per year', 1, '', 'Monthly is 10 visits.')}
+      ${num('o1BookPrice', 'Your price for each Awards Book, to the school', 0.5, '£', 'You buy books from NGL at ' + gbp(D.shopItem('book').price) + '; we suggest £8.')}${num('o1Visits', 'Coach visits to each school, per year', 1, '', 'Monthly is 10 visits.')}
       ${num('o1VisitHrs', 'Hours per visit', 0.5)}${num('o1TrainHrs', 'Teacher training hours per school', 0.5)}</div></div>
     <div class="card" style="margin-top:16px">${chk('o2On', 'Option 2: After-school club', 'Your coaches run a weekly club in the school hall. Parents book and pay your club, so it costs the school nothing.')}
       <div class="grid g2"><div>${num('o2Children', 'Children in after-school clubs')}${num('o2Fee', 'Your fee per child, per session', 0.5, '£')}${num('o2Weeks', 'Weeks a year', 1, '', 'A school year is about 36 weeks; 33 allows for the first and last weeks of term.')}${num('o2BookPrice', 'Your price for each Awards Book, to families', 0.5, '£', 'Suggested £10.')}</div>
@@ -82,13 +82,12 @@ export function planResults(p){
   const R = planCalc(p), y1 = R.y1, y2 = R.y2;
   const money = v => gbp(Math.round(v * 100) / 100), sign = v => `<b style="color:${v >= 0 ? 'var(--ok)' : 'var(--red)'}">${v < 0 ? '−' : ''}£${Math.abs(Math.round(v)).toLocaleString('en-GB')}</b>`;
   const block = (t, a, b) => !a ? '' : `<tr><td colspan="3"><b>${t}</b> <small>· ${a.n} children</small></td></tr>` + ['inc', 'cost'].map(k => a[k].map((x, i) => `<tr><td>${esc(x[0])}<br><small style="color:var(--muted)">${esc(x[1])}</small></td><td>${money(x[2] * (k === 'cost' ? -1 : 1))}</td><td>${money(b[k][i][2] * (k === 'cost' ? -1 : 1))}</td></tr>`).join('')).join('')
-    + `<tr><td><b>${t}: profit before licence</b></td><td>${sign(a.P)}</td><td>${sign(b.P)}</td></tr>`;
-  const bandEl = document.getElementById('pl_band'); if (bandEl) bandEl.innerHTML = `Band <b>${esc(R.band.short)}</b>: ${gbp(R.band.price)} a year${R.disc ? `, less ${gbp(R.disc)} multi-pathway discount` : ''}, + VAT.`;
+    + `<tr><td><b>${t}: profit</b></td><td>${sign(a.P)}</td><td>${sign(b.P)}</td></tr>`;
+  const bandEl = document.getElementById('pl_band'); if (bandEl) bandEl.innerHTML = 'No NGL licence fee: you only buy the books, certificates and Graduations you use.';
   const out = document.getElementById('pl_out'); if (!out) return R;
   out.innerHTML = `<div class="grid g4" style="margin-bottom:14px"><div class="card stat"><b>${sign(y1.P)}</b><span>Profit, year 1</span></div><div class="card stat"><b>${sign(y2.P)}</b><span>Profit, later years</span></div>
-    <div class="card stat"><b>${gbp(Math.round(y1.I))}</b><span>Income, year 1</span></div><div class="card stat"><b>${gbp(y1.lic)}</b><span>NGL licence${p.vatRegistered ? ' (VAT reclaimed)' : ' incl. VAT'}</span></div></div>
+    <div class="card stat"><b>${gbp(Math.round(y1.I))}</b><span>Income, year 1</span></div><div class="card stat"><b>£0</b><span>NGL licence fee</span></div></div>
     <table><tr><th></th><th>Year 1</th><th>Later years</th></tr>${block('Option 1: Teacher-led', y1.o1, y2.o1)}${block('Option 2: After-school club', y1.o2, y2.o2)}
-      <tr><td>NGL Schools Club Licence, ${esc(R.band.short)}<br><small style="color:var(--muted)">${gbp(R.licNet)}${R.licVat ? ` + ${gbp(R.licVat)} VAT` : ' (VAT reclaimed)'}</small></td><td>${money(-y1.lic)}</td><td>${money(-y2.lic)}</td></tr>
       <tr><td><b>Total income</b></td><td>${money(y1.I)}</td><td>${money(y2.I)}</td></tr><tr><td><b>Total costs</b></td><td>${money(-y1.C)}</td><td>${money(-y2.C)}</td></tr>
       <tr><td><b>Profit</b></td><td>${sign(y1.P)}</td><td>${sign(y2.P)}</td></tr></table>
     <p class="lead" style="font-size:13px;margin-top:10px">NGL prices are live: books ${gbp(D.shopItem('book').price)}, certificates ${gbp(D.shopItem('cert').price)}, Graduation ${gbp(D.GRAD_NGL_FEE)} + VAT a graduate. Everything else is your own estimate. This is a planning guide, not financial advice.</p>`;
@@ -212,11 +211,7 @@ const tabs = {
         : '<p class="lead">Your family code is created when your licence switches on. In the sandbox it appears after the switch-over.</p>') : '<span class="pill">The family app opens with your Schools licence</span>'}</div>`;
   },
   async licence(p){
-    const L = S.lic, n = childrenTotal(), suggest = bandForCount(Math.max(1, n));
-    if (licensed()) return `<div class="card" style="border-left:4px solid var(--sch)"><h2>Licence live ${pill('Live', 'ok')}</h2><p class="lead" style="margin:0">${esc(L.band || '')}${L.renews ? ' · renews ' + date(L.renews) : ''}. The programme, Secondary planner, Graduations, family code and ordering at club prices.</p></div>`;
-    return `<div class="card"><h2>Start your Schools Club Licence</h2><p class="lead">One yearly licence for your club, priced by how many Schools gymnasts you coach. No names or pupil details needed.${n ? ` Your schools have <b>${n} children</b>, so your band is <b>${esc(suggest.short)}</b>.` : ''}</p>
-      <table><tr><th>Schools gymnasts</th><th>A year (+ VAT)</th><th></th></tr>${D.SCHOOLS_BANDS.map(b => `<tr ${b === suggest && n ? 'style="background:#fff8d6"' : ''}><td>${esc(b.label)}</td><td><b>${gbp(b.price)}</b></td><td style="text-align:right"><button class="btn sm" data-act="sch-buy" data-band="${b.key}">Choose</button></td></tr>`).join('')}</table>
-      <p class="lead" style="font-size:13px;margin:10px 0 0">Prices exclude VAT (20%). Runs for 12 months. 5% off if it isn’t your club’s most expensive NGL licence.</p></div>`;
+    return noFeeCard(p, 'the Schools programme, videos, the Secondary planner, the Profit planner, Graduations and the family code');
   }
 };
 

@@ -2,7 +2,7 @@
 import pytest
 
 PATHWAYS = ["preschool", "schools", "recreational", "general", "performance", "university", "masters"]
-TABS = ["Overview", "Teach", "Awards", "Compete", "Families", "Licence"]
+TABS = ["Overview", "Teach", "Awards", "Compete", "Families", "Prices"]
 
 
 @pytest.mark.parametrize("k", PATHWAYS)
@@ -50,14 +50,24 @@ def test_preschool_family_link_holds_plan(page):
     assert link.startswith(page.base) and ("?code=" in link or "?p=" in link)
 
 
-def test_preschool_licence_for_new_club(account):
-    """A new club sees the four bands and can't add packs before the licence."""
+def test_preschool_no_licence_fee_for_new_club(account):
+    """No licence fees (11 Dec 2026): a new club sees no bands to buy, the passport price, and can add every pack."""
     pg = account["page"]
     pg.route("#/programmes/preschool/licence")
-    pg.p.wait_for_selector("[data-act=ps-buy]", timeout=15000)
-    assert pg.p.locator("[data-act=ps-buy]").count() == 4
-    assert pg.p.locator("[data-act=ps-pack]").count() == 0
-    assert "Available once your licence is live" in pg.p.inner_text("#page")
+    pg.p.wait_for_selector("text=/no licence fee/i", timeout=15000)
+    t = pg.p.inner_text("#page")
+    assert pg.p.locator("[data-act=ps-buy]").count() == 0 and "Pre-School passports" in t and "£4 each" in t
+    assert pg.p.locator("[data-act=ps-pack]").count() >= 3
+    assert "Available once your licence is live" not in t
+
+
+def test_new_club_gets_every_family_code(account):
+    """My club makes a family code for each of the four live programmes, with no licence."""
+    pg = account["page"]
+    pg.route("#/club")
+    pg.p.wait_for_function("document.querySelectorAll('#page [data-act=fam-qr]').length === 4", timeout=30000)
+    t = pg.p.inner_text("#page")
+    assert "No licence fees" in t and "Your family codes are being made" not in t
 
 
 # ---------- Recreational ----------
@@ -96,11 +106,12 @@ def test_recreational_competition_routines(page):
     assert page.p.locator(".kick").count() == 4          # Ruby, Pink, Teal, Indigo
 
 
-def test_recreational_new_club_sees_seven_bands(account):
+def test_recreational_new_club_has_no_licence_fee(account):
     pg = account["page"]
     pg.route("#/programmes/recreational/licence")
-    pg.p.wait_for_selector("[data-act=rec-buy]", timeout=20000)
-    assert pg.p.locator("[data-act=rec-buy]").count() == 7
+    pg.p.wait_for_selector("text=/no licence fee/i", timeout=20000)
+    t = pg.p.inner_text("#page")
+    assert pg.p.locator("[data-act=rec-buy]").count() == 0 and "Recreational award books" in t and "£4 each" in t
 
 
 # ---------- Schools ----------
@@ -132,11 +143,12 @@ def test_schools_overview_lists_schools(page):
     assert "305" in page.p.inner_text("#page")          # 140 + 165 children
 
 
-def test_schools_new_club_sees_seven_bands(account):
+def test_schools_new_club_has_no_licence_fee(account):
     pg = account["page"]
     pg.route("#/programmes/schools/licence")
-    pg.p.wait_for_selector("[data-act=sch-buy]", timeout=20000)
-    assert pg.p.locator("[data-act=sch-buy]").count() == 7
+    pg.p.wait_for_selector("text=/no licence fee/i", timeout=20000)
+    t = pg.p.inner_text("#page")
+    assert pg.p.locator("[data-act=sch-buy]").count() == 0 and "Schools Awards Books" in t and "£3 each" in t
 
 
 # ---------- General League ----------
@@ -160,7 +172,7 @@ def test_general_skills_book_total(page):
     page.go("#/programmes/general/awards", demo=True)
     page.p.fill("#glQty", "25", timeout=15000)
     page.p.wait_for_timeout(200)
-    assert "Total £108" in page.p.inner_text("#glTotal")       # 25 x £4 + £8 postage
+    assert "Total £83" in page.p.inner_text("#glTotal")        # 25 x £3 + £8 postage
 
 
 def test_general_family_qr(page):

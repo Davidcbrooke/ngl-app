@@ -5,6 +5,7 @@ import { appLink } from '../config.js';
 import api from '../data.js';
 import { esc, gbp, date, pill, ic, svg } from '../ui.js';
 import { product, postageFor } from '../prices.js';
+import { noFeeCard } from './index.js';
 
 const GR = 'https://davidcbrooke.github.io/GYMNASTICS-RESULTS/';
 const IMG = 'img/pathways/';
@@ -73,7 +74,7 @@ const tabs = {
       <div><p class="kick">Available to buy now</p><h2 style="font:900 30px var(--cond);text-transform:uppercase;color:var(--navy);margin:0">NGL General Skills Book</h2>
         <p class="lead">Support your gymnasts’ progression in alignment with the NGL competitions. One book covers Levels 1–4, for girls and boys.</p>
         <p><b style="font:900 34px var(--cond);color:var(--navy)">${gbp(BOOK.price)}</b> per book · RRP ${gbp(BOOK.rrp)} if you sell them on · printed and ready to post</p>
-        <div class="card" style="border-left:4px solid var(--gen);margin:10px 0">Your <b>2027 General League licence fee is waived</b> because your club is on the NGL Club Hub.</div>
+        <div class="card" style="border-left:4px solid var(--gen);margin:10px 0"><b>No licence fee.</b> Every club on the NGL Club Hub gets the General League programme free; you just buy the books.</div>
         ${logoTick('glLogo', UI.logo)}
         <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div class="qty"><button data-act="gl-qty" data-d="-1" aria-label="One fewer">−</button><input id="glQty" type="number" min="1" value="${q}" aria-label="Number of books" style="width:70px;text-align:center;border:1.5px solid var(--line);border-radius:10px;padding:8px"><button data-act="gl-qty" data-d="1" aria-label="One more">+</button></div>
           <button class="btn" data-act="gl-buy">Buy now</button></div>
@@ -107,9 +108,7 @@ const tabs = {
       <div class="grid g3" style="margin-top:16px">${benefit('My Skills Book', 'The General Skills Book on their phone: Bronze, Silver and Gold for every skill, Levels 1–4, in case the book goes missing.')}${benefit('Road to the Finals & league tables', 'Live results, the National League Table by subdivision and who is on course for the National Finals.')}${benefit('Training League', 'The table and every gymnast’s NGL Profile Card ratings, updated all season.')}</div>`;
   },
   async licence(p){
-    return `<div class="card" style="border-left:4px solid var(--gen)"><h2>Licence fee waived for 2027 ${pill('Fee waived', 'ok')}</h2>
-      <p class="lead">Every club registered on the NGL Club Hub has its 2027 General League Club Licence fee waived. You buy the General Skills Book at ${gbp(BOOK.price)} a book (RRP ${gbp(BOOK.rrp)}), and enter competitions on JustGo as usual.</p>
-      <div class="btn-row"><a class="btn" href="#/programmes/general/awards">Buy Skills Books</a><a class="btn ghost" href="#/competitions">Reserve competition places</a></div></div>`;
+    return noFeeCard(p, 'the General League programme, rules, the Training League and the family app', '<a class="btn ghost" href="#/competitions">Reserve competition places</a>');
   }
 };
 

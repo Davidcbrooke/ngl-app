@@ -172,9 +172,13 @@ service cloud.firestore {
     match /familyCodes/{code} { allow get: if true; allow list: if isAdmin(); allow write: if isAdmin() || clubsTeam();
       // a club keeps its own Pre-School term plan up to date (nothing else on the code)
       allow update: if signedIn() && resource.data.clubId == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['plan', 'updatedAt']);
-      // a club makes its own General League code (new codes only; a code already taken can't be overwritten)
-      allow create: if signedIn() && request.resource.data.clubId == request.auth.uid && request.resource.data.programme == 'general'
-        && request.resource.data.status == 'active' && request.resource.data.keys().hasOnly(['programme', 'clubId', 'clubName', 'status', 'createdAt']); }
+      // a club makes its own family code for any live programme (no licence fees since 11 Dec 2026; new codes only, a code
+      // already taken can't be overwritten). Recreational codes point at the one published programme; Schools codes carry the season.
+      allow create: if signedIn() && request.resource.data.clubId == request.auth.uid
+        && request.resource.data.programme in ['general', 'preschool', 'schools', 'recreational'] && request.resource.data.status == 'active'
+        && request.resource.data.keys().hasOnly(['programme', 'clubId', 'clubName', 'status', 'createdAt', 'key', 'season'])
+        && (request.resource.data.programme == 'recreational' ? request.resource.data.get('key', '') == 'qd1gl7jmbd9o4duz6j1647pe61diuj691at8f91' : !request.resource.data.keys().hasAny(['key']))
+        && (request.resource.data.programme == 'schools' || !request.resource.data.keys().hasAny(['season'])); }
     match /rotaLive/{clubId} { allow read: if true; allow write: if own(clubId) || isAdmin(); }
     // Rotation Planner: sponsor logos on every club's planner and live screen (anyone can see them; NGL adds and removes them),
     // and clubs' ideas (a club sends its own as 'new'; the NGL team reads them and marks them read)
@@ -246,8 +250,8 @@ service cloud.firestore {
       allow delete: if canAny(['judging']) || (signedIn() && resource.data.clubId == request.auth.uid); }
     match /resources/{id}    { allow read: if signedIn(); allow write: if isAdmin(); }
 
-    // The full Recreational programme: clubs with a live Recreational licence, and NGL owners
-    function recLicensed() { return signedIn() && get(/databases/$(database)/documents/clubs/$(request.auth.uid)).data.licences.recreational.status == 'live'; }
+    // The full Recreational programme: every registered club (no licence fees since 11 Dec 2026), and NGL owners
+    function recLicensed() { return signedIn() && exists(/databases/$(database)/documents/clubs/$(request.auth.uid)); }
     match /recContent/{id} { allow read: if isAdmin() || recLicensed(); allow write: if isAdmin(); }
     // The content itself is readable by anyone who knows its key (the key is the secret, as on the live site): parents get it from their code
     match /recShared/{key}/docs/{id} { allow read: if true; allow write: if isAdmin(); }

@@ -8,7 +8,7 @@ const CHECK = [
   ['res', 'Reserve competition places', 'No payment until the JustGo link arrives', '#/competitions'],
   ['rules', 'Read the 2027 rules', 'Rules & resources, one click from the menu', '#/rules'],
   ['music', 'Upload floor music', 'One MP3 per gymnast before each competition', '#/competitions/music'],
-  ['lic', 'Choose your programmes', 'Explore any programme free; a licence unlocks it', '#/programmes'],
+  ['lic', 'Choose your programmes', 'Every programme is included: no licence fees', '#/programmes'],
   ['par', 'Share with parents', 'One link and QR code for each programme', '#/club']
 ];
 
