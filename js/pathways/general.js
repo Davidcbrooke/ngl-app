@@ -19,7 +19,7 @@ const RULES = {
 const GB = product('gbook');
 export const BOOK = {price: GB.price, rrp: GB.rrp};   // from NGL's price list (prices.json)
 export const postage = postageFor;
-export const UI = {gender: 'girls', level: '1', qty: 20};
+export const UI = {gender: 'girls', level: '1', qty: 20, logo: false};
 const S = {club: null, comps: [], music: [], code: ''};
 const forGender = c => /boys|mag/i.test(c.who) ? 'boys' : /girls|wag/i.test(c.who) && !/boys/i.test(c.who) ? 'girls' : 'both';
 export const parentMessage = () => { const club = (S.club && S.club.name) || 'our club';
@@ -37,6 +37,9 @@ const compRow = c => `<div class="row"><div style="text-align:center;min-width:5
 const benefit = (h, p) => `<div class="card tile">${ic('book', 'var(--gen)')}<div><b>${h}</b><br><small style="color:var(--muted)">${p}</small></div></div>`;
 const bookTotal = q => `${q} × ${gbp(BOOK.price)} = ${gbp(q * BOOK.price)} + ${gbp(postage(q))} postage · <b>Total ${gbp(q * BOOK.price + postage(q))}</b>`;
 export const totalHTML = bookTotal;
+// Club logo on the cover: no extra charge. The order carries coverLogo: true and NGL emails the club for the logo.
+export const LOGO_NOTE = 'Tick this and we will email you for your logo (PNG or PDF). No extra charge. Logo covers are printed to order, so allow a little longer for delivery.';
+export const logoTick = (id, on) => `<label class="card" style="display:flex;gap:10px;align-items:flex-start;margin:10px 0;cursor:pointer"><input type="checkbox" id="${id}" ${on ? 'checked' : ''} style="width:20px;height:20px;margin-top:2px"><span><b>Put our club logo on the front cover</b><br><small style="color:var(--muted)">${LOGO_NOTE}</small></span></label>`;
 
 const tabs = {
   async overview(p){
@@ -51,7 +54,7 @@ const tabs = {
       <div class="grid g3" style="margin-top:16px">
         <a class="card tile" href="#/programmes/general/compete">${ic('rules', p.c)}<div><b>Rules by level</b><br><small style="color:var(--muted)">Girls and boys, Levels 1–4</small></div></a>
         <a class="card tile" href="#/competitions/results/2027">${ic('table', p.c)}<div><b>2027 season</b><br><small style="color:var(--muted)">Road to the Finals, league table and results</small></div></a>
-        <a class="card tile" href="#/programmes/general/awards">${ic('book', p.c)}<div><b>General Skills Book</b><br><small style="color:var(--muted)">£4 a book, out now</small></div></a></div>`;
+        <a class="card tile" href="#/programmes/general/awards">${ic('book', p.c)}<div><b>General Skills Book</b><br><small style="color:var(--muted)">${gbp(BOOK.price)} a book, out now</small></div></a></div>`;
   },
   async teach(p){
     const club = S.club.name || '';
@@ -71,6 +74,7 @@ const tabs = {
         <p class="lead">Support your gymnasts’ progression in alignment with the NGL competitions. One book covers Levels 1–4, for girls and boys.</p>
         <p><b style="font:900 34px var(--cond);color:var(--navy)">${gbp(BOOK.price)}</b> per book · RRP ${gbp(BOOK.rrp)} if you sell them on · printed and ready to post</p>
         <div class="card" style="border-left:4px solid var(--gen);margin:10px 0">Your <b>2027 General League licence fee is waived</b> because your club is on the NGL Club Hub.</div>
+        ${logoTick('glLogo', UI.logo)}
         <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div class="qty"><button data-act="gl-qty" data-d="-1" aria-label="One fewer">−</button><input id="glQty" type="number" min="1" value="${q}" aria-label="Number of books" style="width:70px;text-align:center;border:1.5px solid var(--line);border-radius:10px;padding:8px"><button data-act="gl-qty" data-d="1" aria-label="One more">+</button></div>
           <button class="btn" data-act="gl-buy">Buy now</button></div>
         <p class="lead" id="glTotal" style="margin-top:10px">${bookTotal(q)}</p><p class="lead" style="font-size:13px">Secure checkout: card, Apple Pay, Google Pay or Pay by bank. Stripe emails your receipt.</p></div></div>

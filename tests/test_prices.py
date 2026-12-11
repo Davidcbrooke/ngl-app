@@ -21,7 +21,7 @@ def test_price_list_holds_todays_prices():
     assert all(P["licences"][k]["vat"] for k in ("preschool", "recreational", "schools"))
     assert {k: v["price"] for k, v in P["packs"]["preschool"]["items"].items()} == {"pack2": 100, "pack3": 100, "pack4": 100, "seasonal": 50}
     assert P["packs"]["preschool"]["vat"] is True
-    assert {p["k"]: p["price"] for p in P["products"]} == {"gbook": 4, "recbook": 5, "recmedal": 3, "schbook": 5, "schcert": 0.1, "pspass": 5, "psmedal": 2, "tshirt": 12}
+    assert {p["k"]: p["price"] for p in P["products"]} == {"gbook": 3, "recbook": 5, "recmedal": 3, "schbook": 5, "schcert": 0.1, "pspass": 5, "psmedal": 2, "tshirt": 12}
     assert not any(p["vat"] for p in P["products"])
     assert [(b["upTo"], b["price"]) for b in P["postage"]["bands"]] == [(20, 4), (100, 8), (None, 12)]
     assert P["graduation"]["graduate"]["price"] == 5 and P["graduation"]["spectator"]["price"] == 5 and P["graduation"]["vat"] is True
@@ -132,10 +132,10 @@ def test_every_real_order_validates(lab, real_orders):
 
 def test_real_orders_have_todays_totals(real_orders):
     t = {k: round(o["total"], 2) for k, o in real_orders.items()}
-    assert t["shop: 10 books"] == 44                     # 10 × £4 + £4 postage
-    assert t["shop: everything"] == 10 * (4 + 5 + 3 + 5 + 0.1 + 5 + 2 + 12) + 8
-    assert t["shop: over 100 items"] == 10 * (4 + 5 + 3 + 5 + 0.1 + 5 + 2 + 12) + 120 + 12
-    assert [t[f"Skills Book × {q}"] for q in (1, 20, 21, 100, 150)] == [8, 84, 92, 408, 612]
+    assert t["shop: 10 books"] == 34                     # 10 × £3 + £4 postage
+    assert t["shop: everything"] == 10 * (3 + 5 + 3 + 5 + 0.1 + 5 + 2 + 12) + 8
+    assert t["shop: over 100 items"] == 10 * (3 + 5 + 3 + 5 + 0.1 + 5 + 2 + 12) + 90 + 12
+    assert [t[f"Skills Book × {q}"] for q in (1, 20, 21, 100, 150)] == [7, 64, 71, 308, 462]
     assert t["Pre-School seasonal"] == 60 and t["Pre-School pack3"] == 120
     assert t["Graduation 64 + 0"] == 384 and t["Graduation 20 + 7"] == 162
     assert t["preschool licence xs"] == 180 and t["preschool licence m"] == 900
@@ -211,12 +211,13 @@ def test_prices_on_screen_come_from_the_price_list(lab):
     shop = pg.p.inner_text("#page")
     for p in PRICES["products"]:
         assert p["n"] in shop
-    assert "£4 each" in shop and "£0.10 each" in shop and "£12 each" in shop
+    assert "£3 each" in shop and "£0.10 each" in shop and "£12 each" in shop
     pg.route("#/programmes/preschool/licence")
     t = pg.p.inner_text("#page")
     assert "£100" in t and "£50" in t                                               # the packs
     pg.route("#/programmes/general/awards")
-    assert "£4 per book" in pg.p.inner_text("#page")
+    t = pg.p.inner_text("#page")
+    assert "£3 per book" in t and "Put our club logo on the front cover" in t      # the club-logo option
     pg.p.evaluate("for (const k of ['preschool', 'recreational', 'schools']) DEMO.licences[k] = {status: 'explore', label: 'Explore free'}")
     try:
         for path, want in (("preschool", ["£150", "£250", "£400", "£750"]), ("recreational", ["£200", "£1,000", "£1,250", "£2,000"]), ("schools", ["£150", "£1,000", "£1,500"])):

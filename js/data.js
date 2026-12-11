@@ -104,7 +104,7 @@ export function orderDoc(lines, delivery = '', extra = {}){
   lines = lines.map(l => ({...l, qty: Math.round(Number(l.qty) || 0)}));
   const total = Math.round(lines.reduce((a, l) => a + l.qty * l.unit, 0) * 100) / 100;
   const paths = [...new Set(lines.map(l => l.path).filter(Boolean))];
-  return {path: paths.length === 1 ? paths[0] : 'general', details: lines.filter(l => l.k !== 'vat').map(l => `${l.qty} × ${l.n}`).join(', '),
+  return {path: paths.length === 1 ? paths[0] : 'general', details: lines.filter(l => l.k !== 'vat').map(l => `${l.qty} × ${l.n}`).join(', ') + (extra.coverLogo ? ' · club logo on the cover' : ''),
     lines, total, delivery, status: 'awaiting-payment', ...extra};
 }
 const code = p => p + '-' + Array.from(crypto.getRandomValues(new Uint8Array(5)), b => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b % 31]).join('');

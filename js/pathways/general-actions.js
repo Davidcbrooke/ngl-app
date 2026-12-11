@@ -14,9 +14,9 @@ export const GL = {
   'gl-qty'(b){ UI.qty = Math.min(PRICES.maxQty, Math.max(1, qty() + +b.dataset.d)); const i = document.getElementById('glQty'); if (i) i.value = UI.qty;
     const t = document.getElementById('glTotal'); if (t) t.innerHTML = totalHTML(UI.qty); },
   async 'gl-buy'(b){
-    const q = qty(); UI.qty = q; b.disabled = true; b.textContent = 'Opening secure payment…';
+    const q = qty(); UI.qty = q; UI.logo = !!(document.getElementById('glLogo') || {}).checked; b.disabled = true; b.textContent = 'Opening secure payment…';
     try { const c = await api.club();
-      const o = await api.placeOrder([{k: 'gbook', path: 'general', n: 'General Skills Book', qty: q, unit: BOOK.price}, {k: 'postage', n: 'Postage', qty: 1, unit: postage(q)}], c.deliveryAddress || '', {kind: 'supplies'});
+      const o = await api.placeOrder([{k: 'gbook', path: 'general', n: 'General Skills Book', qty: q, unit: BOOK.price}, {k: 'postage', n: 'Postage', qty: 1, unit: postage(q)}], c.deliveryAddress || '', {kind: 'supplies', ...(UI.logo ? {coverLogo: true} : {})});
       await api.payByCard(o.id); }
     catch (x) { console.error(x); b.disabled = false; b.textContent = 'Buy now'; toast(x.message.startsWith('Sample') ? x.message : 'Couldn’t start the order. Please try again.', false); }
   },

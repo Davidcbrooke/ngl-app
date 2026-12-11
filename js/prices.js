@@ -3,7 +3,7 @@
 // Kept as a module, not fetched, so every screen has its prices straight away, offline too.
 const PRICES = {
   "about": "NGL's price list to clubs: the ONE source of truth. The app (js/prices.js, an exact copy) shows these prices and builds orders from them; the card-payments script fetches this file and refuses any order that doesn't match it to the penny. Change a price here AND in js/prices.js (tests/test_prices.py checks they are identical). Prices in pounds, excluding VAT.",
-  "version": "2026-11-26",
+  "version": "2026-12-11",
   "currency": "gbp",
   "vatRate": 0.2,
   "maxQty": 10000,
@@ -54,7 +54,7 @@ const PRICES = {
     }}
   },
   "products": [
-    {"k": "gbook", "path": "general", "n": "General Skills Book", "d": "Levels 1–4 · RRP £8", "price": 4, "rrp": 8, "vat": false},
+    {"k": "gbook", "path": "general", "n": "General Skills Book", "d": "Levels 1–4 · RRP £8 · your club logo on the cover if you like", "price": 3, "rrp": 8, "vat": false},
     {"k": "recbook", "path": "recreational", "n": "Recreational award books", "d": "Ruby, Pink, Teal, Indigo · RRP £10", "price": 5, "needs": "recreational", "vat": false},
     {"k": "recmedal", "path": "recreational", "n": "Recreational medals", "d": "Every gymnast medals · RRP £5", "price": 3, "needs": "recreational", "vat": false},
     {"k": "schbook", "path": "schools", "n": "Schools Awards Books", "d": "One book for the whole programme · RRP £10", "price": 5, "needs": "schools", "vat": false},

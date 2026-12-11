@@ -86,17 +86,19 @@ const ACT = {
 
   async checkout(){
     const lines = basket.get(), t = totals(lines), c = await api.club();
+    const books = lines.some(l => l.k === 'gbook'), { logoTick } = books ? await import('./pathways/general.js') : {};
     const m = modal(`<h2>Place your order</h2>
       <table>${lines.map(l => `<tr><td>${l.qty} × ${esc(l.n)}</td><td style="text-align:right">${gbp(l.qty * l.unit)}</td></tr>`).join('')}
       <tr><td>Postage</td><td style="text-align:right">${gbp(t.post)}</td></tr><tr><td><b>Total</b></td><td style="text-align:right"><b>${gbp(t.total)}</b></td></tr></table>
-      <form><label class="field"><span>Deliver to</span><textarea id="addr" rows="3" required placeholder="Club name, street, town, postcode">${esc(c.deliveryAddress || '')}</textarea></label>
+      <form>${books ? logoTick('coLogo', false) : ''}<label class="field"><span>Deliver to</span><textarea id="addr" rows="3" required placeholder="Club name, street, town, postcode">${esc(c.deliveryAddress || '')}</textarea></label>
       <p class="lead" style="font-size:13px;margin:0">Pay by card, Apple Pay or Google Pay, or <b>Pay by bank</b> straight from your banking app. Stripe emails your receipt.</p>
       <p class="err" id="err"></p><div class="btn-row"><button class="btn">Continue to secure payment</button><button class="btn ghost" type="button" data-close>Cancel</button></div></form>`);
     m.querySelector('form').addEventListener('submit', async e => { e.preventDefault(); const btn = m.querySelector('.btn'); btn.disabled = true;
       const addr = m.querySelector('#addr').value.trim();
       try {
         const all = [...lines, {k: 'postage', n: 'Postage', unit: t.post, qty: 1}];
-        const o = await api.placeOrder(all, addr); api.updateClub({deliveryAddress: addr}).catch(() => {});
+        const logo = !!(m.querySelector('#coLogo') || {}).checked;
+        const o = await api.placeOrder(all, addr, logo ? {coverLogo: true} : {}); api.updateClub({deliveryAddress: addr}).catch(() => {});
         basket.set([]); m.remove();
         try { await api.payByCard(o.id); }                     // straight to Stripe: card or Pay by bank
         catch (x) { toast(x.message, false); location.hash = '#/shop/orders/' + o.id; }
