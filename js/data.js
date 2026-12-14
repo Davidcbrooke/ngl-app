@@ -49,9 +49,9 @@ const demo = {
 
 export const RULES = [
   {group:'General League', path:'general', items:[
-    {t:'General Girls rules 2027', d:'Levels 1–4: competition rules and common deductions', url:RULES_BASE + 'NGL_General_League_WAG_Rules_2027.pdf'},
+    {t:'General Girls Rules and Code of Points 2027', d:'Levels 1–4: rules, common deductions, the Code of Points (element book) and example routines', url:RULES_BASE + 'NGL_General_League_WAG_Rules_2027.pdf'},
+    {t:'National Finals 2027: how gymnasts qualify', d:'Top 6 girls and top 3 boys in every subdivision, no more than 2 from one region', url:RULES_BASE + 'NGL_National_Finals_2027_How_Gymnasts_Qualify.pdf'},
     {t:'Boys (MAG) rules 2027', d:'Levels 1–4', url:RULES_BASE + 'NGL_General_League_MAG_Rules_2027.pdf'},
-    {t:'WAG Element Book 2027', d:'Uncoded and common coded Bars, Beam and Floor elements', url:RULES_BASE + 'NGL_General_League_WAG_Element_Guide_2027.pdf'},
     {t:'FIG Code of Points 2025–2028', d:'The base for NGL rules, except where NGL changes are noted', url:RULES_BASE + 'FIG_WAG_Code_of_Points_2025-2028.pdf'}]},
   {group:'Recreational', path:'recreational', items:[
     {t:'Recreational competition rules', d:'Ruby, Pink, Teal and Indigo: the same four levels as the award books', url:null},
