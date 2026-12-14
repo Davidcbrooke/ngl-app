@@ -89,7 +89,7 @@ def test_judge_quiz(page):
     # Every question in both banks is a real question (the live MAG list had an empty slot)
     counts = page.p.evaluate("""async () => { const m = await import('./js/judge/quiz-bank.js');
         return ['wag','mag'].map(k => m.QUIZ_BANKS[k].filter(q => q && q.q && q.options.length === 4 && q.correct >= 0 && q.correct < 4).length); }""")
-    assert counts == [50, 49]
+    assert counts == [58, 49]
 
 
 def test_judge_quiz_saves_personal_best(page):

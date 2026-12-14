@@ -312,7 +312,7 @@ function updatePieceInfo(compId){
 const Q = { type: null, order: [], index: 0, answers: [], view: 'menu', result: null };
 function pageQuiz(){
   const head = `<div class="jg-eyebrow">Just for Fun</div><h1 class="jg-h1">NGL Judging Quiz</h1>
-    <p class="jg-secsub">50 questions built from the actual NGL 2027 rules. Doesn't affect your tier — just a fun way to test your knowledge and beat your own best.</p>`;
+    <p class="jg-secsub">Questions built from the final NGL 2027 rules (girls: 58, boys: 49). Doesn't affect your tier — just a fun way to test your knowledge and beat your own best.</p>`;
   if (!S.user) return head + gate('Sign in to play', 'You need to join the NGL Judging Pathway to take the quiz and save your scores. Head to "My Pathway" to register or sign in.');
   if (!S.profile) return head + gate('Profile not found', 'Your login exists but no pathway profile is linked to it. Please sign out and register again, or contact an NGL admin.');
   if (Q.view === 'active') return head + quizQuestionHTML();
