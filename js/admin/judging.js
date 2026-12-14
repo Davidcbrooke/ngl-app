@@ -26,7 +26,7 @@ const COLL = {
   resources: 'ngl_resources'                   // documents and links on the judges' Resources tab
 };
 const LIVE_TOOLS = 'https://davidcbrooke.github.io/GYMNASTICS-RESULTS/';
-const PATHWAY_URL = LIVE_TOOLS + 'ngl-judging-pathway.html';
+const PATHWAY_URL = 'https://club.nationalgymnasticsleague.co.uk/#/judge';   // the Judging Hub in this app (the old GitHub page now forwards here)
 const LIVE = MODE !== 'demo';
 
 // ══ ROLE DEFINITIONS ══ (icons dropped: the app uses no emoji)

@@ -59,8 +59,7 @@ def test_waiting_list_step(page):
     link = page.p.locator("#plRoot .pl-task[data-t=staff] a.pl-step")
     assert link.get_attribute("href") == "#/admin/staffing" and link.get_attribute("target") is None
     judge = page.p.locator("#plRoot .pl-task[data-t=judges] a.pl-step")
-    assert judge.get_attribute("href").startswith("https://davidcbrooke.github.io/GYMNASTICS-RESULTS/ngl-judging-pathway.html")
-    assert judge.get_attribute("target") == "_blank"
+    assert judge.get_attribute("href") == "#/admin/judging" and judge.get_attribute("target") is None   # NGL Admin > Judging in the app
 
 
 def test_no_music_jobs_for_recreational(page):

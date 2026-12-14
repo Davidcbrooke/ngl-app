@@ -27,7 +27,7 @@ const PHASES = [
 const phaseOf = days => PHASES.findIndex(([min]) => days >= min);
 const BOOKING_ADMIN = LIVE_TOOLS + 'ngl-booking-system.html?admin=1', CLUBHUB_ADMIN = '#/admin/clubs';
 const MAILER = '#/admin/mailer/{comp}/';   // Booking emails, built into this app (js/admin/mailer.js)
-const STAFFING = '#/admin/staffing', MUSIC_ADMIN = LIVE_TOOLS + 'NGL_Music_Admin.html', JUDGING = LIVE_TOOLS + 'ngl-judging-pathway.html?admin=1';
+const STAFFING = '#/admin/staffing', MUSIC_ADMIN = LIVE_TOOLS + 'NGL_Music_Admin.html', JUDGING = '#/admin/judging';
 const DEFAULT_TASKS = [
   {id:'venue',     days:120, t:'Confirm the date, venue and session times', w:'Check the competition calendar and the venue booking match.'},
   {id:'elevien',   days:112, t:'Set up the competition in Elevien', w:'Events, levels, apparatus and session start times.'},

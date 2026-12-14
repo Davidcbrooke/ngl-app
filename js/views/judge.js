@@ -89,9 +89,12 @@ const PIECE_MODES = {
   'Beam':        { mode: 'remote',    fee: 50 },
   'Floor':       { mode: 'remote',    fee: 50 }
 };
-// Mode and fee rules currently cover Main Judge bookings on the WAG pieces only.
+// Mode and fee for Main Judge bookings: girls (WAG) by piece; boys (MAG) every piece in person, £75 (Dave, 14 Dec 2026).
+const MAG_MODE = { mode: 'in person', fee: 75 };
 function pieceInfo(role, piece, discipline){
-  if (role !== 'judge' || discipline !== 'WAG') return null;
+  if (role !== 'judge') return null;
+  if (discipline === 'MAG') return MAG_PIECES.includes(piece) ? MAG_MODE : null;
+  if (discipline !== 'WAG') return null;
   return PIECE_MODES[piece] || null;
 }
 const pieceInfoText = info => info.mode === 'remote'
@@ -270,9 +273,10 @@ function pagePathway(){
 function pageSignup(){
   const head = `<div class="jg-eyebrow">2027 Season</div><h1 class="jg-h1">Judge a Competition</h1>
     <p class="jg-secsub">Pick a competition, choose the piece you'll judge, and it's added straight to the judging calendar.</p>
-    <div class="card jg-how"><div class="jg-howt">Before you apply — how judging works (Girls / WAG)</div>
+    <div class="card jg-how"><div class="jg-howt">Before you apply — how judging works</div>
       <div class="jg-howgrid"><div><b>Beam &amp; Floor — remote judging</b><br>£50 per competition, with 2 competitions in the day.</div>
-        <div><b>Vault &amp; Uneven Bars — in person</b><br>£75 per competition (£150 for the whole event).</div></div>
+        <div><b>Vault &amp; Uneven Bars — in person</b><br>£75 per competition (£150 for the whole event).</div>
+        <div><b>Boys (MAG), every piece — in person</b><br>£75 per competition (£150 for the whole event).</div></div>
       <p class="jg-hint">Fees apply to Main Judge bookings. If you apply for more than one competition, please choose the same piece each time where you can — it keeps scoring consistent.</p></div>`;
   if (!S.user) return head + gate('Sign in to sign up', 'You need to join the NGL Judging Pathway before you can pick a competition. Head to the "My Pathway" tab to register or sign in.');
   const today = new Date(); today.setHours(0, 0, 0, 0);
