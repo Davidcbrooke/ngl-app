@@ -161,7 +161,8 @@ function boughtCard(bk){
   const un = Object.entries(bk.unmatched || {}).sort((a, b) => b[1] - a[1]);
   return `<div class="card" style="margin-bottom:16px"><div class="row" style="border:0;padding-top:0"><div class="grow"><b>Booked places from JustGo</b><small>Last synced ${esc(String(bk.syncedAt).slice(0, 16).replace('T', ' '))} · ${bk.events} JustGo events · run <b>Sync NGL sales</b> on MyBG to update</small></div></div>
     ${un.length ? `<details><summary style="cursor:pointer;font-size:14px"><b>${un.length} “booked by” name${un.length === 1 ? '' : 's'} not matched to a club</b> (${un.reduce((a, x) => a + x[1], 0)} places): these clubs won’t see them as Booked</summary><p style="font-size:13px;color:var(--muted);margin:6px 0">JustGo shows “Person-Club”. A name only matches when the club part matches a registered club’s name.</p><table>${un.map(([b, q]) => `<tr><td>${esc(b)}</td><td>${q}</td></tr>`).join('')}</table></details>` : '<small style="color:var(--ok)">Every booking matched a club.</small>'}
-    ${bk.noComp && bk.noComp.length ? `<p style="font-size:13px;margin:8px 0 0">Not matched to a competition: ${bk.noComp.map(esc).join(', ')}</p>` : ''}</div>`;
+    ${bk.noComp && bk.noComp.length ? `<p style="font-size:13px;margin:8px 0 0">Not matched to a competition: ${bk.noComp.map(esc).join(', ')}</p>` : ''}
+    ${bk.archived ? `<p style="font-size:12px;color:var(--muted);margin:6px 0 0">${bk.archived} finished JustGo event${bk.archived === 1 ? '' : 's'} archived (not checked).</p>` : ''}</div>`;
 }
 async function competitions(compId){
   if (compId === 'waiting') return waiting();
