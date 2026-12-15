@@ -1,6 +1,7 @@
 """NGL Admin · Projected P&L (sample data). Same maths as GYMNASTICS-RESULTS/NGL_Projection.html: the expected
-figures below were read from the original page (?demo) with the default figures ("Base case"), and with
-"Most clubs NGL expects to sign up" changed from 300 to 500.
+figures below were read from the page (?demo) with the default figures ("Base case"), and with
+"Most clubs NGL expects to sign up" changed from 300 to 500. Since 11 Dec 2026: no Club Licence fees, books
+Pre-School £4 / Schools £3 / Recreational £4, and no free poster for new clubs (it's £15 in the shop).
 Sample data keeps every scenario in memory only, so nothing here touches a database."""
 
 
@@ -32,24 +33,25 @@ def test_opens_with_no_errors(page):
 
 def test_default_figures_match_the_original(page):
     open_pj(page)
-    assert cards(page) == {"pjInc10": "£10,829,508", "pjNet10": "£5,512,211", "pjNet1": "£15,522",
-                           "pjNetLast": "£923,858", "pjLic": "690 licences", "pjPayback": "Year 1"}
+    assert cards(page) == {"pjInc10": "£6,840,383", "pjNet10": "£1,644,251", "pjNet1": "-£14,165",
+                           "pjNetLast": "£307,156", "pjLic": "690 licences", "pjPayback": "2031"}
     head = [c.strip() for c in page.p.locator("#pjPl thead th").all_inner_texts()]
     assert head == ["£"] + [str(y) for y in range(2027, 2037)] + ["10 years"]
     assert row(page, "Licences", "PRE-SCHOOL") == ["10.0", "20.0", "40.0", "80.0", "160.0", "300.0", "300.0", "300.0", "300.0", "300.0", ""]
     assert row(page, "Licences", "SCHOOLS") == ["10.0", "20.0", "40.0", "80.0", "90.0", "90.0", "90.0", "90.0", "90.0", "90.0", ""]
     assert row(page, "Books sold", "SCHOOLS") == ["1,900", "2,533", "5,067", "10,133", "6,967", "5,700", "5,700", "5,700", "5,700", "5,700", "55,100"]
-    assert row(page, "Posters for new clubs", "PRE-SCHOOL") == ["-£150", "-£150", "-£300", "-£600", "-£1,200", "-£2,100", "–", "–", "–", "–", "-£4,500"]
-    assert row(page, "Recreational profit")[-1] == "£4,451,469"
+    assert row(page, "Posters for new clubs", "PRE-SCHOOL") is None
+    assert row(page, "Club Licence fees") is None
+    assert row(page, "Recreational profit")[-1] == "£1,802,081"
     assert row(page, "Group Buying rebate and margin")[0] == "£764" and row(page, "Group Buying rebate and margin")[-1] == "£138,218"
     assert row(page, "Media costs (delivery, storage, kit)")[-1] == "-£9,408"
-    assert row(page, "Total income") == ["£81,720", "£152,185", "£300,263", "£596,008", "£1,017,191", "£1,748,251", "£1,732,294", "£1,733,029", "£1,733,838", "£1,734,727", "£10,829,508"]
+    assert row(page, "Total income") == ["£51,883", "£95,281", "£186,455", "£368,391", "£638,433", "£1,109,151", "£1,096,519", "£1,097,254", "£1,098,063", "£1,098,952", "£6,840,383"]
     assert row(page, "Staff costs (salaries and on-costs)")[-1] == "-£1,034,720"
-    assert row(page, "Marketing") == ["-£6,000", "-£6,000", "-£9,008", "-£17,880", "-£30,516", "-£52,448", "-£51,969", "-£51,991", "-£52,015", "-£52,042", "-£329,868"]
-    assert row(page, "Total running costs")[-1] == "-£1,523,888"
-    assert row(page, "NET PROFIT") == ["£15,522", "£47,369", "£81,156", "£261,491", "£489,004", "£926,771", "£921,660", "£922,324", "£923,055", "£923,858", "£5,512,211"]
-    assert row(page, "Net margin") == ["19%", "31.1%", "27%", "43.9%", "48.1%", "53%", "53.2%", "53.2%", "53.2%", "53.3%", "50.9%"]
-    assert row(page, "Cumulative net profit")[-2:] == ["£5,512,211", ""]
+    assert row(page, "Marketing") == ["-£6,000", "-£6,000", "-£6,000", "-£11,052", "-£19,153", "-£33,275", "-£32,896", "-£32,918", "-£32,942", "-£32,969", "-£213,203"]
+    assert row(page, "Total running costs")[-1] == "-£1,407,223"
+    assert row(page, "NET PROFIT") == ["-£14,165", "-£9,385", "-£29,344", "£41,303", "£122,808", "£308,944", "£304,959", "£305,623", "£306,353", "£307,156", "£1,644,251"]
+    assert row(page, "Net margin") == ["-27.3%", "-9.8%", "-15.7%", "11.2%", "19.2%", "27.9%", "27.8%", "27.9%", "27.9%", "27.9%", "24%"]
+    assert row(page, "Cumulative net profit")[-2:] == ["£1,644,251", ""]
     assert page.p.inner_text("#pjCapNote").startswith("Licences reach the cap in 2032: 300 clubs × each pathway’s share = 690 licences.")
     assert "growth after that year has no effect" in page.p.inner_text("#pjGrowthNote")
 
@@ -57,9 +59,9 @@ def test_default_figures_match_the_original(page):
 def test_changing_a_variable_updates_the_figures(page):
     open_pj(page)
     page.p.fill("input[data-path='maxClubs']", "500")
-    page.p.wait_for_function("document.getElementById('pjNet10').innerText === '£8,049,276'", timeout=5000)
-    assert cards(page) == {"pjInc10": "£15,001,645", "pjNet10": "£8,049,276", "pjNet1": "£15,522",
-                           "pjNetLast": "£1,621,272", "pjLic": "1,150 licences", "pjPayback": "Year 1"}
+    page.p.wait_for_function("document.getElementById('pjNet10').innerText === '£2,667,659'", timeout=5000)
+    assert cards(page) == {"pjInc10": "£9,448,956", "pjNet10": "£2,667,659", "pjNet1": "-£14,165",
+                           "pjNetLast": "£593,436", "pjLic": "1,150 licences", "pjPayback": "2031"}
     assert page.p.evaluate("document.activeElement.dataset.path") == "maxClubs"     # the box you're typing in isn't redrawn
     assert "Dashed outlines show the default figures" in page.p.inner_text("#pjCapNote")
     assert page.p.locator("#pjChart svg rect").count() == 40           # default figures drawn as outlines
@@ -69,7 +71,7 @@ def test_changing_a_variable_updates_the_figures(page):
     assert row(page, "Licences", "PRE-SCHOOL")[3:7] == ["80.0", "160.0", "250.0", "250.0"]
     # reset puts the default figures back
     page.p.click("[data-act=pj-reset]")
-    page.p.wait_for_function("document.getElementById('pjNet10').innerText === '£5,512,211'", timeout=5000)
+    page.p.wait_for_function("document.getElementById('pjNet10').innerText === '£1,644,251'", timeout=5000)
     assert page.p.input_value("input[data-path='maxClubs']") == "300"
 
 
@@ -81,12 +83,12 @@ def test_scenarios_save_switch_and_delete(page):
     page.p.click("[data-act=pj-save-as]")
     page.p.wait_for_function("document.getElementById('pjScen').value === 'Slow growth'", timeout=5000)
     page.p.fill("input[data-path='growth.1']", "50")
-    page.p.wait_for_function("document.getElementById('pjNet10').innerText !== '£5,512,211'", timeout=5000)
+    page.p.wait_for_function("document.getElementById('pjNet10').innerText !== '£1,644,251'", timeout=5000)
     slow = page.p.inner_text("#pjNet10")
     page.p.wait_for_function("document.getElementById('pjSaveState').innerText === 'Saved (demo)'", timeout=5000)
     # back to the base case: its figures are untouched
     page.p.select_option("#pjScen", "Base case")
-    page.p.wait_for_function("document.getElementById('pjNet10').innerText === '£5,512,211'", timeout=5000)
+    page.p.wait_for_function("document.getElementById('pjNet10').innerText === '£1,644,251'", timeout=5000)
     assert page.p.input_value("input[data-path='growth.1']") == "100"
     # the saved scenario kept its change, also after leaving the screen and coming back
     page.route("#/admin")
@@ -119,7 +121,7 @@ def test_roles_and_csv(page):
         page.p.click("[data-act=pj-csv]")
     assert d.value.suggested_filename.startswith("NGL-Projected-PnL-Base-case-")
     text = open(d.value.path(), encoding="utf-8").read().splitlines()
-    assert text[0].startswith('"Base case","2027"') and '"NET PROFIT",15522,47369' in "\n".join(text)
+    assert text[0].startswith('"Base case","2027"') and '"NET PROFIT",-14165,-9385' in "\n".join(text)
 
 
 def test_phone_no_sideways_scroll(phone):

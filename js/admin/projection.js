@@ -1,4 +1,4 @@
-// NGL Admin · Projected P&L. Club Licences, books and medals: 10-year projection.
+// NGL Admin · Projected P&L. Books and medals: 10-year projection (no Club Licence fees since 11 Dec 2026).
 // Copied from GYMNASTICS-RESULTS/NGL_Projection.html: the same wording, variables, defaults, maths (model),
 // chart, table, CSV and scenarios. Only the look and the data layer change.
 // Data: finance/projection, one doc, same shape as the old ngl_finance/projection:
@@ -32,9 +32,9 @@ function defaults(){
     growth: [0, 1, 1, 1, 1, 1, 0.2, 0.2, 0.2, 0.2],
     oncost: 0.16, orders: 3, postIn: 8, postOut: 10, mktMin: 6000, mktPct: 0.03,
     paths: {
-      preschool:    {y1:10, share:1,   gyms:50,  fee:400,  disc:0.05, bookPrice:5, bookCost:2.5, buyBook:0.95, booksNew:1, booksYear:0,    stay:2, medalPrice:2, medalCost:1,   medalsPer:10, buyMedal:0.5, poster:15},
-      schools:      {y1:10, share:0.3, gyms:200, fee:750,  disc:0.05, bookPrice:5, bookCost:2.5, buyBook:0.95, booksNew:1, booksYear:0,    stay:3, medalPrice:5, medalCost:1.5, medalsPer:1,  buyMedal:0.5, poster:0},
-      recreational: {y1:10, share:1,   gyms:300, fee:1250, disc:0,    bookPrice:5, bookCost:2.5, buyBook:0.95, booksNew:0, booksYear:0.75, stay:0, medalPrice:3, medalCost:1.5, medalsPer:3,  buyMedal:0.5, poster:0}
+      preschool:    {y1:10, share:1,   gyms:50,  fee:0,    disc:0,    bookPrice:4, bookCost:2.5, buyBook:0.95, booksNew:1, booksYear:0,    stay:2, medalPrice:2, medalCost:1,   medalsPer:10, buyMedal:0.5, poster:0},
+      schools:      {y1:10, share:0.3, gyms:200, fee:0,    disc:0,    bookPrice:3, bookCost:2.5, buyBook:0.95, booksNew:1, booksYear:0,    stay:3, medalPrice:5, medalCost:1.5, medalsPer:1,  buyMedal:0.5, poster:0},
+      recreational: {y1:10, share:1,   gyms:300, fee:0,    disc:0,    bookPrice:4, bookCost:2.5, buyBook:0.95, booksNew:0, booksYear:0.75, stay:0, medalPrice:3, medalCost:1.5, medalsPer:3,  buyMedal:0.5, poster:0}
     },
     // Merchandise (Group Buying rebate + NGL t-shirts sold to clubs) and media (competition routine videos), added Nov 2026
     mm: {gbShare:0.3, gbOrders:4, gbSpend:350, gbRebate:0.10, gbMargin:0.10, tsBuy:0.1, tsPrice:12, tsCost:10,
@@ -63,7 +63,7 @@ function model(D){
       r.newG[t] = t===0 ? r.gyms[t] : (r.gyms[t]-r.gyms[t-1]) + (p.stay ? r.gyms[t-1]/p.stay : 0);
       r.books[t] = (r.newG[t]*p.booksNew + r.gyms[t]*p.booksYear) * p.buyBook;
       r.medals[t] = r.gyms[t]*p.buyMedal*p.medalsPer;
-      r.licInc[t] = r.lic[t]*p.fee*(1-p.disc);
+      r.licInc[t] = 0;   // no Club Licence fees since 11 Dec 2026 (old scenarios may still hold a fee: ignored)
       r.bookInc[t] = r.books[t]*p.bookPrice;
       r.medalInc[t] = r.medals[t]*p.medalPrice;
       r.inc[t] = r.licInc[t]+r.bookInc[t]+r.medalInc[t];
@@ -165,7 +165,7 @@ function tableRows(M){
     R('Gymnasts', r.gyms, {fmt:'n', total:false});
     R('New gymnasts (growth and replacing leavers)', r.newG, {fmt:'n', sub:true, cls:'i'});
     R('Books sold', r.books, {fmt:'n'}); R('Medals sold', r.medals, {fmt:'n'});
-    R('Club Licence fees', r.licInc); R('Book sales', r.bookInc); R('Medal sales', r.medalInc);
+    R('Book sales', r.bookInc); R('Medal sales', r.medalInc);
     R('Income', r.inc, {cls:'b t'});
     R('Book costs', r.bookCost.map(v=>-v)); R('Medal costs', r.medalCost.map(v=>-v));
     if(sum(r.posterCost)) R('Posters for new clubs', r.posterCost.map(v=>-v));
@@ -185,11 +185,11 @@ function tableRows(M){
   R('Licences (all three pathways)', M.T.lic, {fmt:'n1', total:false});
   R('Clubs, at least', M.clubs, {fmt:'n1', total:false, cls:'i'});
   R('Gymnasts', M.T.gyms, {fmt:'n', total:false});
-  R('Club Licence fees', M.T.licInc); R('Book sales', M.T.bookInc); R('Medal sales', M.T.medalInc);
+  R('Book sales', M.T.bookInc); R('Medal sales', M.T.medalInc);
   R('Postage charged to clubs', M.postIn);
   R('Merchandise and media income', M.X.inc);
   R('Total income', M.totalInc, {cls:'b t'});
-  R('Profit from licences, books and medals', M.T.gp);
+  R('Profit from books and medals', M.T.gp);
   R('Profit from merchandise and media', M.X.gp);
   rows.push({head:'Running costs'});
   D.roles.forEach(ro => R(`Salary: ${ro.name}`, ro.pay.map(v=>-(+v||0)), {sub:true, cls:'i'}));
@@ -223,8 +223,6 @@ const PV = [
   ['y1', 'Licences in year 1', 'n', ''],
   ['share', 'Share of clubs running this pathway', 'pct', 'Licences stop growing at this share of the most clubs'],
   ['gyms', 'Gymnasts per licence', 'n', ''],
-  ['fee', 'Club Licence fee per year', 'gbp', 'Band for that number of gymnasts'],
-  ['disc', 'Multi-pathway discount', 'pct', '5% off every licence except the club’s dearest'],
   ['bookPrice', 'Book: price to clubs', 'gbp', ''],
   ['bookCost', 'Book: cost to NGL', 'gbp', 'Print cost'],
   ['buyBook', 'Gymnasts who buy the book', 'pct', ''],
@@ -235,7 +233,7 @@ const PV = [
   ['medalCost', 'Medal: cost to NGL', 'gbp', ''],
   ['medalsPer', 'Medals per gymnast per year', 'n', ''],
   ['buyMedal', 'Gymnasts who buy medals', 'pct', ''],
-  ['poster', 'A1 poster per new licence (cost)', 'gbp', 'Pre-School only']
+  ['poster', 'A1 poster given free per new club (cost)', 'gbp', 'Pre-School only; the poster is now £15 in the shop, so normally 0']
 ];
 const MV = [
   ['gbShare', 'Group Buying: share of clubs ordering', 'pct', 'Of licensed clubs, each order round'],
@@ -373,7 +371,7 @@ export default async function projection(me, parts = []){
     <a class="btn sm ghost pj-live" href="#/admin/finance">← NGL P&amp;L</a>
   </div>
   <h2 class="pj-h">Projected P&amp;L</h2>
-  <p class="lead pj-sub">Club Licences, books and medals: 10-year projection</p>
+  <p class="lead pj-sub">Books and medals: 10-year projection (no licence fees)</p>
   <p class="lead">Change any yellow box under <b>Variables</b> and every figure updates straight away. Scenarios are saved for everyone with Finance access.</p>
   <div class="pj-cards" id="pjCards">${cardsHtml(M)}</div>
   <div class="card pj-card-p"><div class="pj-ph"><h2>Income and net profit by year</h2></div>

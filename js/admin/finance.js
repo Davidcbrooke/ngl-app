@@ -141,8 +141,9 @@ function ago(iso){ const m = Math.round((Date.now() - new Date(iso)) / 60000);
 const COSTS = [['venue', 'Venue hire', 'non-SAADI venues'], ['ops', 'National Ops Manager', 'per competition'], ['cams', 'Camera operators'], ['judges', 'Remote judges'], ['elev', 'Elevien'],
   ['med', 'Medals'], ['card', 'Card payment fees', 'per gymnast'], ['kit', 'Host club t-shirts', 'one-off per new host club'], ['hostPay', 'Host club payments', 'Recreational, not at SAADI']];
 const perCompLines = type => A.custom.filter(l => !isFixed(l) && (type === 'income' ? l.type === 'income' : l.type !== 'income'));
-const LIC_ALWAYS = ['preschool', 'schools', 'recreational'], SHOP_ALWAYS = ['preschool', 'schools', 'recreational', 'general'];
-const isLicence = o => ['licence', 'pack'].includes(o.kind);
+const SHOP_ALWAYS = ['preschool', 'schools', 'recreational', 'general'];
+// No Club Licence fees since 11 Dec 2026, and no licence was ever really bought (all tests or pilots): licence orders never count. Packs count as Pre-School shop sales.
+const isLicence = o => o.kind === 'licence';
 
 // One competition: forecast (reserved places) and actual (sold on JustGo, with any typed actual costs)
 function compFigures(c){
@@ -178,10 +179,10 @@ function model(season){
   inc.push({label: 'Spectator tickets', sub: `${Math.round(sum('F', 'specN'))} expected · ${sum('B', 'specN')} sold`, f: sum('F', 'spec'), a: sum('B', 'spec'), id: 'spec'});
   if (sum('B', 'jgOther')) inc.push({label: 'Other JustGo sales', sub: 'e.g. t-shirts', f: 0, a: sum('B', 'jgOther'), id: 'jgOther'});
   perCompLines('income').forEach(l => inc.push({label: l.name || 'Other income', sub: l.basis === 'gymnast' ? 'per gymnast' : 'per competition', f: rows.reduce((a, r) => a + (r.F.lines['x_' + l.id] || 0), 0), a: rows.reduce((a, r) => a + (r.B.lines['x_' + l.id] || 0), 0)}));
-  const lic = {}, shop = {};
-  orders.forEach(o => { const p = (isLicence(o) ? o.licPath : '') || o.path || 'general', m = isLicence(o) ? lic : shop; m[p] = (m[p] || 0) + orderNet(o); });
+  const shop = {};
+  orders.filter(o => !isLicence(o)).forEach(o => { const p = (o.kind === 'pack' ? o.licPath : '') || o.path || 'general'; shop[p] = (shop[p] || 0) + orderNet(o); });
   const orderRows = (group, label, always, m) => PK.filter(k => always.includes(k) || m[k] || T[tk(group, k)] != null).map(k => ({label: `${label}: ${PN(k)}`, path: k, f: +T[tk(group, k)] || 0, a: m[k] || 0, target: tk(group, k), tval: T[tk(group, k)]}));
-  const licRows = orderRows('lic', 'Licences', LIC_ALWAYS, lic), shopRows = orderRows('shop', 'Shop', SHOP_ALWAYS, shop);
+  const licRows = [], shopRows = orderRows('shop', 'Shop', SHOP_ALWAYS, shop);
   COSTS.forEach(([k, label, sub]) => { const n = rows.filter(r => r.typed[k]).length;
     cost.push({label, sub: k === 'med' ? `${sum('F', 'medalN')} forecast · ${sum('B', 'medalN')} for sold places` : sub, f: sum('F', k), a: sum('B', k), typed: n}); });
   perCompLines('cost').forEach(l => cost.push({label: l.name || 'Other cost', sub: l.basis === 'gymnast' ? 'per gymnast' : 'per competition', f: rows.reduce((a, r) => a + (r.F.lines['x_' + l.id] || 0), 0), a: rows.reduce((a, r) => a + (r.B.lines['x_' + l.id] || 0), 0), typed: rows.filter(r => r.typed['x_' + l.id]).length}));
@@ -310,7 +311,7 @@ function seasonPage(m){
   <div class="card fn-card"><h2>P&amp;L ${esc(S.season)}</h2>
     <div class="fn-wrap"><table class="fn-t" id="fnPnl">${thead()}<tbody>
       ${sec('Competition income')}${m.inc.map(r => tr(r)).join('')}
-      ${sec(`Licences and shop <small>paid orders, excluding VAT · Sept ${y - 1} to Aug ${y}</small>`)}${m.licRows.map(r => tr(r)).join('')}${m.shopRows.map(r => tr(r)).join('')}
+      ${sec(`Shop <small>paid orders, excluding VAT · Sept ${y - 1} to Aug ${y}</small>`)}${m.licRows.map(r => tr(r)).join('')}${m.shopRows.map(r => tr(r)).join('')}
       ${m.lInc.length ? sec('League-wide income') + m.lInc.map(r => tr(r)).join('') : ''}
       ${tot('Total income', m.TI)}
       ${sec('Competition costs')}${m.cost.map(r => tr(r, false)).join('')}
@@ -318,7 +319,7 @@ function seasonPage(m){
       ${tot('Total costs', m.TC, false)}
       ${tot('Profit', m.NET, true, 'fn-tot fn-net')}
     </tbody></table></div>
-    <p class="fn-hint">Forecast: Club Hub reservations (reserved and bought, plus places booked by clubs not registered yet; waiting lists left out) at the entry fees in Settings. Actual: gross sold on JustGo and paid orders. A competition with nothing sold yet still counts its fixed costs, as in Finance. Licence and shop forecasts are targets you type.</p></div>
+    <p class="fn-hint">Forecast: Club Hub reservations (reserved and bought, plus places booked by clubs not registered yet; waiting lists left out) at the entry fees in Settings. Actual: gross sold on JustGo and paid orders. A competition with nothing sold yet still counts its fixed costs, as in Finance. Shop forecasts are targets you type. There are no licence fees.</p></div>
   <div class="card fn-card"><h2>Competitions</h2>${comps}</div>
   ${unmatchedCard(m)}
   ${leagueCard(m)}
