@@ -1,4 +1,4 @@
-// NGL Admin: for Dave and Christine. Clubs, licences, orders to post, the competition
+// NGL Admin: for Dave and Christine. Clubs, orders to post, the competition
 // calendar and reservations, and floor music entries. Shown only to verified NGL admins.
 import adm, { nameKey } from '../admin-data.js';
 import { GROUPS, APPS, SCREENS, can, canApp } from '../admin-apps.js';
@@ -9,7 +9,6 @@ import { esc, gbp, date, dot, pill, tabs, head, path } from '../ui.js';
 const SUB = [['', 'Overview'], ['clubs', 'Clubs'], ['orders', 'Orders'], ['competitions', 'Competitions'], ['music', 'Floor music'], ['team', 'Team']];
 const allowed = (me, k) => k === '' || (k === 'team' ? !!me.owner : can(me, SCREENS[k]));
 const NO_ACCESS = '<div class="card empty">You don’t have access to this area. Ask Dave to tick it for you in NGL Admin → Team.</div>';
-const on = L => L && ['live', 'waived'].includes(L.status);
 const statusPill = o => (o.test ? pill('Test · not counted', '') + ' ' : '') + (o.status === 'sent' ? pill('Posted', 'ok') : o.status === 'paid' ? pill('Paid · to post', 'warn') : o.status === 'on-hold' ? pill('On hold · price check failed', 'red') : pill('Not paid', 'red'));
 
 export default async function admin(parts = [], ctx = {}){
@@ -111,28 +110,36 @@ async function team(){
 }
 
 async function clubs(id, me){
-  const cl = await adm.clubs();
-  if (id) return clubPage(cl.find(c => c.id === id), me);
+  const [cl, ord, res] = await Promise.all([adm.clubs(), adm.orders(), adm.reservations()]);
+  if (id) return clubPage(cl.find(c => c.id === id), me, ord, res);
+  // No licence fees since 11 Dec 2026: every club has every programme, so show what each club is actually doing instead.
+  const paidOf = c => ord.filter(o => o.clubId === c.id && !o.test && ['paid', 'sent'].includes(o.status));
+  const unpaidOf = c => ord.filter(o => o.clubId === c.id && !o.test && o.status === 'awaiting-payment').length;
+  const placesOf = c => res.filter(r => r.clubId === c.id && r.status !== 'waiting' && r.status !== 'cancelled').reduce((n, r) => n + (+r.places || 0), 0);
+  const waitOf = c => res.filter(r => r.clubId === c.id && r.status === 'waiting').length;
   return `<div class="card"><label class="field" style="margin-top:0"><span>Find a club</span><input id="admFind" placeholder="Club name, contact, email or BG number" data-filter="#admClubs tr.c"></label>
-    <table id="admClubs"><tr><th>Club</th><th>Joined</th>${PATHWAYS.slice(0, 4).map(p => `<th title="${esc(p.n)}">${dot(p.k)}</th>`).join('')}<th></th></tr>
-    ${cl.map(c => `<tr class="c" data-text="${esc([c.name, c.contact, c.email, c.bgNumber].join(' ').toLowerCase())}"><td><b>${esc(c.name)}</b><br><small style="color:var(--muted)">${esc(c.contact || '')} · ${esc(c.email || '')}</small></td>
-      <td>${c.createdAt ? date(c.createdAt, {day: 'numeric', month: 'short'}) : '–'}</td>${PATHWAYS.slice(0, 4).map(p => `<td>${on(c.licences[p.k]) ? '✓' : ''}</td>`).join('')}
-      <td><a class="btn sm ghost" href="#/admin/clubs/${esc(c.id)}">Open</a></td></tr>`).join('')}</table></div>`;
+    <p class="lead" style="font-size:13px;margin:6px 0 10px">${cl.length} clubs. Every club has every programme (no licence fees since 11 Dec 2026).</p>
+    <table id="admClubs"><tr><th>Club</th><th>Joined</th><th>Orders paid</th><th>Comp places</th><th></th></tr>
+    ${cl.map(c => { const pd = paidOf(c), un = unpaidOf(c), pl = placesOf(c), w = waitOf(c);
+      return `<tr class="c" data-text="${esc([c.name, c.contact, c.email, c.bgNumber].join(' ').toLowerCase())}"><td><b>${esc(c.name)}</b><br><small style="color:var(--muted)">${esc(c.contact || '')} · ${esc(c.email || '')}</small></td>
+      <td>${c.createdAt ? date(c.createdAt, {day: 'numeric', month: 'short'}) : '–'}</td>
+      <td>${pd.length ? `${pd.length} · ${gbp(pd.reduce((n, o) => n + (+o.total || 0), 0))}` : '–'}${un ? `<br><small style="color:var(--red,#c6152e)">${un} not paid</small>` : ''}</td>
+      <td>${pl || '–'}${w ? `<br><small style="color:var(--muted)">${w} on waiting list</small>` : ''}</td>
+      <td><a class="btn sm ghost" href="#/admin/clubs/${esc(c.id)}">Open</a></td></tr>`; }).join('')}</table></div>`;
 }
 
-async function clubPage(c, me = {}){
+async function clubPage(c, me = {}, ord = [], res = []){
   if (!c) return '<div class="card empty">Club not found. <a href="#/admin/clubs">All clubs</a></div>';
-  const [ord, res, cal] = await Promise.all([adm.orders(), adm.reservations(), adm.calendar()]);
+  const cal = await adm.calendar();
   const mine = ord.filter(o => o.clubId === c.id), places = res.filter(r => r.clubId === c.id);
+  // Licences paid before 11 Dec 2026 are left as they were; show them so we know who paid.
+  const paidLic = PATHWAYS.filter(p => { const L = c.licences[p.k] || {}; return L.band || L.renews; });
   return `<p style="margin:0 0 6px"><a href="#/admin/clubs">← All clubs</a></p><h2 style="font-size:24px">${esc(c.name)}</h2>
-  <p class="lead">${esc(c.contact || '')} · ${esc(c.email || '')}${c.phone ? ' · ' + esc(c.phone) : ''}${c.bgNumber ? ' · BG ' + esc(c.bgNumber) : ''}${(c.extraEmails || []).length ? '<br>Also emailed: ' + esc(c.extraEmails.join(', ')) : ''}</p>
-  <div class="grid g2"><div class="card"><h2>Licences</h2>${PATHWAYS.map(p => { const L = c.licences[p.k] || {};
-    return `<div class="row"><span class="dot" style="background:${p.c}"></span><div class="grow"><b>${esc(p.n)}</b><small>${esc(L.label || '')}${L.band ? ' · ' + esc(L.band) : ''}${L.renews ? ' · renews ' + date(L.renews) : ''}</small></div>
-      ${['soon'].includes(L.status) ? '' : on(L) && p.k !== 'general' ? `<button class="btn sm ghost" data-act="adm-lic" data-club="${esc(c.id)}" data-path="${p.k}" data-to="off">Switch off</button>` : p.k === 'general' ? pill(L.label || '', 'ok') : `<button class="btn sm" data-act="adm-lic" data-club="${esc(c.id)}" data-path="${p.k}" data-to="on">Switch on</button>`}</div>`; }).join('')}
-    <p class="lead" style="font-size:13px;margin:10px 0 0">Licences paid at checkout switch on automatically. Use this for trials, corrections or a licence paid another way.</p></div>
-  <div><div class="card" style="margin-bottom:16px"><h2>Orders</h2>${mine.length ? mine.map(o => `<div class="row"><div class="grow"><b>${esc(o.id)}</b><small>${date(o.date)} · ${esc(o.details)} · ${gbp(o.total)}</small></div>${statusPill(o)}</div>`).join('') : '<p class="empty">No orders.</p>'}</div>
+  <p class="lead">${esc(c.contact || '')} · ${esc(c.email || '')}${c.phone ? ' · ' + esc(c.phone) : ''}${c.bgNumber ? ' · BG ' + esc(c.bgNumber) : ''}${(c.extraEmails || []).length ? '<br>Also emailed: ' + esc(c.extraEmails.join(', ')) : ''}
+  <br>Joined ${c.createdAt ? date(c.createdAt) : '–'} · every programme included${paidLic.length ? ' · paid a licence before 11 Dec: ' + paidLic.map(p => { const L = c.licences[p.k]; return esc(p.n) + (L.band ? ' (' + esc(L.band) + ')' : ''); }).join(', ') : ''}</p>
+  <div class="grid g2"><div class="card"><h2>Orders</h2>${mine.length ? mine.map(o => `<div class="row"><div class="grow"><b>${esc(o.id)}</b><small>${date(o.date)} · ${esc(o.details)} · ${gbp(o.total)}</small></div>${statusPill(o)}</div>`).join('') : '<p class="empty">No orders.</p>'}</div>
   <div class="card"><h2>Competition places</h2>${places.length ? places.map(r => { const k = cal.find(x => x.id === r.compId) || {name: r.compId};
-    return `<div class="row"><div class="grow"><b>${esc(k.name)}</b><small>${r.places} places · ${esc(r.ref || '')}</small></div>${pill(r.status, r.status === 'waiting' ? 'warn' : 'ok')}</div>`; }).join('') : '<p class="empty">No reservations.</p>'}</div></div></div>
+    return `<div class="row"><div class="grow"><b>${esc(k.name)}</b><small>${r.places} places · ${esc(r.ref || '')}</small></div>${pill(r.status, r.status === 'waiting' ? 'warn' : 'ok')}</div>`; }).join('') : '<p class="empty">No reservations.</p>'}</div></div>
   ${me.owner ? `<div class="card" style="margin-top:16px"><div class="row" style="border:0"><div class="grow"><b>Remove this club</b><small>For a test account or a club that has joined twice. Its places and orders can move to the right club first.</small></div><button class="btn sm ghost" data-act="adm-club-remove" data-club="${esc(c.id)}">Remove club</button></div></div>` : ''}`;
 }
 

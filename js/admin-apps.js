@@ -27,7 +27,7 @@ export const APPS = [
   "group": "clubs",
   "id": "clubs",
   "name": "Club registrations",
-  "desc": "Every club registered on the NGL Club Hub: newest first, contact details, where they came from and licences",
+  "desc": "Every club registered on the NGL Club Hub: newest first, contact details, their orders and competition places",
   "icon": "<path d=\"M3 21h18M5 21V8l7-4 7 4v13\"/><path d=\"M9 21v-6h6v6\"/>",
   "to": "#/admin/clubs"
  },
@@ -74,33 +74,6 @@ export const APPS = [
   "icon": "<rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><path d=\"M9 3v3h6V3\"/><path d=\"M9 12l2 2 4-4M9 17h6\"/>"
  },
  {
-  "group": "clubs",
-  "id": "schools-lic",
-  "colour": "#E0B800",
-  "name": "Schools licences",
-  "desc": "Schools Club Licences: invoices, mark paid, club codes and Graduations",
-  "icon": "<path d=\"M2 9l10-5 10 5-10 5z\"/><path d=\"M6 11v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5\"/>",
-  "to": "#/admin/clubs"
- },
- {
-  "group": "clubs",
-  "id": "rec-lic",
-  "colour": "#E88230",
-  "name": "Recreational licences",
-  "desc": "Recreational Club Licences: invoices, mark paid and book orders",
-  "icon": "<circle cx=\"12\" cy=\"9\" r=\"6\"/><path d=\"M8.5 14.5L7 22l5-3 5 3-1.5-7.5\"/>",
-  "to": "#/admin/clubs"
- },
- {
-  "group": "clubs",
-  "id": "ps-lic",
-  "colour": "#E5468F",
-  "name": "Pre-School licences",
-  "desc": "Pre-School Club Licences: orders and invoices, mark paid, mark supplies sent, and switch licences and lesson plan packs on or off",
-  "icon": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z\"/>",
-  "to": "#/admin/clubs"
- },
- {
   "group": "money",
   "id": "orders",
   "name": "Orders",
@@ -122,7 +95,7 @@ export const APPS = [
   "to": "#/admin/projection",
   "access": "finance",
   "name": "Projected P&L",
-  "desc": "10-year licensing projection: change the variables and save scenarios",
+  "desc": "10-year growth projection (clubs, books and supplies): change the variables and save scenarios",
   "icon": "<path d=\"M3 20h18\"/><path d=\"M5 16l4-5 4 3 6-8\"/><path d=\"M15 6h4v4\"/>"
  },
  {
@@ -187,7 +160,7 @@ export const APPS = [
  }
 ];
 
-// Which ticks open each rebuilt screen (must match clubsTeam(), ordersTeam() ... in firestore.rules)
+// Which ticks open each rebuilt screen ('*-lic' are the old licence tiles, removed 15 Dec 2026; kept so old ticks still work) (must match clubsTeam(), ordersTeam() ... in firestore.rules)
 export const SCREENS = {
   clubs: ['clubs', 'schools-lic', 'rec-lic', 'ps-lic'],
   orders: ['orders', 'schools-lic', 'rec-lic', 'ps-lic', 'finance'],

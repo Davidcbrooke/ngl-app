@@ -6,23 +6,10 @@ import { modal, toast, esc, date } from './ui.js';
 const rerender = () => window.NGL_RENDER && window.NGL_RENDER();
 const fail = x => { console.error(x); toast(String(x.message || '').startsWith('Sample') ? x.message : 'Couldn’t save. Please try again.', false); };
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
-const yearOn = () => { const d = new Date(); d.setFullYear(d.getFullYear() + 1); return d.toISOString().slice(0, 10); };
 
 export const ADM = {
   async 'adm-test'(b){ try { await adm.markTest(b.dataset.order, !!b.dataset.on); toast(b.dataset.order + (b.dataset.on ? ' left out of the totals (test)' : ' counted again')); rerender(); } catch (x) { fail(x); } },
   async 'adm-sent'(b){ try { await adm.markSent(b.dataset.order); toast(b.dataset.order + ' marked as posted'); rerender(); } catch (x) { fail(x); } },
-
-  async 'adm-lic'(b){
-    const {club, path, to} = b.dataset, p = PATHWAYS.find(x => x.k === path);
-    if (to === 'off') { try { await adm.setLicence(club, path, {status: 'explore', label: 'Explore free'}); toast(p.n + ' licence switched off'); rerender(); } catch (x) { fail(x); } return; }
-    const m = modal(`<h2>Switch on ${esc(p.n)}</h2><form>
-      <label class="field"><span>Band</span><input id="band" placeholder="e.g. 50–99 gymnasts"></label>
-      <label class="field"><span>Renews on</span><input id="renews" type="date" required value="${yearOn()}"></label>
-      <label class="field"><span>Note (optional)</span><input id="note" placeholder="e.g. Trial until Easter"></label>
-      <div class="btn-row"><button class="btn">Switch on</button><button class="btn ghost" type="button" data-close>Cancel</button></div></form>`);
-    m.querySelector('form').addEventListener('submit', async e => { e.preventDefault(); const v = id => m.querySelector('#' + id).value.trim();
-      try { await adm.setLicence(club, path, {status: 'live', label: 'Licence live', band: v('band'), renews: v('renews'), note: v('note'), setBy: 'admin'}); m.remove(); toast(p.n + ' licence switched on'); rerender(); } catch (x) { fail(x); } });
-  },
 
   async 'adm-team-remove'(b){
     const m = modal(`<h2>Remove ${esc(b.dataset.name)}?</h2><p>They lose access to every NGL Admin app straight away. You can invite them again later.</p><div class="btn-row"><button class="btn" id="rmYes">Remove access</button><button class="btn ghost" type="button" data-close>Cancel</button></div>`);
