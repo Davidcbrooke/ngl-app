@@ -1,6 +1,6 @@
 {
   "about": "NGL's price list to clubs: the ONE source of truth. The app (js/prices.js, an exact copy) shows these prices and builds orders from them; the card-payments script fetches this file and refuses any order that doesn't match it to the penny. Change a price here AND in js/prices.js (tests/test_prices.py checks they are identical). Prices in pounds, excluding VAT.",
-  "version": "2026-12-11c",
+  "version": "2026-12-15a",
   "currency": "gbp",
   "vatRate": 0.2,
   "maxQty": 10000,
@@ -44,6 +44,7 @@
   },
   "packs": {
     "preschool": {"vat": true, "items": {
+      "pack1": {"n": "Lesson Plan Pack 1–10", "d": "Weeks 1–10, the start of the passport. Week 1 is a free sample to try first.", "price": 100},
       "pack2": {"n": "Lesson Plan Pack 11–20", "d": "Weeks 11–20: Egypt to Brazil in Book 1, the Bahamas to Italy in Book 2.", "price": 100},
       "pack3": {"n": "Lesson Plan Pack 21–30", "d": "Weeks 21–30: Australia to Japan in Book 1, India to Ireland in Book 2.", "price": 100},
       "pack4": {"n": "Lesson Plan Pack 31–40", "d": "Weeks 31–40: Japan to Iceland in Book 1, Ireland to Spain in Book 2.", "price": 100},

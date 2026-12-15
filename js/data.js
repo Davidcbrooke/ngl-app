@@ -15,7 +15,7 @@ const demo = {
     schoolsList: [{id:'s1', name:'Redbourn Primary School', children:140}, {id:'s2', name:'Harpenden Junior School', children:165}],
     schoolEvents: [{id:'e1', title:'NGL Schools Graduation', date:'2027-07-10', time:'10:00', venue:'SAADI Gymnastics, Harpenden', schoolName:'', medals:0}]},
   licences: {
-    preschool:   {status:'live', free:true, label:'No licence fee', packs:{pack2:true}, code:'SAADI-P2K4'},
+    preschool:   {status:'live', free:true, label:'No licence fee', packs:{}, code:'SAADI-P2K4'},
     schools:     {status:'live', free:true, label:'No licence fee', code:'SAADI-7K4P'},
     recreational:{status:'live', free:true, label:'No licence fee', code:'SAADI-R9TQ'},
     general:     {status:'live', free:true, label:'No licence fee', code:'SAADI-G4LT'},

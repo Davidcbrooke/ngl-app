@@ -38,7 +38,7 @@ export function planCalc(p){
     if (!on) return null;
     const n = kind === 1 ? p.o1Children : p.o2Children, books = Math.round(newOnly ? n * p.newRate / 100 : n), grads = Math.round(n * p.gradRate / 100), inc = [], cost = [];
     if (kind === 1) { const per = p.o1Schools ? Math.round(n / p.o1Schools) : 0, sf = D.schoolFeeFor(p, per);
-      inc.push(['School licence fees', `${p.o1Schools} school${p.o1Schools === 1 ? '' : 's'} × ${gbp(sf.fee)} (about ${per} children each: ${sf.tier})`, p.o1Schools * sf.fee]);
+      inc.push(['Fees from schools', `${p.o1Schools} school${p.o1Schools === 1 ? '' : 's'} × ${gbp(sf.fee)} (about ${per} children each: ${sf.tier})`, p.o1Schools * sf.fee]);
       inc.push(['Awards Books sold to schools', `${books} × ${gbp(p.o1BookPrice)}`, books * p.o1BookPrice]); }
     else { inc.push(['Weekly club fees', `${n} children × ${gbp(p.o2Fee)} × ${p.o2Weeks} weeks`, n * p.o2Fee * p.o2Weeks]);
       inc.push(['Awards Books sold to families', `${books} × ${gbp(p.o2BookPrice)}`, books * p.o2BookPrice]); }
@@ -83,10 +83,10 @@ export function planResults(p){
   const money = v => gbp(Math.round(v * 100) / 100), sign = v => `<b style="color:${v >= 0 ? 'var(--ok)' : 'var(--red)'}">${v < 0 ? '−' : ''}£${Math.abs(Math.round(v)).toLocaleString('en-GB')}</b>`;
   const block = (t, a, b) => !a ? '' : `<tr><td colspan="3"><b>${t}</b> <small>· ${a.n} children</small></td></tr>` + ['inc', 'cost'].map(k => a[k].map((x, i) => `<tr><td>${esc(x[0])}<br><small style="color:var(--muted)">${esc(x[1])}</small></td><td>${money(x[2] * (k === 'cost' ? -1 : 1))}</td><td>${money(b[k][i][2] * (k === 'cost' ? -1 : 1))}</td></tr>`).join('')).join('')
     + `<tr><td><b>${t}: profit</b></td><td>${sign(a.P)}</td><td>${sign(b.P)}</td></tr>`;
-  const bandEl = document.getElementById('pl_band'); if (bandEl) bandEl.innerHTML = 'No NGL licence fee: you only buy the books, certificates and Graduations you use.';
+  const bandEl = document.getElementById('pl_band'); if (bandEl) bandEl.innerHTML = 'From NGL you only buy the books, certificates and Graduations you use.';
   const out = document.getElementById('pl_out'); if (!out) return R;
-  out.innerHTML = `<div class="grid g4" style="margin-bottom:14px"><div class="card stat"><b>${sign(y1.P)}</b><span>Profit, year 1</span></div><div class="card stat"><b>${sign(y2.P)}</b><span>Profit, later years</span></div>
-    <div class="card stat"><b>${gbp(Math.round(y1.I))}</b><span>Income, year 1</span></div><div class="card stat"><b>£0</b><span>NGL licence fee</span></div></div>
+  out.innerHTML = `<div class="grid g3" style="margin-bottom:14px"><div class="card stat"><b>${sign(y1.P)}</b><span>Profit, year 1</span></div><div class="card stat"><b>${sign(y2.P)}</b><span>Profit, later years</span></div>
+    <div class="card stat"><b>${gbp(Math.round(y1.I))}</b><span>Income, year 1</span></div></div>
     <table><tr><th></th><th>Year 1</th><th>Later years</th></tr>${block('Option 1: Teacher-led', y1.o1, y2.o1)}${block('Option 2: After-school club', y1.o2, y2.o2)}
       <tr><td><b>Total income</b></td><td>${money(y1.I)}</td><td>${money(y2.I)}</td></tr><tr><td><b>Total costs</b></td><td>${money(-y1.C)}</td><td>${money(-y2.C)}</td></tr>
       <tr><td><b>Profit</b></td><td>${sign(y1.P)}</td><td>${sign(y2.P)}</td></tr></table>
@@ -155,10 +155,10 @@ function programme(){
   const vids = app === 'floor' ? [[D.SCH_LEVEL_VIDEOS.floor[L - 1], 'Level ' + L + ' floor routine']] : app === 'bench' ? [[D.SCH_LEVEL_VIDEOS.bench[L - 1], 'Level ' + L + ' bench routine']]
     : [[D.SCH_LEVEL_VIDEOS.block[L - 1], D.SCH_BLOCK_CAPTIONS[L - 1]], [D.SCH_LEVEL_VIDEOS.spring[L - 1], D.SCH_SPRING_CAPTIONS[L - 1]]];
   const skills = app === 'floor' ? D.SCH_FLOOR_SKILLS[L - 1] : app === 'bench' ? D.SCH_BENCH_SKILLS[L - 1] : null;
-  return `<p class="lead">${licensed() ? 'All six levels across Floor, Bench and Vault.' : 'Level 1 is open as a sample. Your Schools Club Licence opens all six levels.'}</p>
+  return `<p class="lead">${licensed() ? 'All six levels across Floor, Bench and Vault.' : 'Level 1 is open as a sample. All six levels open once your club is registered on the Club Hub.'}</p>
     <div class="chips">${[['floor', 'Floor'], ['bench', 'Bench'], ['vault', 'Vault']].map(([k, n]) => `<button class="chip ${k === app ? 'on' : ''}" data-act="sch-app" data-v="${k}">${n}</button>`).join('')}</div>
     <div class="chips" style="margin:10px 0 14px">${[1, 2, 3, 4, 5, 6].map(n => `<button class="chip ${n === L ? 'on' : ''}" data-act="sch-lvl" data-v="${n}">${!licensed() && n > 1 ? '🔒 ' : ''}Level ${n}</button>`).join('')}</div>
-    ${locked ? `<div class="card empty"><b>Level ${L} unlocks with your Schools Club Licence.</b><br><a href="#/programmes/schools/licence">See the licence</a></div>`
+    ${locked ? `<div class="card empty"><b>Level ${L} opens once your club is registered on the Club Hub.</b></div>`
       : `<div class="grid g2">${vids.map(([id, cap]) => `<div class="card"><div class="vidbox"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?rel=0&playsinline=1" title="${esc(cap)}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><p class="lead" style="margin:8px 0 0">${esc(cap)}</p></div>`).join('')}</div>
         ${skills ? `<div class="card" style="margin-top:14px"><h3>Level ${L} ${app} skills</h3><ol>${skills.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>` : ''}`}`;
 }
@@ -167,13 +167,11 @@ function programme(){
 const tabs = {
   async overview(p){
     const n = childrenTotal(), band = bandForCount(Math.max(1, n));
-    return `<div class="grid g4" style="margin-bottom:16px"><div class="card stat"><b>${schools().length}</b><span>Schools</span></div><div class="card stat"><b>${n}</b><span>Children taking part</span></div>
-      <div class="card stat"><b>${esc(band.short)}</b><span>Licence band for ${n} children</span></div><div class="card stat"><b>${(S.club.schoolEvents || []).filter(e => e.date >= todayISO()).length}</b><span>Graduations coming up</span></div></div>
+    return `<div class="grid g3" style="margin-bottom:16px"><div class="card stat"><b>${schools().length}</b><span>Schools</span></div><div class="card stat"><b>${n}</b><span>Children taking part</span></div><div class="card stat"><b>${(S.club.schoolEvents || []).filter(e => e.date >= todayISO()).length}</b><span>Graduations coming up</span></div></div>
       <div class="card"><div class="flow-hrow"><h2 style="margin:0">Your schools</h2><button class="btn sm" data-act="sch-school">Add a school</button></div>
       ${schools().length ? `<table style="margin-top:8px"><tr><th>School</th><th>Children</th><th></th></tr>${schools().map(s => `<tr><td>${esc(s.name)}</td><td>${parseInt(s.children) || 0}</td><td style="text-align:right"><button class="btn sm ghost" data-act="sch-school" data-id="${esc(s.id)}">Edit</button></td></tr>`).join('')}<tr><td><b>Total</b></td><td><b>${n}</b></td><td></td></tr></table>`
-        : '<p class="empty">No schools yet. Add the schools you work with and how many children take part at each: your total sets your licence band.</p>'}
+        : '<p class="empty">No schools yet. Add the schools you work with and how many children take part at each.</p>'}
       <p class="lead" style="font-size:13px;margin:10px 0 0">Just numbers, no names. Your schools are also used for Graduations.</p></div>
-      ${licensed() && band.price > (bandForCount(1).price) && S.lic.band && !S.lic.band.includes(band.short) ? `<div class="card attn" style="margin-top:16px"><b>Your schools now have ${n} children, which is in the ${esc(band.short)} band.</b> Please move up a band in Licence.</div>` : ''}
       <div class="grid g3" style="margin-top:16px"><a class="card tile" href="#/programmes/schools/teach">${ic('plan', p.c)}<div><b>The programme</b><br><small style="color:var(--muted)">Floor, Bench and Vault, Levels 1–6, with videos</small></div></a>
         <a class="card tile" href="#/programmes/schools/teach/profit">${ic('table', p.c)}<div><b>Profit planner</b><br><small style="color:var(--muted)">What NGL Schools could earn your club</small></div></a>
         <a class="card tile" href="#/programmes/schools/compete">${ic('comp', p.c)}<div><b>Graduations</b><br><small style="color:var(--muted)">Add events and order medals</small></div></a></div>`;
@@ -184,7 +182,7 @@ const tabs = {
       return pills + `<div class="card"><h2>What NGL Schools could earn your club</h2><p class="lead">Change any number and the profit updates straight away. We’ve started you with NGL’s suggested figures${childrenTotal() ? ' and the children in your schools' : ''}.</p>
         <div class="btn-row"><button class="btn" data-act="sch-plan-save">Save my numbers</button><button class="btn ghost" data-act="sch-plan-print">Print or save as PDF</button><button class="btn ghost" data-act="sch-plan-reset">Reset to NGL’s figures</button></div></div>
         <div id="pl_form" style="margin-top:16px">${planInputs(pl)}</div><div class="card" style="margin-top:16px"><h2>Your profit and loss</h2><div id="pl_out"></div></div>`; }
-    if (sub === 'secondary') { if (!licensed()) return pills + `<div class="card"><h2>Plan secondary school lessons in minutes</h2><p class="lead">The Secondary planner builds a full block of PE lessons from the NGL Schools Secondary Awards Books, adapted to the equipment each school has. It opens with your Schools Club Licence.</p><a class="btn" href="#/programmes/schools/licence">See the licence</a></div>`;
+    if (sub === 'secondary') { if (!licensed()) return pills + `<div class="card"><h2>Plan secondary school lessons in minutes</h2><p class="lead">The Secondary planner builds a full block of PE lessons from the NGL Schools Secondary Awards Books, adapted to the equipment each school has. It opens once your club is registered on the Club Hub.</p></div>`;
       const sp = secStart();
       return pills + `<div class="card"><h2>Your secondary lesson plan</h2><p class="lead">Choose All Levels for a mixed class, or one level, and tell us what equipment the school has. The planner builds the term’s lessons from the Awards Book skills, ending with the Performance routines and an assessment.</p>
         <div class="btn-row"><button class="btn" data-act="sch-sec-print">Print the term’s lesson plans</button><button class="btn ghost" data-act="sch-sec-save">Save my settings</button><button class="btn ghost" data-act="sch-sec-reset">Reset</button></div></div>
@@ -194,11 +192,11 @@ const tabs = {
   async awards(p){
     return `<div class="grid g2"><div class="card"><h2>NGL Schools Awards Book</h2><p class="lead">Six progressive levels across Floor, Bench and Vault. Each child keeps one book for their whole time at school, with Bronze, Silver and Gold certificates all year.</p>
       <p><b>Awards Book ${gbp(D.shopItem('book').price)}</b> (RRP ${D.shopItem('book').rrp}) · <b>Certificates ${gbp(D.shopItem('cert').price)}</b> each (three per level) · <b>T-shirts ${gbp(D.shopItem('tshirt').price)}</b></p>
-      ${licensed() ? '<a class="btn" href="#/shop">Order in the shop</a>' : '<span class="pill">Ordering opens once your Schools licence is live</span>'}</div>
+      ${licensed() ? '<a class="btn" href="#/shop">Order in the shop</a>' : '<span class="pill">Ordering opens once your club is registered on the Club Hub</span>'}</div>
       <div class="card"><h2>How awards work</h2><ul><li>Pupils work through Levels 1 to 6 on Floor, Bench and Vault.</li><li>Bronze, Silver and Gold certificates mark progress within each level.</li><li>Each programme finishes with a Graduation: see Compete.</li></ul></div></div>`;
   },
   async compete(p){
-    if (!licensed()) return `<div class="card"><h2>Graduations</h2><p class="lead">Each programme finishes with a Graduation, added here and shown straight away in your families’ Schools family app. Graduations open with your Schools Club Licence.</p><a class="btn" href="#/programmes/schools/licence">See the licence</a></div>`;
+    if (!licensed()) return `<div class="card"><h2>Graduations</h2><p class="lead">Each programme finishes with a Graduation, added here and shown straight away in your families’ Schools family app. Graduations open once your club is registered on the Club Hub.</p></div>`;
     const ev = S.club.schoolEvents || [], up = ev.filter(e => (e.date || '') >= todayISO()).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
     return `<div class="card"><div class="flow-hrow"><div><h2 style="margin:0">Graduations</h2><p class="lead" style="margin:4px 0 0">Families pay £${D.GRAD_FAMILY_PRICE} a gymnast including one spectator; extra spectators £${D.GRAD_EXTRA_SPECTATOR}. You keep £${D.GRAD_CLUB_KEEPS}; NGL charges £${D.GRAD_NGL_FEE} + VAT, medal included.</p></div><button class="btn sm" data-act="sch-grad">Add a Graduation</button></div>
       ${up.length ? up.map(e => `<div class="row"><div class="grow"><b>${esc(e.title || 'NGL Schools Graduation')}</b><small>${date(e.date)}${e.time ? ' · ' + esc(e.time) : ''}${e.venue ? ' · ' + esc(e.venue) : ''} · ${e.schoolName ? 'For ' + esc(e.schoolName) : 'For all your schools'}${e.medals ? ' · ' + e.medals + ' medals ordered' : ''}</small></div>
@@ -208,7 +206,7 @@ const tabs = {
     const code = S.lic.code;
     return `<div class="card"><h2>Schools family app</h2><p class="lead">One club code for all your Schools families: they watch the routines, follow the programme at home and see your Graduations. No pupil details are stored.</p>
       ${licensed() ? (code ? `<p style="font:900 28px var(--cond);color:var(--navy)">${esc(code)}</p><div class="btn-row"><button class="btn" data-act="rec-copy" data-v="${esc(appLink('?code=' + encodeURIComponent(code)))}">Copy family link</button><button class="btn ghost" data-act="fam-qr" data-code="${esc(code)}" data-n="Schools">QR code</button><a class="btn ghost" href="${esc(appLink('?code=' + encodeURIComponent(code)))}" target="_blank" rel="noopener">Open ↗</a></div>`
-        : '<p class="lead">Your family code is created when your licence switches on. In the sandbox it appears after the switch-over.</p>') : '<span class="pill">The family app opens with your Schools licence</span>'}</div>`;
+        : '<p class="lead">Your family code is being made. Refresh in a moment.</p>') : '<span class="pill">The family app opens once your club is registered on the Club Hub</span>'}</div>`;
   },
   async licence(p){
     return noFeeCard(p, 'the Schools programme, videos, the Secondary planner, the Profit planner, Graduations and the family code');

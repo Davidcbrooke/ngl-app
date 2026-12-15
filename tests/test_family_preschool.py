@@ -90,6 +90,8 @@ def test_phone_no_sideways_scroll(phone):
     assert phone.p.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     if SHOTS:
         phone.p.screenshot(path=os.path.join(SHOTS, "ps-family-phone.png"), full_page=True)
+    while phone.p.locator("#psFam [data-ps=book]").count() == 0:   # Seasonal weeks (e.g. Christmas) have no Book 1 / Book 2 switch
+        phone.p.click("#psFam [data-ps=prev]")
     phone.p.click("#psFam [data-ps=book][data-b='2']")
     phone.p.wait_for_selector("#psFam .bk button.on[data-b='2']")
     assert phone.p.evaluate("document.documentElement.scrollWidth <= window.innerWidth")

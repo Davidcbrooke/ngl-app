@@ -74,7 +74,7 @@ const tabs = {
       <div><p class="kick">Available to buy now</p><h2 style="font:900 30px var(--cond);text-transform:uppercase;color:var(--navy);margin:0">NGL General Skills Book</h2>
         <p class="lead">Support your gymnasts’ progression in alignment with the NGL competitions. One book covers Levels 1–4, for girls and boys.</p>
         <p><b style="font:900 34px var(--cond);color:var(--navy)">${gbp(BOOK.price)}</b> per book · RRP ${gbp(BOOK.rrp)} if you sell them on · printed and ready to post</p>
-        <div class="card" style="border-left:4px solid var(--gen);margin:10px 0"><b>No licence fee.</b> Every club on the NGL Club Hub gets the General League programme free; you just buy the books.</div>
+        <div class="card" style="border-left:4px solid var(--gen);margin:10px 0"><b>Included.</b> Every club on the NGL Club Hub gets the General League programme; you just buy the books.</div>
         ${logoTick('glLogo', UI.logo)}
         <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div class="qty"><button data-act="gl-qty" data-d="-1" aria-label="One fewer">−</button><input id="glQty" type="number" min="1" value="${q}" aria-label="Number of books" style="width:70px;text-align:center;border:1.5px solid var(--line);border-radius:10px;padding:8px"><button data-act="gl-qty" data-d="1" aria-label="One more">+</button></div>
           <button class="btn" data-act="gl-buy">Buy now</button></div>

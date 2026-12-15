@@ -21,7 +21,7 @@ export const SCH = {
     const S = state(), list = [...(S.club.schoolsList || [])], sc = list.find(s => s.id === b.dataset.id);
     const m = modal(`<h2>${sc ? 'Edit school' : 'Add a school'}</h2><form><label class="field"><span>School name</span><input id="sn" required value="${esc(sc ? sc.name : '')}"></label>
       <label class="field"><span>How many children take part at this school?</span><input id="sc" type="number" min="0" max="5000" required value="${sc ? parseInt(sc.children) || 0 : ''}"></label>
-      <p class="lead" style="font-size:13px">Just the number, no names. Your total across all schools sets your licence band.</p>
+      <p class="lead" style="font-size:13px">Just the number, no names.</p>
       <div class="btn-row"><button class="btn">${sc ? 'Save' : 'Add school'}</button>${sc ? '<button class="btn ghost" type="button" data-del>Remove</button>' : ''}<button class="btn ghost" type="button" data-close>Cancel</button></div></form>`);
     const save = async next => { try { await api.updateClub({schoolsList: next}); m.remove(); toast('Schools updated'); redraw(); } catch (x) { fail(x); } };
     m.querySelector('form').addEventListener('submit', e => { e.preventDefault(); const name = m.querySelector('#sn').value.trim(), children = Math.max(0, parseInt(m.querySelector('#sc').value) || 0);
@@ -73,16 +73,7 @@ export const SCH = {
   async 'sch-sec-save'(){ try { await api.updateClub({secPlan: secRead()}); toast('Saved. Your settings will be here next time.'); } catch (x) { fail(x); } },
   'sch-sec-reset'(){ UI.sec = {...D.SEC_DEFAULTS}; redraw(); },
   'sch-sec-print'(){ secPrint(); },
-  'sch-sec-today'(){ const t = D.secToday(secRead()); if (t.key === 'on') secPrint(t.n); },
-
-  'sch-buy'(b){
-    const band = D.SCHOOLS_BANDS.find(x => x.key === b.dataset.band), vat = vatOn(band.price);
-    const m = modal(`<h2>Start your Schools Club Licence</h2><table><tr><td>NGL Schools Club Licence: ${esc(band.label)} (12 months)</td><td style="text-align:right">${gbp(band.price)}</td></tr><tr><td>VAT (20%)</td><td style="text-align:right">${gbp(vat)}</td></tr><tr><td><b>Total</b></td><td style="text-align:right"><b>${gbp(band.price + vat)}</b></td></tr></table>
-      <form><label style="display:flex;gap:8px;align-items:flex-start;margin:12px 0"><input type="checkbox" required style="width:auto;margin-top:4px"><span>We coach ${esc(band.short)} Schools gymnasts. We’ll move up a band if that changes.</span></label>
-      <div class="btn-row"><button class="btn">Continue to secure payment</button><button class="btn ghost" type="button" data-close>Cancel</button></div></form>`);
-    m.querySelector('form').addEventListener('submit', e => { e.preventDefault(); m.remove();
-      checkout([{k: 'licence', path: 'schools', n: `NGL Schools Club Licence: ${band.label} (12 months)`, qty: 1, unit: band.price}, {k: 'vat', n: 'VAT (20%)', qty: 1, unit: vat}], {kind: 'licence', licPath: 'schools', band: band.label}, 'Schools licence'); });
-  }
+  'sch-sec-today'(){ const t = D.secToday(secRead()); if (t.key === 'on') secPrint(t.n); }
 };
 
 // Live recalculation as numbers change, and the first calculation when a planner opens

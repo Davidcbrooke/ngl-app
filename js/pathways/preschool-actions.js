@@ -78,19 +78,6 @@ export const PS = {
     try { if (api.mode !== 'demo') { await api.updateClub({plans: {preschool: c}}); const code = S.lic && S.lic.code; if (code && api.syncFamilyPlan) await api.syncFamilyPlan(code, c); } toast('Plan saved. Your family link now follows it.'); }
     catch (x) { console.error(x); toast('Saved on this device, but not to your club account. Please try again.', false); }
     rerender(); },
-  async 'ps-buy'(b){
-    const {BANDS} = H(), band = BANDS.find(x => x.k === b.dataset.band), c = await api.club(), vat = vatOn(band.price);
-    const m = modal(`<h2>Start your Pre-School licence</h2>
-      <table><tr><td>Pre-School Club Licence: ${esc(band.label)} (12 months)</td><td style="text-align:right">${gbp(band.price)}</td></tr>
-      <tr><td>VAT (20%)</td><td style="text-align:right">${gbp(vat)}</td></tr><tr><td>A1 Around the World poster, postage included</td><td style="text-align:right">Free</td></tr>
-      <tr><td><b>Total</b></td><td style="text-align:right"><b>${gbp(band.price + vat)}</b></td></tr></table>
-      <form><label class="field"><span>Where should we post your poster?</span><textarea id="addr" rows="3" required placeholder="Club name, street, town, postcode">${esc(c.deliveryAddress || '')}</textarea></label>
-      <label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0 10px"><input type="checkbox" required style="width:auto;margin-top:4px"><span>We have ${esc(band.label.replace(' Pre-School gymnasts', ''))} Pre-School gymnasts. We’ll move up a band if that changes.</span></label>
-      <div class="btn-row"><button class="btn">Continue to secure payment</button><button class="btn ghost" type="button" data-close>Cancel</button></div></form>`);
-    m.querySelector('form').addEventListener('submit', e => { e.preventDefault(); const addr = m.querySelector('#addr').value.trim(); m.remove();
-      checkout([{k: 'licence', path: 'preschool', n: `Pre-School Club Licence: ${band.label} (12 months)`, qty: 1, unit: band.price}, {k: 'vat', n: 'VAT (20%)', qty: 1, unit: vat},
-        {k: 'poster', n: PRICES.included.poster.n, qty: 1, unit: PRICES.included.poster.price}], addr, {kind: 'licence', licPath: 'preschool', band: band.label}, 'Pre-School licence'); });
-  },
   async 'ps-pack'(b){
     const {PACKS} = H(), [n, , price] = PACKS[b.dataset.pack], vat = vatOn(price);
     checkout([{k: 'pack', path: 'preschool', n, qty: 1, unit: price}, {k: 'vat', n: 'VAT (20%)', qty: 1, unit: vat}], '', {kind: 'pack', licPath: 'preschool', pack: b.dataset.pack}, n);
