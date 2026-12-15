@@ -119,12 +119,13 @@ async function clubs(id, me){
   const waitOf = c => res.filter(r => r.clubId === c.id && r.status === 'waiting').length;
   return `<div class="card"><label class="field" style="margin-top:0"><span>Find a club</span><input id="admFind" placeholder="Club name, contact, email or BG number" data-filter="#admClubs tr.c"></label>
     <p class="lead" style="font-size:13px;margin:6px 0 10px">${cl.length} clubs. Every club has every programme (no licence fees since 11 Dec 2026).</p>
-    <table id="admClubs"><tr><th>Club</th><th>Joined</th><th>Orders paid</th><th>Comp places</th><th></th></tr>
+    <table id="admClubs"><tr><th>Club</th><th></th></tr>
     ${cl.map(c => { const pd = paidOf(c), un = unpaidOf(c), pl = placesOf(c), w = waitOf(c);
-      return `<tr class="c" data-text="${esc([c.name, c.contact, c.email, c.bgNumber].join(' ').toLowerCase())}"><td><b>${esc(c.name)}</b><br><small style="color:var(--muted)">${esc(c.contact || '')} · ${esc(c.email || '')}</small></td>
-      <td>${c.createdAt ? date(c.createdAt, {day: 'numeric', month: 'short'}) : '–'}</td>
-      <td>${pd.length ? `${pd.length} · ${gbp(pd.reduce((n, o) => n + (+o.total || 0), 0))}` : '–'}${un ? `<br><small style="color:var(--red,#c6152e)">${un} not paid</small>` : ''}</td>
-      <td>${pl || '–'}${w ? `<br><small style="color:var(--muted)">${w} on waiting list</small>` : ''}</td>
+      const facts = [c.createdAt ? 'Joined ' + date(c.createdAt, {day: 'numeric', month: 'short'}) : '',
+        pd.length ? `${pd.length} order${pd.length > 1 ? 's' : ''} paid · ${gbp(pd.reduce((n, o) => n + (+o.total || 0), 0))}` : 'No orders',
+        un ? `<span style="color:#c6152e">${un} not paid</span>` : '',
+        pl ? `${pl} comp place${pl > 1 ? 's' : ''}` : 'No comp places', w ? `${w} on a waiting list` : ''].filter(Boolean).join(' · ');
+      return `<tr class="c" data-text="${esc([c.name, c.contact, c.email, c.bgNumber].join(' ').toLowerCase())}"><td><b>${esc(c.name)}</b><br><small style="color:var(--muted)">${esc(c.contact || '')} · ${esc(c.email || '')}</small><br><small>${facts}</small></td>
       <td><a class="btn sm ghost" href="#/admin/clubs/${esc(c.id)}">Open</a></td></tr>`; }).join('')}</table></div>`;
 }
 
