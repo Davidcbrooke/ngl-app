@@ -83,7 +83,9 @@ async function start(){
     let u = null;
     try { u = await api.user(); } catch (e) { console.error(e); }
     let who0 = ''; try { who0 = localStorage.getItem('ngl.who') || ''; } catch (_) {}
-    if (who0 === 'judge' || location.hash.startsWith('#/judge')) return (await import('./views/judge.js')).showJudge();
+    // Judging side: a #/judge link, or 'judge' remembered from Welcome > Judge while signed out. A signed-in login carries on below:
+    // a club or NGL team login gets the Club Hub (the judge-only check further down still sends a judge with no club to judging).
+    if (location.hash.startsWith('#/judge') || (who0 === 'judge' && !u)) return (await import('./views/judge.js')).showJudge();
     if (!u) { let who = ''; try { who = localStorage.getItem('ngl.who') || ''; } catch (_) {}
       if (q0.has('join')) { history.replaceState(null, '', location.pathname); return showAuth('register'); }   // "Find out how to join": club sign-up
       if (fam.isParent() || location.hash.startsWith('#/family')) return fam.showFamily();

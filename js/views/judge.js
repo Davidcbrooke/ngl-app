@@ -399,6 +399,7 @@ function drawShell(){
   const root = document.getElementById('authRoot'), k = tabKey();
   root.innerHTML = `<div class="jg">
     <header class="jg-top"><img src="${BRAND}ngl-logo-full.png" alt="NGL"><div class="grow"><b>Judging Pathway</b><small id="jgWho">${esc(S.profile ? S.profile.name : S.user ? S.user.email : 'Register · Judge · Level Up')}</small></div>
+      <button class="btn sm ghost" data-jg="switch-club" title="Leave judging and open the Club Hub (club login)">Club Hub</button>
       ${S.user ? '<button class="btn sm ghost" data-jg="logout">Sign out</button>' : ''}</header>
     <nav class="jg-tabs" aria-label="Judging Pathway">${TABS.map(([t, l]) => `<a href="#/judge${t ? '/' + t : ''}" class="${t === k ? 'on' : ''}" ${t === k ? 'aria-current="page"' : ''}>${l}</a>`).join('')}</nav>
     <main id="jgPage" class="jg-page"></main>
