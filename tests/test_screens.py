@@ -66,7 +66,7 @@ def test_search_finds_rules(page):
     page.p.keyboard.press("/")
     page.p.keyboard.type("rules")
     results = page.p.locator("#res a").all_inner_texts()
-    assert any("WAG" in r for r in results) and any("MAG" in r for r in results)
+    assert any("Girls Rules" in r for r in results) and any("MAG" in r for r in results)
 
 
 def test_receipt_opens_for_paid_order(page):
