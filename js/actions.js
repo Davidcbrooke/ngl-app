@@ -10,12 +10,14 @@ import { SCH } from './pathways/schools-actions.js';
 import { GL } from './pathways/general-actions.js';
 import { APPACTS } from './admin-registry.js';
 import { GBO } from './shop/groupbuy-order.js';
-import { postageFor } from './prices.js';
+import { postageFor, unitFor, stepFor, batchQty, product } from './prices.js';
 
 const rerender = () => window.NGL_RENDER && window.NGL_RENDER();
+const reprice = l => { if (!product(l.k)) return l; const qty = batchQty(l.k, l.qty); return {...l, qty, unit: unitFor(l.k, qty)}; };
 export const basket = {
-  get(){ try { return JSON.parse(sessionStorage.ngl_basket || '[]'); } catch { return []; } },
-  set(b){ sessionStorage.ngl_basket = JSON.stringify(b.filter(l => l.qty > 0)); }
+  // Every line is priced from its quantity each time, so a bigger batch of books always gets its own price
+  get(){ try { return JSON.parse(sessionStorage.ngl_basket || '[]').map(reprice); } catch { return []; } },
+  set(b){ sessionStorage.ngl_basket = JSON.stringify(b.filter(l => l.qty > 0).map(reprice)); }
 };
 // Prices, postage bands and VAT come from NGL's price list (prices.json, copied in js/prices.js)
 export const totals = lines => { const items = lines.reduce((a, l) => a + l.qty * l.unit, 0), qty = lines.reduce((a, l) => a + l.qty, 0);
@@ -82,13 +84,13 @@ const ACT = {
     if (line) line.qty += n; else bk.push({k: p.k, n: p.n, path: p.path, unit: p.price, qty: n});
     basket.set(bk); toast(`${p.n} added to your basket`); rerender();
   },
-  async inc(b){ const bk = basket.get(), l = bk.find(x => x.k === b.dataset.prod); l.qty += Number(b.dataset.by); basket.set(bk); rerender(); },
+  async inc(b){ const bk = basket.get(), l = bk.find(x => x.k === b.dataset.prod); l.qty += Number(b.dataset.by) * stepFor(l.k); basket.set(bk); rerender(); },
 
   async checkout(){
     const lines = basket.get(), t = totals(lines), c = await api.club();
     const books = lines.some(l => l.k === 'gbook'), { logoTick } = books ? await import('./pathways/general.js') : {};
     const m = modal(`<h2>Place your order</h2>
-      <table>${lines.map(l => `<tr><td>${l.qty} × ${esc(l.n)}</td><td style="text-align:right">${gbp(l.qty * l.unit)}</td></tr>`).join('')}
+      <table>${lines.map(l => `<tr><td>${l.qty} × ${esc(l.n)} <small style="color:var(--muted)">at ${gbp(l.unit)}</small></td><td style="text-align:right">${gbp(l.qty * l.unit)}</td></tr>`).join('')}
       <tr><td>Postage</td><td style="text-align:right">${gbp(t.post)}</td></tr><tr><td><b>Total</b></td><td style="text-align:right"><b>${gbp(t.total)}</b></td></tr></table>
       <form>${books ? logoTick('coLogo', false) : ''}<label class="field"><span>Deliver to</span><textarea id="addr" rows="3" required placeholder="Club name, street, town, postcode">${esc(c.deliveryAddress || '')}</textarea></label>
       <p class="lead" style="font-size:13px;margin:0">Pay by card, Apple Pay or Google Pay, or <b>Pay by bank</b> straight from your banking app. Stripe emails your receipt.</p>

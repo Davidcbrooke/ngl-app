@@ -209,9 +209,10 @@ def test_general_rules_switch_gender_and_level(page):
 
 def test_general_skills_book_total(page):
     page.go("#/programmes/general/awards", demo=True)
-    page.p.fill("#glQty", "25", timeout=15000)
-    page.p.wait_for_timeout(200)
-    assert "Total £83" in page.p.inner_text("#glTotal")        # 25 x £3 + £8 postage
+    page.p.click('[data-act=gl-batch][data-q="200"]', timeout=15000)
+    assert "Total £582" in page.p.inner_text("#glTotal")       # 200 x £2.85 + £12 postage
+    page.p.click('[data-act=gl-qty][data-d="-1"]')
+    assert "Total £462" in page.p.inner_text("#glTotal")       # back to 150 at £3
 
 
 def test_general_family_qr(page):

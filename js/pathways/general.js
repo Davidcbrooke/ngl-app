@@ -4,7 +4,7 @@
 import { appLink } from '../config.js';
 import api from '../data.js';
 import { esc, gbp, date, pill, ic, svg } from '../ui.js';
-import { product, postageFor } from '../prices.js';
+import { product, postageFor, unitFor, batches, batchQty } from '../prices.js';
 import { noFeeCard } from './index.js';
 
 const GR = 'https://davidcbrooke.github.io/GYMNASTICS-RESULTS/';
@@ -20,7 +20,7 @@ const RULES = {
 const GB = product('gbook');
 export const BOOK = {price: GB.price, rrp: GB.rrp};   // from NGL's price list (prices.json)
 export const postage = postageFor;
-export const UI = {gender: 'girls', level: '1', qty: 20, logo: false};
+export const UI = {gender: 'girls', level: '1', qty: 50, logo: false};
 const S = {club: null, comps: [], music: [], code: ''};
 const forGender = c => /boys|mag/i.test(c.who) ? 'boys' : /girls|wag/i.test(c.who) && !/boys/i.test(c.who) ? 'girls' : 'both';
 export const parentMessage = () => { const club = (S.club && S.club.name) || 'our club';
@@ -36,7 +36,7 @@ const compRow = c => `<div class="row"><div style="text-align:center;min-width:5
   <div class="grow"><b>${esc(c.name)}</b><small>${esc(c.where)} · ${esc(c.who)}</small></div>
   ${c.waiting ? pill('Waiting list', 'warn') : c.reserved ? pill(c.reserved + ' reserved', 'ok') : `<button class="btn sm" data-act="reserve" data-comp="${c.id}">Reserve places</button>`}</div>`;
 const benefit = (h, p) => `<div class="card tile">${ic('book', 'var(--gen)')}<div><b>${h}</b><br><small style="color:var(--muted)">${p}</small></div></div>`;
-const bookTotal = q => `${q} × ${gbp(BOOK.price)} = ${gbp(q * BOOK.price)} + ${gbp(postage(q))} postage · <b>Total ${gbp(q * BOOK.price + postage(q))}</b>`;
+const bookTotal = q => { const u = unitFor('gbook', q), t = Math.round(q * u * 100) / 100; return `${q} × ${gbp(u)} = ${gbp(t)} + ${gbp(postage(q))} postage · <b>Total ${gbp(t + postage(q))}</b>`; };
 export const totalHTML = bookTotal;
 // Club logo on the cover: no extra charge. The order carries coverLogo: true and NGL emails the club for the logo.
 export const LOGO_NOTE = 'Tick this and we will email you for your logo (PNG or PDF). No extra charge. Logo covers are printed to order, so allow a little longer for delivery.';
@@ -55,7 +55,7 @@ const tabs = {
       <div class="grid g3" style="margin-top:16px">
         <a class="card tile" href="#/programmes/general/compete">${ic('rules', p.c)}<div><b>Rules by level</b><br><small style="color:var(--muted)">Girls and boys, Levels 1–4</small></div></a>
         <a class="card tile" href="#/competitions/results/2027">${ic('table', p.c)}<div><b>2027 season</b><br><small style="color:var(--muted)">Road to the Finals, league table and results</small></div></a>
-        <a class="card tile" href="#/programmes/general/awards">${ic('book', p.c)}<div><b>General Skills Book</b><br><small style="color:var(--muted)">${gbp(BOOK.price)} a book, out now</small></div></a></div>`;
+        <a class="card tile" href="#/programmes/general/awards">${ic('book', p.c)}<div><b>General Skills Book</b><br><small style="color:var(--muted)">From ${gbp(batches('gbook').at(-1).unit)} a book, out now</small></div></a></div>`;
   },
   async teach(p){
     const club = S.club.name || '';
@@ -68,15 +68,16 @@ const tabs = {
       <div class="card" style="margin-top:16px;padding:0;overflow:hidden"><iframe title="Training League table" src="${LINKS.powerLeague}?embed=1" style="width:100%;height:720px;border:0;display:block" loading="lazy"></iframe></div>`;
   },
   async awards(p){
-    const q = Math.max(1, UI.qty);
+    const q = batchQty('gbook', UI.qty);
     return `<div class="grid" style="grid-template-columns:minmax(220px,340px) 1fr;align-items:start;gap:24px">
       <img src="${IMG}general-cover.jpg" alt="NGL General Skills Book cover" style="width:100%;border-radius:14px;box-shadow:0 18px 40px rgba(6,10,40,.2)">
       <div><p class="kick">Available to buy now</p><h2 style="font:900 30px var(--cond);text-transform:uppercase;color:var(--navy);margin:0">NGL General Skills Book</h2>
         <p class="lead">Support your gymnasts’ progression in alignment with the NGL competitions. One book covers Levels 1–4, for girls and boys.</p>
-        <p><b style="font:900 34px var(--cond);color:var(--navy)">${gbp(BOOK.price)}</b> per book · RRP ${gbp(BOOK.rrp)} if you sell them on · printed and ready to post</p>
-        <div class="card" style="border-left:4px solid var(--gen);margin:10px 0"><b>Unlocks the Family Hub.</b> Your first paid order, even one book, opens your parents’ code for the NGL app.</div>
+        <p><b style="font:900 34px var(--cond);color:var(--navy)">${gbp(BOOK.price)}</b> per book for 50, less for bigger batches · RRP ${gbp(BOOK.rrp)} if you sell them on · printed and ready to post</p>
+        <div class="batches" style="grid-template-columns:repeat(auto-fit,minmax(100px,1fr))">${batches('gbook').map(b => `<button class="batch" data-act="gl-batch" data-q="${b.qty}"><b>${b.qty.toLocaleString('en-GB')}</b><span>${gbp(b.unit)} each</span><small>${b.off ? 'Save ' + b.off + '%' : 'Smallest batch'}</small></button>`).join('')}</div>
+        <div class="card" style="border-left:4px solid var(--gen);margin:10px 0"><b>Unlocks the Family Hub.</b> Your first paid book order opens your parents’ code for the NGL app.</div>
         ${logoTick('glLogo', UI.logo)}
-        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div class="qty"><button data-act="gl-qty" data-d="-1" aria-label="One fewer">−</button><input id="glQty" type="number" min="1" value="${q}" aria-label="Number of books" style="width:70px;text-align:center;border:1.5px solid var(--line);border-radius:10px;padding:8px"><button data-act="gl-qty" data-d="1" aria-label="One more">+</button></div>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div class="qty"><button data-act="gl-qty" data-d="-1" aria-label="50 fewer">−</button><input id="glQty" type="number" min="50" step="50" readonly value="${q}" aria-label="Number of books" style="width:70px;text-align:center;border:1.5px solid var(--line);border-radius:10px;padding:8px"><button data-act="gl-qty" data-d="1" aria-label="50 more">+</button></div>
           <button class="btn" data-act="gl-buy">Buy now</button></div>
         <p class="lead" id="glTotal" style="margin-top:10px">${bookTotal(q)}</p><p class="lead" style="font-size:13px">Secure checkout: card, Apple Pay, Google Pay or Pay by bank. Stripe emails your receipt.</p></div></div>
       <h2 style="margin-top:22px">Why clubs use it</h2><div class="grid g3">

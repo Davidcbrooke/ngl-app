@@ -43,7 +43,7 @@ def test_basket_order_goes_straight_to_payment(account):
     pg = account["page"]
     pg.route("#/shop")
     pg.p.click("[data-act=add][data-prod=gbook]")
-    pg.p.wait_for_selector(".basket >> text=£44")          # 10 × £4 + £4 postage
+    pg.p.wait_for_selector(".basket >> text=£158")         # 50 × £3 + £8 postage
     pg.p.click("[data-act=checkout]")
     pg.p.fill("#addr", "AUTOTEST club, 1 Test Road, AB1 2CD")
     pg.p.click(".modal form .btn")
@@ -53,7 +53,7 @@ def test_basket_order_goes_straight_to_payment(account):
     pg.route("#/shop/orders")
     pg.p.wait_for_selector("#page >> text=Finish payment", timeout=20000)
     page_text = pg.p.inner_text("#page")
-    assert "Not paid" in page_text and "Finish payment" in page_text and "£44" in page_text
+    assert "Not paid" in page_text and "Finish payment" in page_text and "£158" in page_text
 
 
 def test_club_adds_other_email_addresses(account):

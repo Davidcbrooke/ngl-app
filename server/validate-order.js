@@ -88,7 +88,15 @@ function validateOrder_(order, prices, club) {
       const p = prices.products.filter(function (x) { return x.k === l.k; })[0];
       if (!p || typeof p.price !== 'number') return no('Unknown item "' + l.k + '".');
       if (club && p.needs && !live(p.needs)) return no(p.n + ' needs a live ' + p.needs + ' licence.');
-      add(p.k, l.qty, pence(p.price), p.vat);
+      let unit = pence(p.price);
+      if (p.batch && prices.bookBatches) {       // books: in batches, cheaper per book the more there are of that book
+        const B = prices.bookBatches;
+        if (l.qty % B.step) return no(p.n + ' are sold in batches of ' + B.step + '.');
+        const band = B.bands.filter(function (b) { return l.qty >= b.from; }).pop();
+        if (!band) return no(p.n + ' are sold in batches of ' + B.step + '.');
+        unit = Math.round(unit * (100 - band.off) / 100);
+      }
+      add(p.k, l.qty, unit, p.vat);
       items += l.qty;
     }
     if (!items) return no('This order has no items.');

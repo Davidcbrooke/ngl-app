@@ -1,9 +1,9 @@
 // The book gateway (Dave, 15 Dec 2026): a club's first PAID order of a pathway's book opens that pathway's tools.
-// One book is enough. The Rotation Planner sits outside this and is open to every club. Family codes already shared
+// Books are sold in batches of 50 or more, so that is the smallest order (older, smaller paid orders still count). The Rotation Planner sits outside this and is open to every club. Family codes already shared
 // with parents keep working; a club without books just can't see or share its code in the hub.
 // These locks are on screen only; they are not enforced by the database rules.
 import api from './data.js';
-import PRICES from './prices.js';
+import PRICES, { batches } from './prices.js';
 import { esc, ic, gbp } from './ui.js';
 
 export const BOOK = {preschool: 'pspass', schools: 'schbook', recreational: 'recbook', general: 'gbook'};
@@ -35,6 +35,6 @@ export function lockCard(p, [title, text]){
   const b = PRICES.products.find(x => x.k === BOOK[p.k]);
   return `<div class="card" data-gate="${p.k}" style="text-align:center;padding:36px 20px;border-top:5px solid ${p.c}">${ic('book', p.c)}
     <h2 style="margin:12px 0 6px">🔒 ${esc(title)}</h2><p class="lead">${esc(text)}</p>
-    <p><b>Opens with your first paid order of ${esc(b.n)}</b> (${gbp(b.price)} each).</p>
+    <p><b>Opens with your first paid order of ${esc(b.n)}</b> (from ${gbp(batches(b.k).at(-1).unit)} each, in batches of 50 or more).</p>
     <a class="btn" href="#/shop">Buy books to unlock</a></div>`;
 }

@@ -1,7 +1,7 @@
 // One model for every pathway (DESIGN.md 6a): the same six tabs, same order, same names.
 // Each pathway module supplies the content; anything it doesn't supply yet shows the standard "Coming" card.
 import { esc, ic, gbp, pill } from '../ui.js';
-import PRICES from '../prices.js';
+import PRICES, { batches } from '../prices.js';
 
 export const PTABS = [
   ['overview', 'Overview', 'home'],
@@ -21,9 +21,9 @@ export const coming = (p, tab, text, today) => `<div class="card" style="text-al
 export function noFeeCard(p, what, extra = ''){
   const items = PRICES.products.filter(x => x.path === p.k);
   return `<div class="card" style="border-left:4px solid ${p.c};margin-bottom:16px"><h2>Buy books, unlock the tools</h2>
-    <p class="lead">There’s nothing to pay to join. Your first paid book order, even one book, opens ${esc(what)}.</p>
-    <table><tr><th>Item</th><th>Your price</th><th></th></tr>${items.map(x => `<tr><td><b>${esc(x.n)}</b><br><small style="color:var(--muted)">${esc(x.d || '')}</small></td><td><b>${gbp(x.price)}</b> each</td><td></td></tr>`).join('')}</table>
-    <p class="lead" style="font-size:13px;margin:10px 0 0">No VAT on books, medals and certificates. Postage: ${PRICES.postage.bands.map(b => b.upTo ? gbp(b.price) + ' up to ' + b.upTo + ' items' : gbp(b.price) + ' over that').join(' · ')}.</p>
+    <p class="lead">There’s nothing to pay to join. Your first paid book order opens ${esc(what)}.</p>
+    <table><tr><th>Item</th><th>Your price</th><th></th></tr>${items.map(x => `<tr><td><b>${esc(x.n)}</b><br><small style="color:var(--muted)">${esc(x.d || '')}</small></td><td>${x.batch ? batches(x.k).map(b => `${b.qty.toLocaleString('en-GB')}: <b>${gbp(b.unit)}</b> each`).join('<br>') : `<b>${gbp(x.price)}</b> each`}</td><td></td></tr>`).join('')}</table>
+    <p class="lead" style="font-size:13px;margin:10px 0 0">Books come in batches of 50, and the price per book drops at 200, 500 and 1,000. No VAT on books, medals and certificates. Postage: ${PRICES.postage.bands.map(b => b.upTo ? gbp(b.price) + ' up to ' + b.upTo + ' items' : gbp(b.price) + ' over that').join(' · ')}.</p>
     <div class="btn-row" style="margin-top:12px"><a class="btn" href="#/shop">Order in the shop</a>${extra}</div></div>`;
 }
 

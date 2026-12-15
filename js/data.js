@@ -71,7 +71,7 @@ export const FAQ = [
   {id:'booking', q:'How do I enter a competition?', a:'Reserve places in Competitions (no payment). We email a private JustGo link up to 5 months before; buy by 3 months before or the places go to the waiting list.', go:'#/competitions'},
   {id:'music', q:'How do I upload floor music?', a:'Competitions → Floor music. One MP3 per gymnast, up to 15MB, no voice-over or lyrics.', go:'#/competitions/music'},
   {id:'results', q:'Where are the results and league tables?', a:'Competitions → Results & league tables. Share the Family Hub link so parents can follow them too.', go:'#/competitions/results'},
-  {id:'licence', q:'Is there a licence fee?', a:'No. It’s free to join. Your first paid book order, even one book, unlocks that programme’s tools. Pre-School lesson plan packs are sold separately. Prices are on each programme’s Prices tab.', go:'#/programmes'},
+  {id:'licence', q:'Is there a licence fee?', a:'No. It’s free to join. Your first paid book order unlocks that programme’s tools. Pre-School lesson plan packs are sold separately. Prices are on each programme’s Prices tab.', go:'#/programmes'},
   {id:'pay', q:'How do I pay for an order?', a:'You pay when you order, through Stripe’s secure checkout: card, Apple Pay, Google Pay or Pay by bank from your banking app. Stripe emails your receipt and the order shows as Paid straight away. If you didn’t finish paying, open the order in Shop & orders and choose Finish payment.', go:'#/shop/orders'},
   {id:'parents', q:'What do I give parents?', a:'My club → Family codes: one link and QR code per programme.', go:'#/club'},
   {id:'judges', q:'How do my coaches become judges?', a:'Share the NGL Judging Pathway link; each judge registers themselves.', go:'#/judging'},

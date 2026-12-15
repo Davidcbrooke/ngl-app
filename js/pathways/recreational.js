@@ -278,7 +278,7 @@ const tabs = {
         <div class="grid g3">${BOOK_PIECES.map(pc => shut ? `<div class="card lock"><h3 style="margin:0 0 6px">${pc}</h3><small style="color:var(--muted)">🔒 Skills in the award book</small></div>`
           : `<div class="card"><h3 style="margin:0 0 6px">${pc}</h3><ul style="margin:0;padding-left:18px">${(bk[pc] && bk[pc][String(L)] || []).map(x => `<li>${esc(x.skill)}</li>`).join('')}</ul></div>`).join('')}</div>`; }).join('')}
       <p class="lead" style="margin-top:14px">Gymnasts pass a level when they can do every skill on it. Assessment is in the last 2 weeks of term.</p>
-      <div class="card" style="margin-top:12px"><h2>Order books, medals and t-shirts</h2><p class="lead">${['recbook', 'recmedal', 'tshirt'].map(k => { const x = PRICES.products.find(y => y.k === k); return x ? esc(x.n) + ' ' + gbp(x.price) : ''; }).filter(Boolean).join(' · ')}. No VAT.</p><a class="btn" href="#/shop">Order in the shop</a></div>`;
+      <div class="card" style="margin-top:12px"><h2>Order books, medals and t-shirts</h2><p class="lead">${['recbook', 'recmedal', 'tshirt'].map(k => { const x = PRICES.products.find(y => y.k === k); return x ? esc(x.n) + ' ' + gbp(x.price) + (x.batch ? ' each for 50, less for bigger batches' : '') : ''; }).filter(Boolean).join(' · ')}. No VAT.</p><a class="btn" href="#/shop">Order in the shop</a></div>`;
   },
   async compete(p){
     const c = S.content.competition, row = (t, xs) => `<h3 style="margin:10px 0 4px">${t}</h3><ol style="margin:0;padding-left:20px">${(xs || []).map(x => `<li>${esc(x)}</li>`).join('')}</ol>`;

@@ -115,7 +115,7 @@ const tabs = {
     const medals = P.COUNTRIES.map(c => `<div class="ps-m"><img src="${IMG}medal${P2(c.n)}.png" alt="" loading="lazy"><b>${c.n}. ${esc(c.name)}</b></div>`).join('');
     return `<div class="grid g2"><div class="card"><h2>The passport</h2><p class="lead">Book 1 (countries 1–10) and Book 2 (11–20), with a stamp page and eight skills for every country. Two stickers a week; a new country every four weeks; no assessment week.</p>
       <div class="ps-books">${['book-cover', 'book-france', 'book-england', 'book-china', 'book-back'].map(b => `<img src="${IMG}${b}.jpg" alt="" loading="lazy">`).join('')}</div></div>
-      <div class="card"><h2>Order passports, medals and the poster</h2><p class="lead">Passports ${gbp(pr('pspass'))} each · country medals ${gbp(pr('psmedal'))} each · A1 Around the World poster ${gbp(pr('psposter'))}.</p>
+      <div class="card"><h2>Order passports, medals and the poster</h2><p class="lead">Passports ${gbp(pr('pspass'))} each for 50, less for bigger batches · country medals ${gbp(pr('psmedal'))} each · A1 Around the World poster ${gbp(pr('psposter'))}.</p>
       <a class="btn" href="#/shop">Order in the shop</a></div></div>
     <h2 style="margin-top:22px">20 country medals</h2><div class="ps-medals">${medals}</div>`;
   },

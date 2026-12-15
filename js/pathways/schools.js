@@ -193,7 +193,7 @@ const tabs = {
   },
   async awards(p){
     return `<div class="grid g2"><div class="card"><h2>NGL Schools Awards Book</h2><p class="lead">Six progressive levels across Floor, Bench and Vault. Each child keeps one book for their whole time at school, with Bronze, Silver and Gold certificates all year.</p>
-      <p><b>Awards Book ${gbp(D.shopItem('book').price)}</b> (RRP ${D.shopItem('book').rrp}) · <b>Certificates ${gbp(D.shopItem('cert').price)}</b> each (three per level) · <b>T-shirts ${gbp(D.shopItem('tshirt').price)}</b></p>
+      <p><b>Awards Book ${gbp(D.shopItem('book').price)}</b> each for 50, less for bigger batches (RRP ${D.shopItem('book').rrp}) · <b>Certificates ${gbp(D.shopItem('cert').price)}</b> each (three per level) · <b>T-shirts ${gbp(D.shopItem('tshirt').price)}</b></p>
       ${licensed() ? '<a class="btn" href="#/shop">Order in the shop</a>' : '<span class="pill">Ordering opens once your club is registered on the Club Hub</span>'}</div>
       <div class="card"><h2>How awards work</h2><ul><li>Pupils work through Levels 1 to 6 on Floor, Bench and Vault.</li><li>Bronze, Silver and Gold certificates mark progress within each level.</li><li>Each programme finishes with a Graduation: see Compete.</li></ul></div></div>`;
   },

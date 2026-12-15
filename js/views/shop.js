@@ -1,7 +1,7 @@
 import api from '../data.js';
 import { esc, gbp, date, dot, pill, tabs, head, ic, path } from '../ui.js';
 import { basket, totals } from '../actions.js';
-import PRICES from '../prices.js';
+import PRICES, { batches } from '../prices.js';
 import { BOOK, openPaths } from '../gate.js';
 import { PATHWAYS } from '../config.js';
 
@@ -34,7 +34,7 @@ export default async function shop([sub = '', id, ...rest]){
     <div class="grid shopgrid"><div>${secs.map(p => section(p, products.filter(x => x.path === p.k), open[p.k], lic)).join('')}
       ${kit ? `<section id="shop-kit" class="shopsec" style="--c:var(--navy)"><h2>Staff kit</h2><div class="grid g3"><div class="card">${ic('book', 'var(--navy)')}<p style="margin:10px 0 2px"><b>${esc(kit.n)}</b></p><small style="color:var(--muted)">${esc(kit.d)}</small><p style="margin:8px 0 0"><a class="btn sm" href="#/groupbuy">Order staff kit</a></p></div></div></section>` : ''}</div>
     <div class="card basket"><h2>Your basket</h2>${bk.length ? bk.map(l => `<div class="row"><div class="grow"><b>${esc(l.n)}</b><small>${gbp(l.unit)} each</small></div>
-      <div class="qty"><button data-act="inc" data-prod="${l.k}" data-by="-1" aria-label="One fewer">−</button><b>${l.qty}</b><button data-act="inc" data-prod="${l.k}" data-by="1" aria-label="One more">+</button></div></div>`).join('') +
+      <div class="qty"><button data-act="inc" data-prod="${l.k}" data-by="-1" aria-label="Fewer">−</button><b>${l.qty}</b><button data-act="inc" data-prod="${l.k}" data-by="1" aria-label="More">+</button></div></div>`).join('') +
       `<div class="row"><div class="grow">Postage</div><b>${gbp(t.post)}</b></div><div class="row"><div class="grow"><b>Total</b></div><b>${gbp(t.total)}</b></div>
       <button class="btn" style="width:100%;justify-content:center;margin-top:10px" data-act="checkout">Place order</button>` : '<p class="empty">Your basket is empty.</p>'}</div></div>`;
   }
@@ -46,7 +46,8 @@ function section(p, items, isOpen, lic){
   return `<section id="shop-${p.k}" class="shopsec" style="--c:${p.c}"><h2>${esc(p.n)}</h2><div class="grid g3">${list.map(x => { const n = x.k === 'psposter' ? 1 : 10;
     return `<div class="card">${ic('book', p.c)}<p style="margin:10px 0 2px"><b>${esc(x.n)}</b></p><small style="color:var(--muted)">${esc(x.d)}</small>
       ${x.k === book ? `<p style="margin:8px 0 0">${isOpen ? pill('Tools unlocked', 'ok') : pill('🔓 Unlocks the ' + p.n + ' tools', 'warn')}</p>` : ''}
-      <p style="margin:8px 0 0"><b>${gbp(x.price)} each</b></p><button class="btn sm" style="margin-top:8px" data-act="add" data-prod="${x.k}" data-qty="${n}">Add ${n} to basket</button></div>`; }).join('')}</div>
+      ${x.batch ? `<p style="margin:8px 0 6px"><small style="color:var(--muted)">Sold in batches. The more you order, the less each book costs.</small></p><div class="batches">${batches(x.k).map(b => `<button class="batch" data-act="add" data-prod="${x.k}" data-qty="${b.qty}" aria-label="Add ${b.qty} to basket at ${gbp(b.unit)} each"><b>${b.qty.toLocaleString('en-GB')}</b><span>${gbp(b.unit)} each</span><small>${b.off ? 'Save ' + b.off + '%' : 'Add'}</small></button>`).join('')}</div></div>`
+        : `<p style="margin:8px 0 0"><b>${gbp(x.price)} each</b></p><button class="btn sm" style="margin-top:8px" data-act="add" data-prod="${x.k}" data-qty="${n}">Add ${n} to basket</button></div>`}`; }).join('')}</div>
     ${p.k === 'preschool' ? packs(lic.preschool || {}) : ''}</section>`;
 }
 
