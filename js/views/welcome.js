@@ -99,7 +99,7 @@ export function showWelcome(){
     </div><p class="foot">Exclusively for British Gymnastics Clubs</p></div></div>`;
   root.hidden = false; document.querySelector('.app').hidden = true;
   root.querySelector('[data-who=club]').addEventListener('click', () => { if (new URLSearchParams(location.search).has('parent')) return leaveParent(); try { localStorage.setItem('ngl.who', 'club'); } catch (_) {} showAuth('login'); });
-  root.querySelector('[data-who=parent]').addEventListener('click', () => showParent());
+  root.querySelector('[data-who=parent]').addEventListener('click', async () => { const f = await import('./family.js'); history.replaceState(null, '', location.pathname + location.search + '#/family/home'); f.showFamily(); });
   root.querySelector('[data-who=judge]').addEventListener('click', async () => { try { localStorage.setItem('ngl.who', 'judge'); } catch (_) {} (await import('./judge.js')).showJudge(); });
 }
 
@@ -113,10 +113,15 @@ export function showParent(msg = ''){
     <p class="err" id="perr">${esc(msg)}</p><button class="btn" style="width:100%;justify-content:center">Continue</button></form>
     <p class="alt"><a href="#" data-back>Back</a></p></div><p class="foot">Exclusively for British Gymnastics Clubs</p></div></div>`;
   root.hidden = false; document.querySelector('.app').hidden = true;
-  root.querySelector('[data-back]').addEventListener('click', e => { e.preventDefault(); showWelcome(); });
+  root.querySelector('[data-back]').addEventListener('click', e => { e.preventDefault(); if (location.hash.startsWith('#/family')) import('./family.js').then(f => f.showFamily()); else showWelcome(); });
   root.querySelector('#pcode').focus();
-  root.querySelector('#pf').addEventListener('submit', async e => {
-    e.preventDefault(); const code = root.querySelector('#pcode').value.trim().toUpperCase(), err = root.querySelector('#perr'), b = e.target.querySelector('button');
+  codeForm(root.querySelector('#pf'));
+}
+
+// A code box (here and on the family Home): checks the code, then opens its programme
+export function codeForm(form){
+  form.addEventListener('submit', async e => {
+    e.preventDefault(); const code = form.querySelector('#pcode').value.trim().toUpperCase(), err = form.querySelector('#perr'), b = form.querySelector('button');
     b.disabled = true; err.textContent = '';
     try { const { openFamily } = await import('./family.js'); await openFamily(code); }
     catch (x) { console.error(x); err.textContent = x.message || 'That code didn’t work. Check it with your club.'; b.disabled = false; }

@@ -76,8 +76,8 @@ async function start(){
   let pend = ''; try { pend = localStorage.getItem('ngl.pending') || ''; } catch (_) {}
   const qa = fam.hasArrival(q0) ? q0 : new URLSearchParams(pend);
   if (fam.hasArrival(qa) && await fam.arrive(qa)) return fam.showFamily();
-  // The website's Parent Login (?parent): the family's saved programmes, or the code screen, even when a club is logged in here
-  if (q0.has('parent')) { if (fam.familyCodes().length) return fam.showFamily(); return (await import('./views/welcome.js')).showParent(); }
+  // The website's Parent Login (?parent): the family Home (welcome, code box, saved programmes), even when a club is logged in here
+  if (q0.has('parent')) return fam.showFamily();
   if (MODE === 'firebase' && location.hash.startsWith('#/family')) return fam.showFamily();   // a family page stays a family page on refresh
   // Parents: ?demo&family shows the family side with sample codes; a parent's own codes open it straight away
   if (MODE === 'demo' && new URLSearchParams(location.search).has('family')) { fam.seedDemo(); return fam.showFamily(); }

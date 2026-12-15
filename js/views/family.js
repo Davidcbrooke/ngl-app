@@ -11,6 +11,7 @@
 import { esc, toast } from '../ui.js';
 import { BRAND } from '../config.js';
 import { MODE } from '../data.js';
+import home from '../family/home.js';
 
 export const PROGRAMMES = {
   preschool:    {n: 'Pre-School',     c: '#E84187', fg: '#fff'},
@@ -119,13 +120,13 @@ export async function showFamily(){
   const list = load();
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   const mine = [...new Set(list.map(x => x.programme))];
-  let prog = parts[0] === 'family' && PROGRAMMES[parts[1]] ? parts[1] : (mine[0] || 'general');
-  const entry = list.find(x => x.programme === prog), P = PROGRAMMES[prog];
-  const tabs = [...mine, ...(mine.includes('general') ? [] : ['general'])];
+  let prog = parts[0] === 'family' && PROGRAMMES[parts[1]] ? parts[1] : 'home';   // Home first; every programme has a tab, in pathway order
+  const entry = list.find(x => x.programme === prog), P = PROGRAMMES[prog] || {n: 'Family app', c: '#28225c', fg: '#fff'};
+  const LOCK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" role="img" aria-label="needs a code"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
   root.innerHTML = `<div class="fam" style="--pc:${P.c};--pf:${P.fg}">
-    <header class="fam-top"><img src="${BRAND}ngl-logo-full.png" alt="NGL"><div class="grow"><b>${esc(entry ? entry.clubName : 'NGL families')}</b><small>${esc(P.n)}</small></div>
+    <header class="fam-top"><img src="${BRAND}ngl-logo-full.png" alt="NGL"><div class="grow"><b>${esc(entry ? entry.clubName : (prog === 'home' && list[0] && list[0].clubName) || 'NGL families')}</b><small>${esc(P.n)}</small></div>
       <button class="btn sm ghost" data-fam="add">Add a code</button></header>
-    <nav class="fam-tabs">${tabs.map(k => `<a href="#/family/${k}" class="${k === prog ? 'on' : ''}" style="--c:${PROGRAMMES[k].c}">${esc(PROGRAMMES[k].n)}</a>`).join('')}</nav>
+    <nav class="fam-tabs"><a href="#/family/home" class="${prog === 'home' ? 'on' : ''}" style="--c:#28225c">Home</a>${Object.keys(PROGRAMMES).map(k => `<a href="#/family/${k}" class="${k === prog ? 'on' : ''}" style="--c:${PROGRAMMES[k].c}">${esc(PROGRAMMES[k].n)}${mine.includes(k) ? '' : LOCK}</a>`).join('')}</nav>
     <main id="famPage" class="fam-page"><p class="empty">Loading…</p></main>
     <footer class="fam-foot">${list.map(x => `<span>${esc(PROGRAMMES[x.programme] ? PROGRAMMES[x.programme].n : x.programme)}: ${x.code.startsWith('LINK-') ? 'Pre-School link' : esc(x.code)}</span>`).join(' · ')}
       <br><a href="#" data-fam="switch">I’m a club</a> · <a href="#" data-fam="forget">Remove my codes</a></footer></div>`;
@@ -135,8 +136,10 @@ export async function showFamily(){
     if (b.dataset.fam === 'switch') w.leaveParent();
     if (b.dataset.fam === 'forget') { if (!confirm('Remove your family codes from this phone?')) return; try { localStorage.removeItem(LS); localStorage.removeItem('ngl.who'); } catch (_) {} location.hash = ''; w.showWelcome(); }
   }));
+  { const on = root.querySelector('.fam-tabs a.on'), bar = on && on.parentElement; if (bar) bar.scrollLeft = on.offsetLeft - 16; }   // phones: keep the open tab in view
   const ctx = {code: entry && entry.code, doc: entry ? (DOCS[entry.code] || entry.doc || {}) : {}, clubName: entry ? entry.clubName : '', parts: parts.slice(2), demo: MODE === 'demo'};
   const page = document.getElementById('famPage');
+  if (prog === 'home') { page.innerHTML = home(list, PROGRAMMES); const f = page.querySelector('#pf'); if (f) (await import('./welcome.js')).codeForm(f); return; }
   // No code for this programme: ask for it (General League has its own version of this screen)
   if (!entry && prog !== 'general') { page.innerHTML = noCode(P.n); page.querySelector('[data-nocode]').addEventListener('click', async () => (await import('./welcome.js')).showParent()); return; }
   try { const m = await import(`../family/${prog}.js`); page.innerHTML = await m.default(ctx); if (m.after) m.after(ctx); }

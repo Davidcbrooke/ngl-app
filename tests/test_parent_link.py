@@ -43,8 +43,7 @@ def test_wrong_code_stays_out(page):
 
 def test_back_to_club(page):
     page.p.goto(page.base + "?demo&parent")
-    page.p.click("[data-back]")
-    page.p.click("[data-who=club]")
+    page.p.click("[data-fam=switch]")
     page.p.wait_for_selector("#page h1", timeout=20000)      # the logged-in club gets its Club Hub back
     assert "parent" not in page.p.evaluate("location.search")
 
@@ -52,3 +51,24 @@ def test_back_to_club(page):
 def test_signed_out_family_address_asks_for_code(page):
     page.p.goto(page.base + "?db=test#/family/schools")      # real sign-in mode, nobody logged in
     page.p.wait_for_selector("[data-nocode]", timeout=20000)
+
+
+def test_home_welcome_and_tabs_in_order(page):
+    page.p.goto(page.base + "?demo&parent")
+    page.p.wait_for_selector(".fh #pcode", timeout=20000)
+    tabs = [t.strip() for t in page.p.locator(".fam-tabs a").all_inner_texts()]
+    assert tabs == ["Home", "Pre-School", "Schools", "Recreational", "General League"]
+    assert page.p.locator(".fam-tabs a svg").count() == 4      # all locked until a code is entered
+    page.p.fill("#pcode", "SAADI-G4LT")
+    page.p.click("#pf button")
+    page.p.wait_for_selector("#famPage .gen .gtick", timeout=15000)
+    assert page.p.locator(".fam-tabs a svg").count() == 3
+    page.p.click(".fam-tabs a >> nth=0")
+    page.p.wait_for_selector(".fh-go.open", timeout=10000)
+    assert page.p.locator(".fh-go.open").count() == 1
+
+
+def test_home_fits_a_phone(phone):
+    phone.p.goto(phone.base + "?demo&parent")
+    phone.p.wait_for_selector(".fh #pcode", timeout=20000)
+    assert phone.p.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
