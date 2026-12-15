@@ -78,8 +78,8 @@ const ACT = {
   },
 
   async add(b){
-    const p = (await api.products()).find(x => x.k === b.dataset.prod), bk = basket.get(), line = bk.find(l => l.k === p.k);
-    if (line) line.qty += 10; else bk.push({k: p.k, n: p.n, path: p.path, unit: p.price, qty: 10});
+    const p = (await api.products()).find(x => x.k === b.dataset.prod), bk = basket.get(), line = bk.find(l => l.k === p.k), n = Number(b.dataset.qty) || 10;
+    if (line) line.qty += n; else bk.push({k: p.k, n: p.n, path: p.path, unit: p.price, qty: n});
     basket.set(bk); toast(`${p.n} added to your basket`); rerender();
   },
   async inc(b){ const bk = basket.get(), l = bk.find(x => x.k === b.dataset.prod); l.qty += Number(b.dataset.by); basket.set(bk); rerender(); },
@@ -126,6 +126,18 @@ const ACT = {
       if (extra.length > 5) { m.querySelector('#err').textContent = 'Up to 5 other email addresses, please.'; return; }
       try { await api.updateClub({name: v('name'), contact: v('contact'), bgNumber: v('bg'), phone: v('phone'), extraEmails: extra}); m.remove(); toast('Saved'); location.reload(); }
       catch (x) { m.querySelector('#err').textContent = x.message.startsWith('Sample') ? x.message : 'Couldn’t save. Please try again.'; console.error(x); } });
+  },
+
+  'shop-jump'(b){ const el = document.getElementById('shop-' + b.dataset.v); if (el) el.scrollIntoView({behavior: 'smooth', block: 'start'}); },
+
+  // Cancel an order that hasn't been paid: it goes from the club's list
+  'cancel-order'(b){
+    const id = b.dataset.order;
+    const m = modal(`<h2>Cancel order ${esc(id)}?</h2><p class="lead">It hasn’t been paid, so there’s nothing to refund. It will be removed from your orders.</p>
+      <p class="err" id="err"></p><div class="btn-row"><button class="btn" id="yes">Cancel this order</button><button class="btn ghost" type="button" data-close>Keep it</button></div>`);
+    m.querySelector('#yes').addEventListener('click', async e => { e.target.disabled = true;
+      try { await api.cancelOrder(id); m.remove(); toast('Order cancelled'); if (location.hash !== '#/shop/orders') location.hash = '#/shop/orders'; else rerender(); }
+      catch (x) { console.error(x); e.target.disabled = false; m.querySelector('#err').textContent = 'Couldn’t cancel the order. If you’ve just paid, refresh the page.'; } });
   },
 
   async pay(b){

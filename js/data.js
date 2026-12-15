@@ -71,7 +71,7 @@ export const FAQ = [
   {id:'booking', q:'How do I enter a competition?', a:'Reserve places in Competitions (no payment). We email a private JustGo link up to 5 months before; buy by 3 months before or the places go to the waiting list.', go:'#/competitions'},
   {id:'music', q:'How do I upload floor music?', a:'Competitions → Floor music. One MP3 per gymnast, up to 15MB, no voice-over or lyrics.', go:'#/competitions/music'},
   {id:'results', q:'Where are the results and league tables?', a:'Competitions → Results & league tables. Share the Family Hub link so parents can follow them too.', go:'#/competitions/results'},
-  {id:'licence', q:'Is there a licence fee?', a:'No. Since December 2026 every club on the NGL Club Hub gets every programme, the lesson plans and the family app with no licence fee. You only pay for the books, medals and certificates you order (each programme’s Prices tab).', go:'#/programmes'},
+  {id:'licence', q:'Is there a licence fee?', a:'No. It’s free to join. Your first paid book order, even one book, unlocks that programme’s tools. Pre-School lesson plan packs are sold separately. Prices are on each programme’s Prices tab.', go:'#/programmes'},
   {id:'pay', q:'How do I pay for an order?', a:'You pay when you order, through Stripe’s secure checkout: card, Apple Pay, Google Pay or Pay by bank from your banking app. Stripe emails your receipt and the order shows as Paid straight away. If you didn’t finish paying, open the order in Shop & orders and choose Finish payment.', go:'#/shop/orders'},
   {id:'parents', q:'What do I give parents?', a:'My club → Family codes: one link and QR code per programme.', go:'#/club'},
   {id:'judges', q:'How do my coaches become judges?', a:'Share the NGL Judging Pathway link; each judge registers themselves.', go:'#/judging'},
@@ -141,7 +141,8 @@ const demoApi = {
   async competitions(){ return demo.competitions; },
   async music(){ return demo.music; },
   // The sample club's group-buying invoice (Shop & orders: Not paid · Finish payment) comes first
-  async orders(){ return [...(await (await GB()).demoPayOrders()), ...demo.orders]; },
+  async orders(){ return [...(await (await GB()).demoPayOrders()), ...demo.orders.filter(o => o.status !== 'cancelled')]; },
+  async cancelOrder(id){ const o = demo.orders.find(x => x.id === id); if (o && o.status === 'awaiting-payment') o.status = 'cancelled'; },
   async order(id){ const g = (await (await GB()).demoPayOrders()).find(x => x.id === id); if (g) return g;
     const o = demo.orders.find(x => x.id === id); if (!o) return null;
     return {...o, lines: o.lines || [{n: o.details, qty: 1, unit: o.total}], delivery: 'SAADI Gymnastics, Redbourn, AL3 7PP', placedAt: o.date, paidAt: o.status === 'paid' ? o.date : null}; },
@@ -300,7 +301,8 @@ const fbApi = {
     const {fs, A, D} = await fb();
     const q = await fs.getDocs(fs.query(fs.collection(D, 'orders'), fs.where('clubId', '==', A.currentUser.uid)));
     return q.docs.map(d => { const o = d.data();
-      return {id: d.id, date: iso(o.createdAt), path: o.path, details: o.details, total: o.total, status: o.status, lines: o.lines}; })
+      return {id: d.id, date: iso(o.createdAt), path: o.path, details: o.details, total: o.total, status: o.status, lines: o.lines, kind: o.kind || ''}; })
+      .filter(o => o.status !== 'cancelled')   // cancelled by the club before paying: gone from its list, kept for NGL
       .sort((a, b) => b.date.localeCompare(a.date));
   },
   async order(id){
@@ -308,6 +310,9 @@ const fbApi = {
     if (!snap.exists()) return null; const o = snap.data();
     return {id, ...o, date: iso(o.createdAt), placedAt: iso(o.createdAt), paidAt: o.paidAt ? iso(o.paidAt) : null, sentAt: o.sentAt ? iso(o.sentAt) : null};
   },
+  // A club can cancel its own order until it's paid. The record stays as 'cancelled' (not deleted), so a payment page
+  // still open in another tab can never take money for an order that no longer exists.
+  async cancelOrder(id){ const {fs, D} = await fb(); await fs.updateDoc(fs.doc(D, 'orders', id), {status: 'cancelled', cancelledAt: fs.serverTimestamp()}); },
   async payByCard(orderId){
     if (!CARD_PAY_URL) throw new Error('Payment isn’t available just now. Please try again shortly.');
     const {A} = await fb(), u = A.currentUser, token = await u.getIdToken();

@@ -18,6 +18,7 @@ import admin from './views/admin.js';
 import groupbuy from './views/groupbuy.js';
 import better from './views/better.js';
 import tools from './tools/rotation.js';
+import { openPaths } from './gate.js';
 import judging from './views/judging.js';
 
 const NAV = [
@@ -97,8 +98,8 @@ async function start(){
   let claimed = 0; try { claimed = await api.claimPending(); } catch (e) { console.warn('Earlier places not brought in', e.code || e); }
   CTX.admin = await api.adminMe(); CTX.isAdmin = !!CTX.admin; CTX.needsVerify = await api.needsVerify(); CTX.staffOnly = !!c.none && CTX.isAdmin;   // an NGL team login with no club (a brand-new club whose account is still saving is not)
   if (q0.has('jgsync') && CTX.isAdmin) import('./admin/jgsync.js').then(m => m.listen());   // the "Sync NGL sales" bookmark on MyBG
-  const live = Object.entries(lic).filter(([, v]) => v.status === 'live' || v.status === 'waived').length;
-  $('#clubCard').innerHTML = CTX.staffOnly ? `<b>NGL team</b><span>${esc(c.email)}</span>` : `<b>${esc(c.name)}</b><span>${live} programme${live === 1 ? '' : 's'} active</span>`;
+  const gates = CTX.staffOnly ? {} : await openPaths().catch(() => ({})), nOpen = Object.values(gates).filter(Boolean).length;   // the book gateway
+  $('#clubCard').innerHTML = CTX.staffOnly ? `<b>NGL team</b><span>${esc(c.email)}</span>` : `<b>${esc(c.name)}</b><span>${nOpen ? nOpen + ' of ' + Object.keys(gates).length + ' programmes unlocked' : 'Buy books to unlock the tools'}</span>`;
   const who = CTX.staffOnly ? ((CTX.admin && CTX.admin.name) || c.email) : (c.contact || c.name || '');
   $('#who').innerHTML = `<span>${esc(who)}</span><div class="av">${esc(who.split(' ').map(w => w[0]).join('').slice(0, 2))}</div><button class="btn sm ghost" data-act="signout">${MODE === 'demo' ? 'Leave sample data' : 'Log out'}</button>`;
   if (ENV === 'sandbox') { $('#sandbox').hidden = false; $('#sandbox').textContent = 'SANDBOX · ' + (MODE === 'demo' ? 'sample data' : 'test database'); }

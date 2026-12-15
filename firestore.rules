@@ -54,6 +54,10 @@ service cloud.firestore {
                     && request.resource.data.get('kind', '') != 'groupbuy' && !orderId.matches('ORD-GB.*');
       allow update: if isAdmin() || (ordersTeam() && resource.data.status == 'paid' && request.resource.data.status == 'sent'
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'sentAt']));
+      // A club can cancel its own order while it's unpaid, and change nothing else. Never a group-buying invoice.
+      allow update: if own(resource.data.clubId) && resource.data.status == 'awaiting-payment' && request.resource.data.status == 'cancelled'
+                    && resource.data.get('kind', '') != 'groupbuy' && request.resource.data.cancelledAt == request.time
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancelledAt']);
       allow delete: if isAdmin();
       // Group purchasing: when a round closes, NGL turns each club's invoice into an order the club pays by card
       // (orders/ORD-GB{round}-{NN}, kind 'groupbuy'); the card-payments script marks it paid. The team can mark one paid by hand

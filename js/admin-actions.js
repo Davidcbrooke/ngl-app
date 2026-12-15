@@ -9,6 +9,14 @@ const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, 
 
 export const ADM = {
   async 'adm-test'(b){ try { await adm.markTest(b.dataset.order, !!b.dataset.on); toast(b.dataset.order + (b.dataset.on ? ' left out of the totals (test)' : ' counted again')); rerender(); } catch (x) { fail(x); } },
+  // Delete test, unpaid or cancelled orders for good (owners only)
+  'adm-order-delete'(b){
+    const ids = b.dataset.orders.split(',');
+    const m = modal(`<h2>Delete ${ids.length === 1 ? 'order ' + esc(ids[0]) : ids.length + ' orders'}?</h2><p>This can’t be undone. It removes the order from the Club Hub only: any payment stays in Stripe.</p>
+      ${ids.length > 1 ? `<p style="font-size:13px;color:var(--muted)">${ids.map(esc).join(', ')}</p>` : ''}<div class="btn-row"><button class="btn" id="odYes">Delete for good</button><button class="btn ghost" data-close>Keep</button></div>`);
+    m.querySelector('#odYes').addEventListener('click', async e => { e.target.disabled = true;
+      try { await adm.deleteOrders(ids); m.remove(); toast(ids.length === 1 ? ids[0] + ' deleted' : ids.length + ' orders deleted'); rerender(); } catch (x) { e.target.disabled = false; fail(x); } });
+  },
   async 'adm-sent'(b){ try { await adm.markSent(b.dataset.order); toast(b.dataset.order + ' marked as posted'); rerender(); } catch (x) { fail(x); } },
 
   async 'adm-team-remove'(b){

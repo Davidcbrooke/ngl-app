@@ -46,7 +46,7 @@ class Page:
 
     def go(self, hash_="#/home", demo=False):
         # Not sample data: ?db=test connects to the separate TEST database (ngl-club-hub-test), never the live one.
-        self.p.goto(self.base + ("?demo" if demo else "?db=test") + hash_)
+        self.p.goto(self.base + (("?demo&books" if demo == "books" else "?demo") if demo else "?db=test") + hash_)
         self.p.wait_for_selector("#page h1, #authRoot h1", timeout=20000)
 
     def route(self, hash_):

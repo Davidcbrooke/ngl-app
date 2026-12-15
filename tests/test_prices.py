@@ -33,7 +33,7 @@ def test_price_list_holds_todays_prices():
 def lab(browser, base_url):
     """A sample-data tab with the order check loaded and api.placeOrder recording each order the app makes."""
     pg = Page(browser, base_url)
-    pg.go("#/home", demo=True)
+    pg.go("#/home", demo="books")
     pg.p.add_script_tag(content=VALIDATOR)
     pg.p.evaluate("""async () => {
       const d = await import('./js/data.js');
@@ -200,7 +200,7 @@ def test_prices_on_screen_come_from_the_price_list(lab):
     pg.route("#/programmes/general/awards")
     t = pg.p.inner_text("#page")
     assert "£3 per book" in t and "Put our club logo on the front cover" in t      # the club-logo option
-    for path, want in (("preschool", ["Everything included", "£4 each", "£2 each"]), ("recreational", ["Everything included", "£4 each", "£3 each"]), ("schools", ["Everything included", "£3 each", "£0.10 each"])):
+    for path, want in (("preschool", ["Buy books, unlock the tools", "£4 each", "£2 each"]), ("recreational", ["Buy books, unlock the tools", "£4 each", "£3 each"]), ("schools", ["Buy books, unlock the tools", "£3 each", "£0.10 each"])):
         pg.route(f"#/programmes/{path}/licence")
         t = pg.p.inner_text("#page")
         for w in want:

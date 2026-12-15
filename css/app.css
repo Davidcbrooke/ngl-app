@@ -334,3 +334,6 @@ a.card:hover{border-color:#cfcde3}.nav a{color:#dcdcf2}.nav a.on{color:var(--nav
 .new-hub{display:flex;align-items:center;gap:14px;margin:12px 0 16px;border-left:5px solid var(--red);background:#fff}
 .new-hub b{display:block;font:900 18px/1.2 var(--cond);text-transform:uppercase;color:var(--navy);margin-bottom:4px}.new-hub span{color:var(--muted)}
 .new-hub .grow{flex:1;min-width:0}
+/* Shop: one section per pathway */
+.shopgrid{grid-template-columns:minmax(0,1fr) 300px;align-items:start}.shopsec{border-top:5px solid var(--c);border-radius:6px;padding-top:12px;margin-bottom:30px;scroll-margin-top:90px}.shopsec>h2{margin:0 0 12px}
+@media(max-width:900px){.shopgrid{grid-template-columns:minmax(0,1fr)}.shopgrid .basket{position:static;order:-1}}

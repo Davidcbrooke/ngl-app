@@ -8,7 +8,7 @@ import { esc, gbp, date, dot, pill, tabs, head, path } from '../ui.js';
 const SUB = [['', 'Overview'], ['clubs', 'Clubs'], ['orders', 'Orders'], ['competitions', 'Competitions'], ['music', 'Floor music'], ['team', 'Team']];
 const allowed = (me, k) => k === '' || (k === 'team' ? !!me.owner : can(me, SCREENS[k]));
 const NO_ACCESS = '<div class="card empty">You don’t have access to this area. Ask Dave to tick it for you in NGL Admin → Team.</div>';
-const statusPill = o => (o.test ? pill('Test · not counted', '') + ' ' : '') + (o.status === 'sent' ? pill('Posted', 'ok') : o.status === 'paid' ? pill('Paid · to post', 'warn') : o.status === 'on-hold' ? pill('On hold · price check failed', 'red') : pill('Not paid', 'red'));
+const statusPill = o => (o.test ? pill('Test · not counted', '') + ' ' : '') + (o.status === 'sent' ? pill('Posted', 'ok') : o.status === 'paid' ? pill('Paid · to post', 'warn') : o.status === 'cancelled' ? pill('Cancelled by club', '') : o.status === 'on-hold' ? pill('On hold · price check failed', 'red') : pill('Not paid', 'red'));
 
 export default async function admin(parts = [], ctx = {}){
   const [sub = '', id] = parts;
@@ -117,7 +117,7 @@ async function clubs(id, me){
   const placesOf = c => res.filter(r => r.clubId === c.id && r.status !== 'waiting' && r.status !== 'cancelled').reduce((n, r) => n + (+r.places || 0), 0);
   const waitOf = c => res.filter(r => r.clubId === c.id && r.status === 'waiting').length;
   return `<div class="card"><label class="field" style="margin-top:0"><span>Find a club</span><input id="admFind" placeholder="Club name, contact, email or BG number" data-filter="#admClubs tr.c"></label>
-    <p class="lead" style="font-size:13px;margin:6px 0 10px">${cl.length} clubs. Every club has every programme.</p>
+    <p class="lead" style="font-size:13px;margin:6px 0 10px">${cl.length} clubs. A paid book order unlocks each programme’s tools.</p>
     <table id="admClubs"><tr><th>Club</th><th></th></tr>
     ${cl.map(c => { const pd = paidOf(c), un = unpaidOf(c), pl = placesOf(c), w = waitOf(c);
       const facts = [c.createdAt ? 'Joined ' + date(c.createdAt, {day: 'numeric', month: 'short'}) : '',
@@ -134,23 +134,24 @@ async function clubPage(c, me = {}, ord = [], res = []){
   const mine = ord.filter(o => o.clubId === c.id), places = res.filter(r => r.clubId === c.id);
   return `<p style="margin:0 0 6px"><a href="#/admin/clubs">← All clubs</a></p><h2 style="font-size:24px">${esc(c.name)}</h2>
   <p class="lead">${esc(c.contact || '')} · ${esc(c.email || '')}${c.phone ? ' · ' + esc(c.phone) : ''}${c.bgNumber ? ' · BG ' + esc(c.bgNumber) : ''}${(c.extraEmails || []).length ? '<br>Also emailed: ' + esc(c.extraEmails.join(', ')) : ''}
-  <br>Joined ${c.createdAt ? date(c.createdAt) : '–'} · every programme included</p>
+  <br>Joined ${c.createdAt ? date(c.createdAt) : '–'}</p>
   <div class="grid g2"><div class="card"><h2>Orders</h2>${mine.length ? mine.map(o => `<div class="row"><div class="grow"><b>${esc(o.id)}</b><small>${date(o.date)} · ${esc(o.details)} · ${gbp(o.total)}</small></div>${statusPill(o)}</div>`).join('') : '<p class="empty">No orders.</p>'}</div>
   <div class="card"><h2>Competition places</h2>${places.length ? places.map(r => { const k = cal.find(x => x.id === r.compId) || {name: r.compId};
     return `<div class="row"><div class="grow"><b>${esc(k.name)}</b><small>${r.places} places · ${esc(r.ref || '')}</small></div>${pill(r.status, r.status === 'waiting' ? 'warn' : 'ok')}</div>`; }).join('') : '<p class="empty">No reservations.</p>'}</div></div>
   ${me.owner ? `<div class="card" style="margin-top:16px"><div class="row" style="border:0"><div class="grow"><b>Remove this club</b><small>For a test account or a club that has joined twice. Its places and orders can move to the right club first.</small></div><button class="btn sm ghost" data-act="adm-club-remove" data-club="${esc(c.id)}">Remove club</button></div></div>` : ''}`;
 }
 
-async function orders(filter = 'post'){
+async function orders(filter = 'post', me = {}){
   const ord = await adm.orders();
-  const F = {post: ['To post', o => o.status === 'paid' && !o.test], unpaid: ['Not paid', o => o.status === 'awaiting-payment' && !o.test], test: ['Test orders', o => o.test], all: ['All', () => true]};
+  const F = {post: ['To post', o => o.status === 'paid' && !o.test], unpaid: ['Not paid', o => o.status === 'awaiting-payment' && !o.test], test: ['Test orders', o => o.test], cancelled: ['Cancelled', o => o.status === 'cancelled' && !o.test], all: ['All', () => true]};
   const list = ord.filter(F[filter] ? F[filter][1] : F.post[1]);
   return `<div class="paths">${Object.entries(F).map(([k, [l, f]]) => `<a class="${k === filter ? 'on' : ''}" style="--c:var(--navy)" href="#/admin/orders/${k}">${l} (${ord.filter(f).length})</a>`).join('')}</div>
   <div class="card">${list.length ? `<table><tr><th>Date</th><th>Order</th><th>Club</th><th>Details</th><th>Total</th><th>Status</th><th></th></tr>
     ${list.map(o => `<tr><td>${date(o.date, {day: 'numeric', month: 'short'})}</td><td><b>${esc(o.id)}</b></td><td><a href="#/admin/clubs/${esc(o.clubId)}">${esc(o.clubName)}</a></td><td>${esc(o.details)}${o.delivery ? `<br><small style="color:var(--muted)">→ ${esc(o.delivery)}</small>` : ''}</td><td>${gbp(o.total)}</td><td>${statusPill(o)}</td>
-      <td style="white-space:nowrap">${o.status === 'paid' && !o.test ? `<button class="btn sm" data-act="adm-sent" data-order="${esc(o.id)}">Mark posted</button> ` : ''}<button class="btn sm ghost" data-act="adm-test" data-order="${esc(o.id)}" data-on="${o.test ? '' : '1'}" title="Test orders are left out of Income, Orders to post and the NGL P&L">${o.test ? 'Count it again' : 'Test: don’t count'}</button></td></tr>`).join('')}</table>`
+      <td style="white-space:nowrap">${o.status === 'paid' && !o.test ? `<button class="btn sm" data-act="adm-sent" data-order="${esc(o.id)}">Mark posted</button> ` : ''}<button class="btn sm ghost" data-act="adm-test" data-order="${esc(o.id)}" data-on="${o.test ? '' : '1'}" title="Test orders are left out of Income, Orders to post and the NGL P&L">${o.test ? 'Count it again' : 'Test: don’t count'}</button>${me.owner && (o.test || ['awaiting-payment', 'cancelled'].includes(o.status)) ? ` <button class="btn sm ghost" data-act="adm-order-delete" data-orders="${esc(o.id)}">Delete</button>` : ''}</td></tr>`).join('')}</table>`
     : `<p class="empty">${filter === 'post' ? 'Nothing to post. Paid orders appear here automatically.' : 'No orders.'}</p>`}</div>
   <p class="lead" style="margin-top:12px;font-size:13px">Test orders (your own trial purchases) are left out of Income, Orders to post and the NGL P&amp;L. Mark one with <b>Test: don’t count</b>; <b>Count it again</b> undoes it.</p>
+  ${filter === 'test' && me.owner && list.length ? `<div class="btn-row"><button class="btn ghost" data-act="adm-order-delete" data-orders="${esc(list.map(o => o.id).join(','))}">Delete all ${list.length} test orders</button></div>` : ''}
   ${filter === 'unpaid' ? '<p class="lead" style="margin-top:12px">Not paid = the club started checkout but didn’t finish. Nothing to chase by hand: they finish payment from their Club Hub.</p>' : ''}`;
 }
 
