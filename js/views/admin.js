@@ -68,14 +68,20 @@ function appFrame(id, me){
 
 async function overview(me){
   const cC = can(me, SCREENS.clubs), cO = can(me, SCREENS.orders), cR = can(me, SCREENS.competitions);
-  const [cl, ord, res] = await Promise.all([cC ? adm.clubs() : [], cO ? adm.orders() : [], cR ? adm.reservations() : []]);
+  const [cl, ord, res, jg] = await Promise.all([cC ? adm.clubs() : [], cO ? adm.orders() : [], cR ? adm.reservations() : [], cO || cR ? adm.jgSales() : {}]);
   const week = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
   const real = ord.filter(o => !o.test), toPost = real.filter(o => o.status === 'paid'), paid = real.filter(o => ['paid', 'sent'].includes(o.status));   // test orders never count
-  const yearStart = new Date().getFullYear() + '-01-01';
+  // Income this season (Sept to Aug, as in Finance): JustGo ticket sales for the season's competitions (gross)
+  // + paid shop orders (books, medals, certificates; ex VAT). No licence fees since 11 Dec 2026, so licence orders never count.
+  const seasonOf = d => { const x = new Date(String(d).slice(0, 10) + 'T12:00'); return x.getMonth() >= 8 ? x.getFullYear() + 1 : x.getFullYear(); };
+  const season = seasonOf(new Date().toISOString());
+  const net = o => Array.isArray(o.lines) && o.lines.length ? o.lines.filter(l => l.k !== 'vat').reduce((a, l) => a + (+l.qty || 0) * (+l.unit || 0), 0) : (+o.total || 0);
+  const tickets = Object.values(jg || {}).filter(e => e.date && seasonOf(e.date) === season).reduce((a, e) => a + (+e.income || 0), 0);
+  const shop = paid.filter(o => o.kind !== 'licence' && o.date && seasonOf(o.date) === season).reduce((a, o) => a + net(o), 0);
   const stats = [
     cC && `<a class="card stat" href="#/admin/clubs"><b>${cl.length}</b><span>Clubs · ${cl.filter(c => c.createdAt >= week).length} new this week</span></a>`,
     cO && `<a class="card stat" href="#/admin/orders"><b>${toPost.length}</b><span>Orders to post</span></a>`,
-    cO && `<a class="card stat" href="#/admin/orders"><b>${gbp(paid.filter(o => o.date >= yearStart).reduce((a, o) => a + o.total, 0))}</b><span>Taken this year (paid orders)</span></a>`,
+    (cO || cR) && `<a class="card stat" href="#/admin/finance" title="JustGo ticket sales (gross) for the ${season - 1}/${String(season).slice(2)} season's competitions + paid shop orders ex VAT. No licence fees."><b>${gbp(tickets + shop)}</b><span>Income ${season - 1}/${String(season).slice(2)} · ${gbp(tickets)} tickets · ${gbp(shop)} books &amp; shop</span></a>`,
     cR && `<a class="card stat" href="#/admin/competitions"><b>${res.filter(r => r.status === 'reserved').reduce((a, r) => a + r.places, 0)}</b><span>Places reserved</span></a>`
   ].filter(Boolean);
   const lower = [
@@ -137,9 +143,9 @@ async function orders(filter = 'post'){
   return `<div class="paths">${Object.entries(F).map(([k, [l, f]]) => `<a class="${k === filter ? 'on' : ''}" style="--c:var(--navy)" href="#/admin/orders/${k}">${l} (${ord.filter(f).length})</a>`).join('')}</div>
   <div class="card">${list.length ? `<table><tr><th>Date</th><th>Order</th><th>Club</th><th>Details</th><th>Total</th><th>Status</th><th></th></tr>
     ${list.map(o => `<tr><td>${date(o.date, {day: 'numeric', month: 'short'})}</td><td><b>${esc(o.id)}</b></td><td><a href="#/admin/clubs/${esc(o.clubId)}">${esc(o.clubName)}</a></td><td>${esc(o.details)}${o.delivery ? `<br><small style="color:var(--muted)">→ ${esc(o.delivery)}</small>` : ''}</td><td>${gbp(o.total)}</td><td>${statusPill(o)}</td>
-      <td style="white-space:nowrap">${o.status === 'paid' && !o.test ? `<button class="btn sm" data-act="adm-sent" data-order="${esc(o.id)}">Mark posted</button> ` : ''}<button class="btn sm ghost" data-act="adm-test" data-order="${esc(o.id)}" data-on="${o.test ? '' : '1'}" title="Test orders are left out of Taken this year, Orders to post and the NGL P&L">${o.test ? 'Count it again' : 'Test: don’t count'}</button></td></tr>`).join('')}</table>`
+      <td style="white-space:nowrap">${o.status === 'paid' && !o.test ? `<button class="btn sm" data-act="adm-sent" data-order="${esc(o.id)}">Mark posted</button> ` : ''}<button class="btn sm ghost" data-act="adm-test" data-order="${esc(o.id)}" data-on="${o.test ? '' : '1'}" title="Test orders are left out of Income, Orders to post and the NGL P&L">${o.test ? 'Count it again' : 'Test: don’t count'}</button></td></tr>`).join('')}</table>`
     : `<p class="empty">${filter === 'post' ? 'Nothing to post. Paid orders appear here automatically.' : 'No orders.'}</p>`}</div>
-  <p class="lead" style="margin-top:12px;font-size:13px">Test orders (your own trial purchases) are left out of Taken this year, Orders to post and the NGL P&amp;L. Mark one with <b>Test: don’t count</b>; <b>Count it again</b> undoes it.</p>
+  <p class="lead" style="margin-top:12px;font-size:13px">Test orders (your own trial purchases) are left out of Income, Orders to post and the NGL P&amp;L. Mark one with <b>Test: don’t count</b>; <b>Count it again</b> undoes it.</p>
   ${filter === 'unpaid' ? '<p class="lead" style="margin-top:12px">Not paid = the club started checkout but didn’t finish. Nothing to chase by hand: they finish payment from their Club Hub.</p>' : ''}`;
 }
 

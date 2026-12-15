@@ -34,6 +34,7 @@ const demoAdmin = {
   async orders(){ return demoOrders; },
   async reservations(){ return demoRes; },
   async calendar(){ return CALENDAR; },
+  async jgSales(){ return {}; },
   async musicEntries(compId){ return compId === 'c1' ? [{clubId: 'demo', clubName: demo.club.name, compId, gymnasts: demo.music[0].gymnasts}] : []; },
   async musicUploads(compId){ return compId === 'c1' ? [{clubId: 'demo', clubName: demo.club.name, gymnastId: 'g1', gymnastName: 'Amelia R', level: 1, fileName: 'amelia-floor.mp3', url: '#'}] : []; },
   async setLicence(){ throw new Error(SAMPLE); }, async markSent(){ throw new Error(SAMPLE); }, async markTest(){ throw new Error(SAMPLE); },
@@ -84,6 +85,8 @@ const fbAdmin = {
     await b.commit(); return list.length;
   },
   async calendar(){ const list = await all('competitions'); return (list.length ? list : CALENDAR).sort((a, b) => String(a.date).localeCompare(String(b.date))); },
+  // JustGo ticket sales by event (gross), saved by the JustGo sync. {} if this admin can't read them.
+  async jgSales(){ try { const {fs, D} = await fb(); const d = await fs.getDoc(fs.doc(D, 'justgoSales', 'summary')); return (d.exists() && d.data().events) || {}; } catch (e) { return {}; } },
   async calendarIsSaved(){ return (await all('competitions')).length > 0; },
   async importCalendar(){ const {fs, D} = await fb(); for (const c of CALENDAR) await fs.setDoc(fs.doc(D, 'competitions', c.id), {...c, status: 'open'}); },
   async saveComp(c){ const {fs, D} = await fb(); const {id, ...rest} = c; await fs.setDoc(fs.doc(D, 'competitions', id), rest, {merge: true}); },
