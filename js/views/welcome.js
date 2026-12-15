@@ -23,6 +23,7 @@ window.addEventListener('appinstalled', () => { installed = true; deferredPrompt
 export function needGate(){
   const q = new URLSearchParams(location.search);
   if (q.has('gate')) return true;
+  if (q.has('parent') && !isMobile) return false;   // Parent Login on a computer: straight to the code screen
   if (isStandalone || MODE === 'demo' || navigator.webdriver) return false;
   let ok = false; try { ok = localStorage.getItem('ngl.browser') === '1'; } catch (_) {}   // chose "Log in" here before
   return !ok;
@@ -82,6 +83,10 @@ export function showGate(){
   }));
 }
 
+// Leave the parent side: drop ?parent so the next load is the club's (its Club Hub if logged in, otherwise the club login)
+export function leaveParent(){ try { localStorage.setItem('ngl.who', 'club'); } catch (_) {}
+  const u = new URL(location.href); u.searchParams.delete('parent'); u.hash = ''; history.replaceState(null, '', u.href); location.reload(); }
+
 // Club or Parent: the first screen of the installed app
 export function showWelcome(){
   const root = document.getElementById('authRoot');
@@ -93,7 +98,7 @@ export function showWelcome(){
     <button class="who-judge" data-who="judge" style="display:block;width:100%;min-height:44px;margin-top:14px;padding:10px 12px;border:0;border-top:1px solid var(--line);background:none;text-align:center;font:inherit;font-size:14px;color:var(--muted);cursor:pointer"><b style="color:var(--navy)">Judge</b> · <span style="text-decoration:underline">Judging Pathway: log in or register as an NGL judge</span></button>
     </div><p class="foot">Exclusively for British Gymnastics Clubs</p></div></div>`;
   root.hidden = false; document.querySelector('.app').hidden = true;
-  root.querySelector('[data-who=club]').addEventListener('click', () => { try { localStorage.setItem('ngl.who', 'club'); } catch (_) {} showAuth('login'); });
+  root.querySelector('[data-who=club]').addEventListener('click', () => { if (new URLSearchParams(location.search).has('parent')) return leaveParent(); try { localStorage.setItem('ngl.who', 'club'); } catch (_) {} showAuth('login'); });
   root.querySelector('[data-who=parent]').addEventListener('click', () => showParent());
   root.querySelector('[data-who=judge]').addEventListener('click', async () => { try { localStorage.setItem('ngl.who', 'judge'); } catch (_) {} (await import('./judge.js')).showJudge(); });
 }

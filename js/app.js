@@ -76,6 +76,9 @@ async function start(){
   let pend = ''; try { pend = localStorage.getItem('ngl.pending') || ''; } catch (_) {}
   const qa = fam.hasArrival(q0) ? q0 : new URLSearchParams(pend);
   if (fam.hasArrival(qa) && await fam.arrive(qa)) return fam.showFamily();
+  // The website's Parent Login (?parent): the family's saved programmes, or the code screen, even when a club is logged in here
+  if (q0.has('parent')) { if (fam.familyCodes().length) return fam.showFamily(); return (await import('./views/welcome.js')).showParent(); }
+  if (MODE === 'firebase' && location.hash.startsWith('#/family')) return fam.showFamily();   // a family page stays a family page on refresh
   // Parents: ?demo&family shows the family side with sample codes; a parent's own codes open it straight away
   if (MODE === 'demo' && new URLSearchParams(location.search).has('family')) { fam.seedDemo(); return fam.showFamily(); }
   // Judges (js/views/judge.js): ?demo&judge shows the Judging Pathway with a sample judge; Welcome > Judge remembers 'judge'
@@ -89,7 +92,7 @@ async function start(){
     if (location.hash.startsWith('#/judge') || (who0 === 'judge' && !u)) return (await import('./views/judge.js')).showJudge();
     if (!u) { let who = ''; try { who = localStorage.getItem('ngl.who') || ''; } catch (_) {}
       if (q0.has('join')) { history.replaceState(null, '', location.pathname); return showAuth('register'); }   // "Find out how to join": club sign-up
-      if (fam.isParent() || location.hash.startsWith('#/family')) return fam.showFamily();
+      if (fam.isParent()) return fam.showFamily();
       return who === 'club' ? showAuth() : showWelcome(); }   // first screen: Club or Parent
   }
   const c = await api.club(), lic = await api.licences();

@@ -108,6 +108,11 @@ async function recheck(){
   save(keep);
 }
 
+const noCode = n => `<div class="card" style="margin-top:8px"><p class="eyebrow">NGL ${esc(n)}</p><h1>Enter your club’s code</h1>
+  <p class="muted">Your gymnast’s club gives you a code for each programme. The ${esc(n)} code opens ${esc(n)} in the NGL app.</p>
+  <button class="btn" data-nocode>Enter a code</button>
+  <p class="muted" style="margin-top:14px">No code yet? Ask your gymnast’s club: clubs find their family codes in the NGL Club Hub, under My club.</p></div>`;
+
 export async function showFamily(){
   const root = document.getElementById('authRoot'); document.querySelector('.app').hidden = true; root.hidden = false;
   await recheck();
@@ -127,11 +132,13 @@ export async function showFamily(){
   root.querySelectorAll('[data-fam]').forEach(b => b.addEventListener('click', async e => { e.preventDefault();
     const w = await import('./welcome.js');
     if (b.dataset.fam === 'add') w.showParent();
-    if (b.dataset.fam === 'switch') { try { localStorage.setItem('ngl.who', 'club'); } catch (_) {} location.hash = ''; location.reload(); }
+    if (b.dataset.fam === 'switch') w.leaveParent();
     if (b.dataset.fam === 'forget') { if (!confirm('Remove your family codes from this phone?')) return; try { localStorage.removeItem(LS); localStorage.removeItem('ngl.who'); } catch (_) {} location.hash = ''; w.showWelcome(); }
   }));
   const ctx = {code: entry && entry.code, doc: entry ? (DOCS[entry.code] || entry.doc || {}) : {}, clubName: entry ? entry.clubName : '', parts: parts.slice(2), demo: MODE === 'demo'};
   const page = document.getElementById('famPage');
+  // No code for this programme: ask for it (General League has its own version of this screen)
+  if (!entry && prog !== 'general') { page.innerHTML = noCode(P.n); page.querySelector('[data-nocode]').addEventListener('click', async () => (await import('./welcome.js')).showParent()); return; }
   try { const m = await import(`../family/${prog}.js`); page.innerHTML = await m.default(ctx); if (m.after) m.after(ctx); }
   catch (e) { console.error(e); page.innerHTML = `<div class="card empty">This part of the app couldn’t load. ${e && e.message && /Failed to fetch|import/i.test(e.message) ? 'It’s still being moved into the new app.' : 'Please try again.'}</div>`; }
 }
