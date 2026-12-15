@@ -71,17 +71,17 @@ async function overview(me){
   const [cl, ord, res, jg] = await Promise.all([cC ? adm.clubs() : [], cO ? adm.orders() : [], cR ? adm.reservations() : [], cO || cR ? adm.jgSales() : {}]);
   const week = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
   const real = ord.filter(o => !o.test), toPost = real.filter(o => o.status === 'paid'), paid = real.filter(o => ['paid', 'sent'].includes(o.status));   // test orders never count
-  // Income this season (Sept to Aug, as in Finance): JustGo ticket sales for the season's competitions (gross)
-  // + paid shop orders (books, medals, certificates; ex VAT). No licence fees since 11 Dec 2026, so licence orders never count.
+  // Income for the league season, as in Finance: JustGo ticket sales for competitions dated in that year (gross; the 2027 season = 2027 comps)
+  // + paid shop orders Sept to Aug (books, medals, certificates; ex VAT). No licence fees since 11 Dec 2026, so licence orders never count.
   const seasonOf = d => { const x = new Date(String(d).slice(0, 10) + 'T12:00'); return x.getMonth() >= 8 ? x.getFullYear() + 1 : x.getFullYear(); };
   const season = seasonOf(new Date().toISOString());
   const net = o => Array.isArray(o.lines) && o.lines.length ? o.lines.filter(l => l.k !== 'vat').reduce((a, l) => a + (+l.qty || 0) * (+l.unit || 0), 0) : (+o.total || 0);
-  const tickets = Object.values(jg || {}).filter(e => e.date && seasonOf(e.date) === season).reduce((a, e) => a + (+e.income || 0), 0);
+  const tickets = Object.values(jg || {}).filter(e => String(e.date || '').startsWith(String(season))).reduce((a, e) => a + (+e.income || 0), 0);
   const shop = paid.filter(o => o.kind !== 'licence' && o.date && seasonOf(o.date) === season).reduce((a, o) => a + net(o), 0);
   const stats = [
     cC && `<a class="card stat" href="#/admin/clubs"><b>${cl.length}</b><span>Clubs · ${cl.filter(c => c.createdAt >= week).length} new this week</span></a>`,
     cO && `<a class="card stat" href="#/admin/orders"><b>${toPost.length}</b><span>Orders to post</span></a>`,
-    (cO || cR) && `<a class="card stat" href="#/admin/finance" title="JustGo ticket sales (gross) for the ${season - 1}/${String(season).slice(2)} season's competitions + paid shop orders ex VAT. No licence fees."><b>${gbp(tickets + shop)}</b><span>Income ${season - 1}/${String(season).slice(2)} · ${gbp(tickets)} tickets · ${gbp(shop)} books &amp; shop</span></a>`,
+    (cO || cR) && `<a class="card stat" href="#/admin/finance" title="JustGo ticket sales (gross) for the ${season} competitions + paid shop orders Sept ${season - 1} to Aug ${season}, ex VAT. No licence fees."><b>${gbp(tickets + shop)}</b><span>Income ${season} season · ${gbp(tickets)} tickets · ${gbp(shop)} books &amp; shop</span></a>`,
     cR && `<a class="card stat" href="#/admin/competitions"><b>${res.filter(r => r.status === 'reserved').reduce((a, r) => a + r.places, 0)}</b><span>Places reserved</span></a>`
   ].filter(Boolean);
   const lower = [
