@@ -23,8 +23,6 @@ ATTEMPTS = {
         "await fs.setDoc(fs.doc(D, 'musicUploads', 'x_g1'), {clubId: me, compId: 'x', gymnastId: 'g1'});",
     "write the competition calendar":
         "await fs.setDoc(fs.doc(D, 'competitions', 'hack'), {name: 'Hack'});",
-    "read the full Recreational programme without a licence":
-        "await fs.getDoc(fs.doc(D, 'recContent', 'meta'));",
     "read the data move report":
         "await fs.getDoc(fs.doc(D, 'migration', 'report'));",
     "list places waiting for other clubs":
@@ -48,6 +46,12 @@ ATTEMPTS = {
 def test_club_cannot(account, what, code):
     r = account["page"].p.evaluate(f"(async () => {{ {FB} try {{ {code} return 'ALLOWED'; }} catch (e) {{ return e.code; }} }})()")
     assert r == "permission-denied", f"A club was able to {what}: {r}"
+
+
+def test_club_can_read_the_rec_programme(account):
+    """No licence fees since 11 Dec 2026: every registered club can read the full Recreational programme."""
+    r = account["page"].p.evaluate(f"(async () => {{ {FB} try {{ await fs.getDoc(fs.doc(D, 'recContent', 'meta')); return 'ALLOWED'; }} catch (e) {{ return e.code; }} }})()")
+    assert r == "ALLOWED", r
 
 
 def test_club_cannot_mark_own_order_paid(account):
