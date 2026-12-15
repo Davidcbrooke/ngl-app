@@ -5,8 +5,8 @@ import { esc, date, pill, head } from '../ui.js';
 
 export default async function club(_, ctx = {}){
   const [c, lic, open] = await Promise.all([api.club(), api.licences(), openPaths()]);
-  // No licence fees: every club has a family code for each live programme, made the first time My club opens
-  if (FREE_PATHS.some(k => !lic[k].code)) { const all = await api.allFamilyCodes(); for (const k of FREE_PATHS) if (all[k]) lic[k] = {...lic[k], code: all[k]}; }
+  // A family code for each unlocked programme, made the first time My club opens after the books are paid for
+  for (const k of FREE_PATHS) if (open[k] && !lic[k].code) { try { const cd = await api.familyCode(k); if (cd) lic[k] = {...lic[k], code: cd}; } catch (e) { console.warn(k + ' family code not made yet', e.code || e); } }
   const codes = PATHWAYS.filter(p => open[p.k] && lic[p.k].code), shut = PATHWAYS.filter(p => p.k in open && !open[p.k]);
   return head('My club', 'Your details, your programmes and the codes you share with parents.') +
   (ctx.needsVerify ? `<div class="card attn" style="margin-bottom:16px"><div class="row" style="border:0"><div class="grow"><b>Confirm your email</b><small>${ADMIN_EMAILS.includes(String(c.email).toLowerCase()) ? 'This opens NGL Admin.' : 'This brings in any competition places your club booked with this email before joining.'} We’ll email ${esc(c.email)} a link: click it, then log out and in again.</small></div><button class="btn sm" data-act="verify">Send link</button></div></div>` : '') +
