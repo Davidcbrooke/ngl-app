@@ -124,7 +124,7 @@ async function clubs(id, me){
       const facts = [c.createdAt ? 'Joined ' + date(c.createdAt, {day: 'numeric', month: 'short'}) : '',
         pd.length ? `${pd.length} order${pd.length > 1 ? 's' : ''} paid · ${gbp(pd.reduce((n, o) => n + (+o.total || 0), 0))}` : 'No orders',
         un ? `<span style="color:#c6152e">${un} not paid</span>` : '',
-        pl ? `${pl} comp place${pl > 1 ? 's' : ''}` : 'No comp places', w ? `${w} on a waiting list` : ''].filter(Boolean).join(' · ');
+        pl ? `${pl} comp place${pl > 1 ? 's' : ''} reserved` : 'No comp places reserved', w ? `${w} on a waiting list` : ''].filter(Boolean).join(' · ');
       return `<tr class="c" data-text="${esc([c.name, c.contact, c.email, c.bgNumber].join(' ').toLowerCase())}"><td><b>${esc(c.name)}</b><br><small style="color:var(--muted)">${esc(c.contact || '')} · ${esc(c.email || '')}</small><br><small>${facts}</small></td>
       <td><a class="btn sm ghost" href="#/admin/clubs/${esc(c.id)}">Open</a></td></tr>`; }).join('')}</table></div>`;
 }
