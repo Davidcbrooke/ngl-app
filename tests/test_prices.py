@@ -123,8 +123,8 @@ def test_every_real_order_validates(lab, real_orders):
 def test_real_orders_have_todays_totals(real_orders):
     t = {k: round(o["total"], 2) for k, o in real_orders.items()}
     assert t["shop: 10 books"] == 34                     # 10 × £3 + £4 postage
-    assert t["shop: everything"] == 10 * (3 + 4 + 3 + 3 + 0.1 + 4 + 2 + 15 + 12) + 8
-    assert t["shop: over 100 items"] == 10 * (3 + 4 + 3 + 3 + 0.1 + 4 + 2 + 15 + 12) + 90 + 12
+    assert t["shop: everything"] == 10 * (3 + 4 + 3 + 3 + 0.1 + 4 + 2 + 12) + 15 + 8      # one £15 poster, ten of everything else
+    assert t["shop: over 100 items"] == 10 * (3 + 4 + 3 + 3 + 0.1 + 4 + 2 + 12) + 15 + 90 + 12
     assert [t[f"Skills Book × {q}"] for q in (1, 20, 21, 100, 150)] == [7, 64, 71, 308, 462]
     assert t["Pre-School seasonal"] == 60 and t["Pre-School pack3"] == 120
     assert t["Graduation 64 + 0"] == 384 and t["Graduation 20 + 7"] == 162
