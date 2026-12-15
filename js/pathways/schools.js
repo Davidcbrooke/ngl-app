@@ -1,6 +1,7 @@
 // Schools: the club takes NGL gymnastics into local schools. Standard pathway model (DESIGN.md 6a).
 // Prices, the Profit planner, the Secondary planner and the programme content come word for word from
 // today's Schools hub via schools-data.js; the screens are rebuilt in the Club Hub style.
+import { openPaths } from '../gate.js';
 import { appLink } from '../config.js';
 import api from '../data.js';
 import { esc, gbp, date, pill, ic } from '../ui.js';
@@ -13,13 +14,14 @@ const PROSPECTUS = 'docs/NGL_Schools_Prospectus.pdf';
 const S = {club: null, lic: null, all: null};
 export const UI = {app: 'floor', lvl: 1, sec: null};
 const licensed = () => S.lic && S.lic.status === 'live';
+const open = () => S.open;   // the book gateway (js/gate.js)
 const schools = () => S.club.schoolsList || [];
 const childrenTotal = () => schools().reduce((a, s) => a + (parseInt(s.children) || 0), 0);
 export const bandForCount = n => D.SCHOOLS_BANDS.find(b => b.max == null || n <= b.max);
 const otherLive = () => ['preschool', 'recreational'].some(k => S.all[k] && S.all[k].status === 'live');
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
-async function ready(){ const [lic, club] = await Promise.all([api.licences(), api.club()]); S.all = lic; S.lic = lic.schools || {}; S.club = club; return S; }
+async function ready(){ const [lic, club, open] = await Promise.all([api.licences(), api.club(), openPaths()]); S.open = open.schools; S.all = lic; S.lic = lic.schools || {}; S.club = club; return S; }
 export const state = () => S;
 
 // ---------- Profit planner (calculation copied from the Schools hub; only the discount is simplified) ----------
@@ -151,14 +153,14 @@ export function secPrint(only){
 
 // ---------- programme (routines, skills, videos) ----------
 function programme(){
-  const app = UI.app, L = UI.lvl, locked = !licensed() && L > 1;
+  const app = UI.app, L = UI.lvl, locked = !open() && L > 1;
   const vids = app === 'floor' ? [[D.SCH_LEVEL_VIDEOS.floor[L - 1], 'Level ' + L + ' floor routine']] : app === 'bench' ? [[D.SCH_LEVEL_VIDEOS.bench[L - 1], 'Level ' + L + ' bench routine']]
     : [[D.SCH_LEVEL_VIDEOS.block[L - 1], D.SCH_BLOCK_CAPTIONS[L - 1]], [D.SCH_LEVEL_VIDEOS.spring[L - 1], D.SCH_SPRING_CAPTIONS[L - 1]]];
   const skills = app === 'floor' ? D.SCH_FLOOR_SKILLS[L - 1] : app === 'bench' ? D.SCH_BENCH_SKILLS[L - 1] : null;
-  return `<p class="lead">${licensed() ? 'All six levels across Floor, Bench and Vault.' : 'Level 1 is open as a sample. All six levels open once your club is registered on the Club Hub.'}</p>
+  return `<p class="lead">${open() ? 'All six levels across Floor, Bench and Vault.' : 'Level 1 is open as a sample. All six levels open with your first paid order of Schools Awards Books.'}</p>
     <div class="chips">${[['floor', 'Floor'], ['bench', 'Bench'], ['vault', 'Vault']].map(([k, n]) => `<button class="chip ${k === app ? 'on' : ''}" data-act="sch-app" data-v="${k}">${n}</button>`).join('')}</div>
-    <div class="chips" style="margin:10px 0 14px">${[1, 2, 3, 4, 5, 6].map(n => `<button class="chip ${n === L ? 'on' : ''}" data-act="sch-lvl" data-v="${n}">${!licensed() && n > 1 ? '🔒 ' : ''}Level ${n}</button>`).join('')}</div>
-    ${locked ? `<div class="card empty"><b>Level ${L} opens once your club is registered on the Club Hub.</b></div>`
+    <div class="chips" style="margin:10px 0 14px">${[1, 2, 3, 4, 5, 6].map(n => `<button class="chip ${n === L ? 'on' : ''}" data-act="sch-lvl" data-v="${n}">${!open() && n > 1 ? '🔒 ' : ''}Level ${n}</button>`).join('')}</div>
+    ${locked ? `<div class="card empty"><b>🔒 Level ${L} opens with your first paid order of Schools Awards Books.</b><p><a class="btn" href="#/shop">Buy books to unlock</a></p></div>`
       : `<div class="grid g2">${vids.map(([id, cap]) => `<div class="card"><div class="vidbox"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?rel=0&playsinline=1" title="${esc(cap)}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><p class="lead" style="margin:8px 0 0">${esc(cap)}</p></div>`).join('')}</div>
         ${skills ? `<div class="card" style="margin-top:14px"><h3>Level ${L} ${app} skills</h3><ol>${skills.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>` : ''}`}`;
 }
@@ -209,7 +211,7 @@ const tabs = {
         : '<p class="lead">Your family code is being made. Refresh in a moment.</p>') : '<span class="pill">The family app opens once your club is registered on the Club Hub</span>'}</div>`;
   },
   async licence(p){
-    return noFeeCard(p, 'the Schools programme, videos, the Secondary planner, the Profit planner, Graduations and the family code');
+    return noFeeCard(p, 'all six levels with videos, the Secondary planner, Graduations and the family code. The Profit planner is open to every club');
   }
 };
 

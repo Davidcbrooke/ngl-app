@@ -74,7 +74,7 @@ const tabs = {
       <div><p class="kick">Available to buy now</p><h2 style="font:900 30px var(--cond);text-transform:uppercase;color:var(--navy);margin:0">NGL General Skills Book</h2>
         <p class="lead">Support your gymnasts’ progression in alignment with the NGL competitions. One book covers Levels 1–4, for girls and boys.</p>
         <p><b style="font:900 34px var(--cond);color:var(--navy)">${gbp(BOOK.price)}</b> per book · RRP ${gbp(BOOK.rrp)} if you sell them on · printed and ready to post</p>
-        <div class="card" style="border-left:4px solid var(--gen);margin:10px 0"><b>Included.</b> Every club on the NGL Club Hub gets the General League programme; you just buy the books.</div>
+        <div class="card" style="border-left:4px solid var(--gen);margin:10px 0"><b>Unlocks the Family Hub.</b> Your first paid order, even one book, opens your parents’ code for the NGL app.</div>
         ${logoTick('glLogo', UI.logo)}
         <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div class="qty"><button data-act="gl-qty" data-d="-1" aria-label="One fewer">−</button><input id="glQty" type="number" min="1" value="${q}" aria-label="Number of books" style="width:70px;text-align:center;border:1.5px solid var(--line);border-radius:10px;padding:8px"><button data-act="gl-qty" data-d="1" aria-label="One more">+</button></div>
           <button class="btn" data-act="gl-buy">Buy now</button></div>
@@ -108,7 +108,7 @@ const tabs = {
       <div class="grid g3" style="margin-top:16px">${benefit('My Skills Book', 'The General Skills Book on their phone: Bronze, Silver and Gold for every skill, Levels 1–4, in case the book goes missing.')}${benefit('Road to the Finals & league tables', 'Live results, the National League Table by subdivision and who is on course for the National Finals.')}${benefit('Training League', 'The table and every gymnast’s NGL Profile Card ratings, updated all season.')}</div>`;
   },
   async licence(p){
-    return noFeeCard(p, 'the General League programme, rules, the Training League and the family app', '<a class="btn ghost" href="#/competitions">Reserve competition places</a>');
+    return noFeeCard(p, 'the Family Hub for your parents. Competitions, rules, results and the Training League are open to every club', '<a class="btn ghost" href="#/competitions">Reserve competition places</a>');
   }
 };
 

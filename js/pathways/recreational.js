@@ -2,6 +2,7 @@
 // Screens and wording follow today's Recreational hub (nglrecreational.co.uk); the planning engine is
 // copied word for word in rec-engine.js. Content: the published programme in the database when there is
 // one, otherwise the public sample (Weeks 1 & 2, Level 1, the competition routines).
+import { openPaths } from '../gate.js';
 import { appLink } from '../config.js';
 import api from '../data.js';
 import { esc, gbp, date, pill, ic } from '../ui.js';
@@ -39,11 +40,11 @@ const licensed = () => S.lic && ['live', 'waived'].includes(S.lic.status);
 const sample = () => S.kind === 'sample';
 // Award-book skills (Dave, 15 Dec 2026): Level 1 is a free sample; all 16 levels open once the club has a paid order for
 // Recreational award books.
-const booksOpen = () => (S.orders || []).some(o => ['paid', 'sent'].includes(o.status) && (o.lines || []).some(l => l.k === 'recbook'));
+const booksOpen = () => S.open;   // the book gateway (js/gate.js)
 
 async function loadContent(){
   if (S.content) return;
-  if (licensed() || (api.isAdmin && await api.isAdmin().catch(() => false))) {
+  if (booksOpen()) {
     try { const c = await api.recContent?.(); if (c && c.plan) { S.content = c; S.kind = 'full'; return; } } catch (e) { console.warn('Full programme not available', e.code || e); }
   }
   const r = await fetch(SAMPLE_URL, {cache: 'force-cache'}); if (!r.ok) throw new Error('Sample not available');
@@ -51,7 +52,7 @@ async function loadContent(){
   S.content = {...c, imgIndex: idx}; S.kind = 'sample';
 }
 async function ready(){
-  const [lic, club, orders] = await Promise.all([api.licences(), api.club(), api.orders().catch(() => [])]); S.lic = lic.recreational || {}; S.club = club; S.orders = orders;
+  const [lic, club, open] = await Promise.all([api.licences(), api.club(), openPaths()]); S.lic = lic.recreational || {}; S.club = club; S.open = open.recreational;
   await loadContent(); if (S.content && !S.content.imgIndex) S.content.imgIndex = {}; return S;
 }
 
@@ -104,7 +105,7 @@ function fortnights(key, now){
   <p class="flow-l">${now ? 'Or pick a fortnight' : 'Pick a fortnight'}</p>
   <div class="bbgrid">${blocks.map(x => `<button class="bigbtn ${x.assessment ? 'assess' : ''}" data-act="${key}" data-v="${x.n}"><b>${esc(x.assessment ? 'Assessment' : x.weeks)}</b><small>${esc(x.assessment ? x.weeks : x.pieces.filter(p => WEEK_A.includes(p.code)).map(p => p.theme).join(' · '))}</small></button>`).join('')}</div>`;
 }
-const sampleNote = what => sample() ? `<div class="card" style="border-left:4px solid var(--rec);margin-bottom:14px"><b>${licensed() ? 'Sample programme' : 'You’re exploring a sample'}</b><small style="display:block;color:var(--muted)">${licensed() ? 'This sandbox shows the public sample (Weeks 1 & 2, Level 1). The full programme comes across with the switch-over.' : `Weeks 1 & 2, Level 1 of the award books and the competition routines. Registering on the Club Hub opens ${what}.`}</small></div>` : '';
+const sampleNote = what => sample() ? `<div class="card" style="border-left:4px solid var(--rec);margin-bottom:14px"><b>${booksOpen() ? 'Sample programme' : '🔒 You’re exploring a sample'}</b><small style="display:block;color:var(--muted)">${booksOpen() ? 'This sandbox shows the public sample (Weeks 1 & 2, Level 1). The full programme comes across with the switch-over.' : `Weeks 1 & 2, Level 1 of the award books and the competition routines. Your first paid order of Recreational award books opens ${what}. <a href="#/shop">Buy books to unlock</a>`}</small></div>` : '';
 
 // ---------- Teach: Run your class · Lesson plan · Warm-ups · Club plan ----------
 const TEACH = [['', 'Run your class'], ['plan', 'Lesson plan'], ['warmups', 'Warm-ups'], ['club', 'Club plan']];
@@ -212,7 +213,7 @@ function coverage(plan){
     ${plan.adapted.map(a => `<div class="card" style="margin-top:8px">${esc(a)}</div>`).join('')}`;
 }
 function clubPlanScreen(){
-  if (sample()) return `<h2 class="flow-h">Your club plan</h2>${STORY}<a class="bigbtn wide go" href="#/programmes/recreational/licence"><b>See what’s included →</b><small>Build your own plan once your club is registered on the Club Hub</small></a>`;
+  if (sample()) return `<h2 class="flow-h">Your club plan</h2>${STORY}<a class="bigbtn wide go" href="#/programmes/recreational/licence"><b>See what’s included →</b><small>Build your own plan with your first paid order of Recreational award books</small></a>`;
   const t = S.club.recTerm;
   if (UI.cstep) return wizard(UI.cstep);
   if (!t || !t.custom) return `<h2 class="flow-h">Build your club plan</h2><p class="lead">Four quick questions about your apparatus, your term and your classes. The Hub then builds a lesson plan for your club that still teaches every tested skill before assessment.</p>
