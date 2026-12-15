@@ -97,13 +97,13 @@ export default async function sales(){
   });
   const old = !JG.syncedAt || (Date.now() - new Date(JG.syncedAt)) > 2 * 864e5;
   const sync = JG.syncedAt
-    ? `Sales last synced from JustGo <b>${ago(JG.syncedAt)}</b> (${new Date(JG.syncedAt).toLocaleString('en-GB', {weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}). ${old ? 'To update, open MyBG Event Management and run the <b>Sync NGL sales</b> bookmark. ' : ''}<a href="${FINANCE}" target="_blank" rel="noopener">Sync instructions in Finance</a>`
-    : `No JustGo sales synced yet. Open MyBG Event Management and run the <b>Sync NGL sales</b> bookmark. <a href="${FINANCE}" target="_blank" rel="noopener">Instructions in Finance</a>`;
+    ? `Sales last synced from JustGo <b>${ago(JG.syncedAt)}</b> (${new Date(JG.syncedAt).toLocaleString('en-GB', {weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}). ${old ? 'To update, open MyBG Event Management and run the <b>Sync NGL sales</b> bookmark. ' : ''}`
+    : `No JustGo sales synced yet. Open MyBG Event Management and run the <b>Sync NGL sales</b> bookmark.`;
   return `<div class="card ts-sync ${old ? 'old' : ''}">${sync}</div>
   <div class="grid g3" style="margin:14px 0"><div class="card stat"><b>${tg}</b><span>gymnasts sold</span></div><div class="card stat"><b>${ts}</b><span>spectator tickets sold</span></div><div class="card stat"><b>${tl}</b><span>gymnast places left</span></div></div>
   <label class="ts-ctl"><input type="checkbox" id="tsPast" ${UI.past ? 'checked' : ''}> Show past competitions</label>
   ${html || `<p class="empty">No ${UI.past ? '' : 'upcoming '}competitions.</p>`}
-  ${unmatched.length ? `<div class="card ts-unm"><b>JustGo events not matched to a competition</b> (their sales aren't counted above). Match them in <a href="${FINANCE}" target="_blank" rel="noopener">Finance › Competitions › JustGo sales</a>.<ul>${
+  ${unmatched.length ? `<div class="card ts-unm"><b>JustGo events not matched to a competition</b> (their sales aren't counted above). Match them in <a href="#/admin/finance">NGL P&amp;L › Competitions</a>.<ul>${
     unmatched.sort((a, b) => a.date.localeCompare(b.date)).map(e => `<li>${esc(e.date)} · ${esc(e.name)}: ${+e.gymnasts || 0} gymnasts, ${+e.spectators || 0} spectators</li>`).join('')}</ul></div>` : ''}`;
 }
 

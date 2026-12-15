@@ -287,8 +287,8 @@ export default async function finance(me, parts = []){
 function syncCard(){
   const JG = S.data.JG, old = !JG.syncedAt || (Date.now() - new Date(JG.syncedAt)) > 2 * 864e5;
   const t = JG.syncedAt
-    ? `Sales last synced from JustGo <b>${ago(JG.syncedAt)}</b> (${new Date(JG.syncedAt).toLocaleString('en-GB', {weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}). ${old ? 'To update, open MyBG Event Management and run the <b>Sync NGL sales</b> bookmark. ' : ''}<a href="${FINANCE}" target="_blank" rel="noopener">Sync instructions in Finance</a>`
-    : `No JustGo sales synced yet. Open MyBG Event Management and run the <b>Sync NGL sales</b> bookmark. <a href="${FINANCE}" target="_blank" rel="noopener">Instructions in Finance</a>`;
+    ? `Sales last synced from JustGo <b>${ago(JG.syncedAt)}</b> (${new Date(JG.syncedAt).toLocaleString('en-GB', {weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}). ${old ? 'To update, open MyBG Event Management and run the <b>Sync NGL sales</b> bookmark. ' : ''}`
+    : `No JustGo sales synced yet. Open MyBG Event Management and run the <b>Sync NGL sales</b> bookmark.`;
   return `<div class="card fn-sync ${old ? 'old' : ''}" id="fnSync">${t}${DEMO ? '' : ' <button class="btn sm ghost" data-act="fn-refresh">Refresh figures</button>'}</div>`;
 }
 
