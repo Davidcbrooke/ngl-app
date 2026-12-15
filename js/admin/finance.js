@@ -99,14 +99,15 @@ const yearAmt = l => (parseFloat(l.amount) || 0) * (l.basis === 'month' ? 12 : 1
 // on a day with a morning and an afternoon session at the same venue, only the first session carries the fee (Dave, 15 Dec 2026).
 const dayKey = c => (c.date || '') + '|' + String(c.venue || '').toLowerCase().replace(/[^a-z]/g, '');
 const sessKey = c => (c.time || '') + (c.name || '') + c.id;
-function firstOfDay(c){ return !ALL.some(x => x.id !== c.id && dayKey(x) === dayKey(c) && eff(x).opsMgr && sessKey(x) < sessKey(c)); }
+// Camera operators are also paid per day (Dave, 15 Dec). Elevien is per competition (session); venue hire stays per session (4 h × £100, so £800 for a two-session day).
+function firstOfDay(c, k){ return !ALL.some(x => x.id !== c.id && dayKey(x) === dayKey(c) && eff(x)[k] && sessKey(x) < sessKey(c)); }
 function pnlRow(c, gymnasts){
   const P = eff(c), [price, note] = pnlPrice(c);
   const entry = gymnasts * price, spec = gymnasts * P.specPerGym * P.specPrice;
   const saadi = /saadi/i.test(c.venue || ''), rec = compPathway(c) === 'recreational';
   const venue = saadi ? 0 : P.venueHourly * P.venueHours;
   const hostPay = rec && !saadi ? gymnasts * (compPieces(c, P) <= 2 ? P.hostPay2 : P.hostPay4) : 0;
-  const ops = firstOfDay(c) ? P.opsMgr : 0, cams = P.camRate * P.camCount, judges = P.judgeRate * Math.min(MAX_JUDGES, P.judgeCount), elev = P.elevien;
+  const ops = firstOfDay(c, 'opsMgr') ? P.opsMgr : 0, cams = firstOfDay(c, 'camCount') ? P.camRate * P.camCount : 0, judges = P.judgeRate * Math.min(MAX_JUDGES, P.judgeCount), elev = P.elevien;
   const medalN = medalCount(c, gymnasts, P), med = medalN * P.medalPrice, card = gymnasts * P.cardFee, kit = isNewHost(c) ? P.hostKit : 0;
   const lines = {}; let otherInc = 0, otherCost = 0;
   A.custom.forEach(l => {
@@ -143,7 +144,7 @@ function ago(iso){ const m = Math.round((Date.now() - new Date(iso)) / 60000);
   if (m < 60) return m + ' min ago'; const h = Math.round(m / 60); if (h < 36) return h + ' hours ago'; return Math.round(h / 24) + ' days ago'; }
 
 /* ===== Lines shown in the P&L ===== */
-const COSTS = [['venue', 'Venue hire', 'non-SAADI venues'], ['ops', 'National Ops Manager', 'per competition day'], ['cams', 'Camera operators'], ['judges', 'Remote judges'], ['elev', 'Elevien'],
+const COSTS = [['venue', 'Venue hire', 'non-SAADI venues'], ['ops', 'National Ops Manager', 'per competition day'], ['cams', 'Camera operators', 'per competition day'], ['judges', 'Remote judges'], ['elev', 'Elevien'],
   ['med', 'Medals'], ['card', 'Card payment fees', 'per gymnast'], ['kit', 'Host club t-shirts', 'one-off per new host club'], ['hostPay', 'Host club payments', 'Recreational, not at SAADI']];
 const perCompLines = type => A.custom.filter(l => !isFixed(l) && (type === 'income' ? l.type === 'income' : l.type !== 'income'));
 const SHOP_ALWAYS = ['preschool', 'schools', 'recreational', 'general'];
