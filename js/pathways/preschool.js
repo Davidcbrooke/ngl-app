@@ -135,7 +135,7 @@ const tabs = {
 
   async licence(p){
     const L = S.lic;
-    const status = noFeeCard(p, 'the Pre-School programme, the term planner, the family app and a free sample lesson plan (week 1)');
+    const status = noFeeCard(p, 'the term planner, the family app and the QR posters. Lesson plan packs are bought separately, and week 1 is a free sample');
     const pack = k => { const [n, d, price] = PACKS[k];
       return `<div class="card"><h2>${esc(n)}</h2><p class="lead">${esc(d)}</p><p style="font:900 26px var(--cond);color:var(--navy);margin:0 0 8px">${gbp(price)} <small style="font:400 13px var(--body);color:var(--muted)">+ VAT</small></p>
         ${L[k] ? pill('Added', 'ok') : `<button class="btn sm" data-act="ps-pack" data-pack="${k}">Buy the pack</button>`}</div>`; };

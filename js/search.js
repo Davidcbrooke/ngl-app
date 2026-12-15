@@ -34,7 +34,7 @@ const SCREENS = [
   ['Training League', '#/programmes/general/teach', 'Programmes', 'challenges profile card videos coach guide'],
   ['General Skills Book', '#/programmes/general/awards', 'Programmes', 'skills book buy levels 1-4'],
   ['General League Family Hub', '#/programmes/general/families', 'Programmes', 'parents link qr results league table'],
-  ['Every programme included: your programmes', '#/club', 'My club', 'licence price cost renew band free'],
+  ['Your programmes: what’s unlocked', '#/club', 'My club', 'licence price cost renew band free'],
   ['Family codes for parents', '#/club', 'My club', 'parents app code qr'],
   ['Club details and password', '#/club', 'My club', 'password login email bg number'],
   ['Be Better: partner offers', '#/better', 'Be Better', 'club support partners discount hr coaching safeguarding pillars operate coach care grow connect'],

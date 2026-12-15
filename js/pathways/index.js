@@ -20,8 +20,8 @@ export const coming = (p, tab, text, today) => `<div class="card" style="text-al
 // the programme, lesson plans and family app come with them. Items listed straight from the price list.
 export function noFeeCard(p, what, extra = ''){
   const items = PRICES.products.filter(x => x.path === p.k);
-  return `<div class="card" style="border-left:4px solid ${p.c};margin-bottom:16px"><h2>Everything included ${pill('Included', 'ok')}</h2>
-    <p class="lead">Every club on the NGL Club Hub gets ${esc(what)}, included. You only pay for the books and awards your gymnasts use.</p>
+  return `<div class="card" style="border-left:4px solid ${p.c};margin-bottom:16px"><h2>Buy books, unlock the tools</h2>
+    <p class="lead">There’s nothing to pay to join. Your first paid book order, even one book, opens ${esc(what)}.</p>
     <table><tr><th>Item</th><th>Your price</th><th></th></tr>${items.map(x => `<tr><td><b>${esc(x.n)}</b><br><small style="color:var(--muted)">${esc(x.d || '')}</small></td><td><b>${gbp(x.price)}</b> each</td><td></td></tr>`).join('')}</table>
     <p class="lead" style="font-size:13px;margin:10px 0 0">No VAT on books, medals and certificates. Postage: ${PRICES.postage.bands.map(b => b.upTo ? gbp(b.price) + ' up to ' + b.upTo + ' items' : gbp(b.price) + ' over that').join(' · ')}.</p>
     <div class="btn-row" style="margin-top:12px"><a class="btn" href="#/shop">Order in the shop</a>${extra}</div></div>`;
