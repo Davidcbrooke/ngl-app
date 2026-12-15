@@ -75,9 +75,11 @@ async function start(){
   if (needGate() && !q0.has('jgsync')) return showGate();                 // phones: download the app first (not for the JustGo sync tab)
   let pend = ''; try { pend = localStorage.getItem('ngl.pending') || ''; } catch (_) {}
   const qa = fam.hasArrival(q0) ? q0 : new URLSearchParams(pend);
-  if (fam.hasArrival(qa) && await fam.arrive(qa)) return fam.showFamily();
+  // The website's Club Login (?club) and "Register your club" (#register): always the club side, whatever family codes are saved here
+  const famPage = location.hash.startsWith('#/family'), reg = location.hash === '#register', clubLink = (q0.has('club') && !famPage) || reg;
+  if (!clubLink && fam.hasArrival(qa) && await fam.arrive(qa)) return fam.showFamily();
   // The website's Parent Login (?parent): the family Home (welcome, code box, saved programmes), even when a club is logged in here
-  if (q0.has('parent')) return fam.showFamily();
+  if (q0.has('parent') && !clubLink) return fam.showFamily();
   if (MODE === 'firebase' && location.hash.startsWith('#/family')) return fam.showFamily();   // a family page stays a family page on refresh
   // Parents: ?demo&family shows the family side with sample codes; a parent's own codes open it straight away
   if (MODE === 'demo' && new URLSearchParams(location.search).has('family')) { fam.seedDemo(); return fam.showFamily(); }
@@ -89,9 +91,10 @@ async function start(){
     let who0 = ''; try { who0 = localStorage.getItem('ngl.who') || ''; } catch (_) {}
     // Judging side: a #/judge link, or 'judge' remembered from Welcome > Judge while signed out. A signed-in login carries on below:
     // a club or NGL team login gets the Club Hub (the judge-only check further down still sends a judge with no club to judging).
-    if (location.hash.startsWith('#/judge') || (who0 === 'judge' && !u)) return (await import('./views/judge.js')).showJudge();
+    if (location.hash.startsWith('#/judge') || (who0 === 'judge' && !u && !clubLink)) return (await import('./views/judge.js')).showJudge();
     if (!u) { let who = ''; try { who = localStorage.getItem('ngl.who') || ''; } catch (_) {}
       if (q0.has('join')) { history.replaceState(null, '', location.pathname); return showAuth('register'); }   // "Find out how to join": club sign-up
+      if (clubLink) return showAuth(reg ? 'register' : 'login');
       if (fam.isParent()) return fam.showFamily();
       return who === 'club' ? showAuth() : showWelcome(); }   // first screen: Club or Parent
   }
