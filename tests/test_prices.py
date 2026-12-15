@@ -19,7 +19,7 @@ def test_price_list_holds_todays_prices():
     assert [b["price"] for b in P["licences"]["recreational"]["bands"]] == [200, 300, 500, 1000, 1250, 1500, 2000]
     assert [b["price"] for b in P["licences"]["schools"]["bands"]] == [150, 250, 400, 750, 1000, 1250, 1500]
     assert all(P["licences"][k]["vat"] for k in ("preschool", "recreational", "schools"))
-    assert {k: v["price"] for k, v in P["packs"]["preschool"]["items"].items()} == {"pack2": 100, "pack3": 100, "pack4": 100, "seasonal": 50}
+    assert {k: v["price"] for k, v in P["packs"]["preschool"]["items"].items()} == {"pack1": 100, "pack2": 100, "pack3": 100, "pack4": 100, "seasonal": 50}
     assert P["packs"]["preschool"]["vat"] is True
     assert {p["k"]: p["price"] for p in P["products"]} == {"gbook": 3, "recbook": 4, "recmedal": 3, "schbook": 3, "schcert": 0.1, "pspass": 4, "psmedal": 2, "psposter": 15, "tshirt": 12}
     assert not any(p["vat"] for p in P["products"])
@@ -200,7 +200,7 @@ def test_prices_on_screen_come_from_the_price_list(lab):
     pg.route("#/programmes/general/awards")
     t = pg.p.inner_text("#page")
     assert "£3 per book" in t and "Put our club logo on the front cover" in t      # the club-logo option
-    for path, want in (("preschool", ["No licence fee", "£4 each", "£2 each"]), ("recreational", ["No licence fee", "£4 each", "£3 each"]), ("schools", ["No licence fee", "£3 each", "£0.10 each"])):
+    for path, want in (("preschool", ["Everything included", "£4 each", "£2 each"]), ("recreational", ["Everything included", "£4 each", "£3 each"]), ("schools", ["Everything included", "£3 each", "£0.10 each"])):
         pg.route(f"#/programmes/{path}/licence")
         t = pg.p.inner_text("#page")
         for w in want:

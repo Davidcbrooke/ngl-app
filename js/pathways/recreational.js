@@ -37,6 +37,9 @@ export const UI = {group: GROUP.get(), block: 1, pstep: 'weeks', piece: '', wste
 const inGroup = i => UI.group.includes(i);
 const licensed = () => S.lic && ['live', 'waived'].includes(S.lic.status);
 const sample = () => S.kind === 'sample';
+// Award-book skills (Dave, 15 Dec 2026): Level 1 is a free sample; all 16 levels open once the club has a paid order for
+// Recreational award books.
+const booksOpen = () => (S.orders || []).some(o => ['paid', 'sent'].includes(o.status) && (o.lines || []).some(l => l.k === 'recbook'));
 
 async function loadContent(){
   if (S.content) return;
@@ -48,7 +51,7 @@ async function loadContent(){
   S.content = {...c, imgIndex: idx}; S.kind = 'sample';
 }
 async function ready(){
-  const [lic, club] = await Promise.all([api.licences(), api.club()]); S.lic = lic.recreational || {}; S.club = club;
+  const [lic, club, orders] = await Promise.all([api.licences(), api.club(), api.orders().catch(() => [])]); S.lic = lic.recreational || {}; S.club = club; S.orders = orders;
   await loadContent(); if (S.content && !S.content.imgIndex) S.content.imgIndex = {}; return S;
 }
 
@@ -101,7 +104,7 @@ function fortnights(key, now){
   <p class="flow-l">${now ? 'Or pick a fortnight' : 'Pick a fortnight'}</p>
   <div class="bbgrid">${blocks.map(x => `<button class="bigbtn ${x.assessment ? 'assess' : ''}" data-act="${key}" data-v="${x.n}"><b>${esc(x.assessment ? 'Assessment' : x.weeks)}</b><small>${esc(x.assessment ? x.weeks : x.pieces.filter(p => WEEK_A.includes(p.code)).map(p => p.theme).join(' · '))}</small></button>`).join('')}</div>`;
 }
-const sampleNote = what => sample() ? `<div class="card" style="border-left:4px solid var(--rec);margin-bottom:14px"><b>${licensed() ? 'Sample programme' : 'You’re exploring a sample'}</b><small style="display:block;color:var(--muted)">${licensed() ? 'This sandbox shows the public sample (Weeks 1 & 2, Level 1). The full programme comes across with the switch-over.' : `Weeks 1 & 2, Level 1 of the award books and the competition routines. A Club Licence opens ${what}.`}</small></div>` : '';
+const sampleNote = what => sample() ? `<div class="card" style="border-left:4px solid var(--rec);margin-bottom:14px"><b>${licensed() ? 'Sample programme' : 'You’re exploring a sample'}</b><small style="display:block;color:var(--muted)">${licensed() ? 'This sandbox shows the public sample (Weeks 1 & 2, Level 1). The full programme comes across with the switch-over.' : `Weeks 1 & 2, Level 1 of the award books and the competition routines. Registering on the Club Hub opens ${what}.`}</small></div>` : '';
 
 // ---------- Teach: Run your class · Lesson plan · Warm-ups · Club plan ----------
 const TEACH = [['', 'Run your class'], ['plan', 'Lesson plan'], ['warmups', 'Warm-ups'], ['club', 'Club plan']];
@@ -209,7 +212,7 @@ function coverage(plan){
     ${plan.adapted.map(a => `<div class="card" style="margin-top:8px">${esc(a)}</div>`).join('')}`;
 }
 function clubPlanScreen(){
-  if (sample()) return `<h2 class="flow-h">Your club plan</h2>${STORY}<a class="bigbtn wide go" href="#/programmes/recreational/licence"><b>See the licence →</b><small>Build your own plan with a Club Licence</small></a>`;
+  if (sample()) return `<h2 class="flow-h">Your club plan</h2>${STORY}<a class="bigbtn wide go" href="#/programmes/recreational/licence"><b>See what’s included →</b><small>Build your own plan once your club is registered on the Club Hub</small></a>`;
   const t = S.club.recTerm;
   if (UI.cstep) return wizard(UI.cstep);
   if (!t || !t.custom) return `<h2 class="flow-h">Build your club plan</h2><p class="lead">Four quick questions about your apparatus, your term and your classes. The Hub then builds a lesson plan for your club that still teaches every tested skill before assessment.</p>
@@ -265,13 +268,16 @@ const tabs = {
     return teachPills(sub) + sampleNote('every fortnight and your own club plan') + body;
   },
   async awards(p){
-    const bk = S.content.book, n = sample() ? 1 : UI.book, L0 = (n - 1) * 4 + 1, lv = LEVELS[n - 1], levels = sample() ? [0] : [0, 1, 2, 3];
-    return sampleNote('all four books and all 16 levels') + `${sample() ? '' : `<div class="chips" style="margin-bottom:12px">${LEVELS.map(l => `<button class="chip ${UI.book === l.book ? 'on' : ''}" style="--c:${l.color}" data-act="rec-book" data-v="${l.book}">Book ${l.book} · ${l.name}</button>`).join('')}</div>`}
-      <p class="lead">${sample() ? `Sample · ${lv.name} · Level 1 across all six pieces` : `Book ${n} · ${lv.name} · Levels ${L0}–${L0 + 3}`}</p>
-      ${levels.map(k => { const L = L0 + k; return `<div class="flow-hrow" style="margin-top:14px"><h2 class="flow-h" style="margin:0"><span class="dot" style="background:${lv.color};display:inline-block;margin-right:8px"></span>Level ${L}</h2><button class="btn sm ghost" data-act="rec-sheet" data-level="${L}">Assessment sheet</button></div>
-        <div class="grid g3">${BOOK_PIECES.map(pc => `<div class="card"><h3 style="margin:0 0 6px">${pc}</h3><ul style="margin:0;padding-left:18px">${(bk[pc] && bk[pc][String(L)] || []).map(x => `<li>${esc(x.skill)}</li>`).join('')}</ul></div>`).join('')}</div>`; }).join('')}
+    const bk = S.content.book, n = UI.book, L0 = (n - 1) * 4 + 1, lv = LEVELS[n - 1], levels = [0, 1, 2, 3], open = booksOpen() && !sample();   // the public sample only holds Level 1
+    const lockedNote = open ? '' : `<div class="card" style="border-left:4px solid var(--rec);margin-bottom:14px"><b>Level 1 is a free sample</b><small style="display:block;color:var(--muted)">All four books and all 16 levels open as soon as you order Recreational award books.</small><div class="btn-row" style="margin-top:8px"><a class="btn sm" href="#/shop">Order books in the shop</a></div></div>`;
+    return lockedNote + `<div class="chips" style="margin-bottom:12px">${LEVELS.map(l => `<button class="chip ${UI.book === l.book ? 'on' : ''}" style="--c:${l.color}" data-act="rec-book" data-v="${l.book}">Book ${l.book} · ${l.name}</button>`).join('')}</div>
+      <p class="lead">Book ${n} · ${lv.name} · Levels ${L0}–${L0 + 3}</p>
+      ${levels.map(k => { const L = L0 + k, shut = !open && L > 1;
+        return `<div class="flow-hrow" style="margin-top:14px"><h2 class="flow-h" style="margin:0${shut ? ';opacity:.55' : ''}"><span class="dot" style="background:${lv.color};display:inline-block;margin-right:8px"></span>Level ${L}</h2>${shut ? '<a class="pill" href="#/shop">🔒 Opens when you order books · Shop</a>' : `<button class="btn sm ghost" data-act="rec-sheet" data-level="${L}">Assessment sheet</button>`}</div>
+        <div class="grid g3">${BOOK_PIECES.map(pc => shut ? `<div class="card lock"><h3 style="margin:0 0 6px">${pc}</h3><small style="color:var(--muted)">🔒 Skills in the award book</small></div>`
+          : `<div class="card"><h3 style="margin:0 0 6px">${pc}</h3><ul style="margin:0;padding-left:18px">${(bk[pc] && bk[pc][String(L)] || []).map(x => `<li>${esc(x.skill)}</li>`).join('')}</ul></div>`).join('')}</div>`; }).join('')}
       <p class="lead" style="margin-top:14px">Gymnasts pass a level when they can do every skill on it. Assessment is in the last 2 weeks of term.</p>
-      <div class="card" style="margin-top:12px"><h2>Order books, medals and t-shirts</h2><p class="lead">Award books £5 (RRP £10) · medals £3 (RRP £5) · t-shirts £12.</p>${licensed() ? '<a class="btn" href="#/shop">Order in the shop</a>' : '<span class="pill">Ordering opens once your Recreational licence is live</span>'}</div>`;
+      <div class="card" style="margin-top:12px"><h2>Order books, medals and t-shirts</h2><p class="lead">${['recbook', 'recmedal', 'tshirt'].map(k => { const x = PRICES.products.find(y => y.k === k); return x ? esc(x.n) + ' ' + gbp(x.price) : ''; }).filter(Boolean).join(' · ')}. No VAT.</p><a class="btn" href="#/shop">Order in the shop</a></div>`;
   },
   async compete(p){
     const c = S.content.competition, row = (t, xs) => `<h3 style="margin:10px 0 4px">${t}</h3><ol style="margin:0;padding-left:20px">${(xs || []).map(x => `<li>${esc(x)}</li>`).join('')}</ol>`;
@@ -285,7 +291,7 @@ const tabs = {
     const code = S.club.recCode || (S.lic && S.lic.code), link = code ? appLink('?code=' + encodeURIComponent(code)) : '';
     return `<div class="card"><h2>Family app</h2><p class="lead">Parents see what their child is learning this fortnight and how it links to their award book and the Recreational Competition. No child details are stored.</p>
       ${licensed() ? (code ? `<p><b>Your club code: ${esc(code)}</b></p><div style="display:flex;gap:10px;flex-wrap:wrap"><input readonly value="${esc(link)}" style="flex:1;min-width:240px;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit" aria-label="Family link"><button class="btn" data-act="rec-copy" data-v="${esc(link)}">Copy link</button><a class="btn ghost" href="${esc(link)}" target="_blank" rel="noopener">Open ↗</a></div>`
-        : `<p class="lead">Your family code is created when your licence switches on. In the sandbox it appears after the switch-over.</p>`) : `<span class="pill">The family app opens with your Recreational licence</span> <a class="btn sm ghost" href="#/programmes/recreational/licence">See the licence</a>`}</div>`;
+        : `<p class="lead">Your family code is being made. Refresh in a moment.</p>`) : `<span class="pill">The family app opens once your club is registered on the Club Hub</span>`}</div>`;
   },
   async licence(p){
     return noFeeCard(p, 'the complete Recreational programme: lesson plans, warm-ups, your club plan, Run your class, competitions and the family app');

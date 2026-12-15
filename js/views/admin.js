@@ -3,7 +3,6 @@
 import adm, { nameKey } from '../admin-data.js';
 import { GROUPS, APPS, SCREENS, can, canApp } from '../admin-apps.js';
 import { APPACTS } from '../admin-registry.js';
-import { PATHWAYS } from '../config.js';
 import { esc, gbp, date, dot, pill, tabs, head, path } from '../ui.js';
 
 const SUB = [['', 'Overview'], ['clubs', 'Clubs'], ['orders', 'Orders'], ['competitions', 'Competitions'], ['music', 'Floor music'], ['team', 'Team']];
@@ -118,7 +117,7 @@ async function clubs(id, me){
   const placesOf = c => res.filter(r => r.clubId === c.id && r.status !== 'waiting' && r.status !== 'cancelled').reduce((n, r) => n + (+r.places || 0), 0);
   const waitOf = c => res.filter(r => r.clubId === c.id && r.status === 'waiting').length;
   return `<div class="card"><label class="field" style="margin-top:0"><span>Find a club</span><input id="admFind" placeholder="Club name, contact, email or BG number" data-filter="#admClubs tr.c"></label>
-    <p class="lead" style="font-size:13px;margin:6px 0 10px">${cl.length} clubs. Every club has every programme (no licence fees since 11 Dec 2026).</p>
+    <p class="lead" style="font-size:13px;margin:6px 0 10px">${cl.length} clubs. Every club has every programme.</p>
     <table id="admClubs"><tr><th>Club</th><th></th></tr>
     ${cl.map(c => { const pd = paidOf(c), un = unpaidOf(c), pl = placesOf(c), w = waitOf(c);
       const facts = [c.createdAt ? 'Joined ' + date(c.createdAt, {day: 'numeric', month: 'short'}) : '',
@@ -133,11 +132,9 @@ async function clubPage(c, me = {}, ord = [], res = []){
   if (!c) return '<div class="card empty">Club not found. <a href="#/admin/clubs">All clubs</a></div>';
   const cal = await adm.calendar();
   const mine = ord.filter(o => o.clubId === c.id), places = res.filter(r => r.clubId === c.id);
-  // Licences paid before 11 Dec 2026 are left as they were; show them so we know who paid.
-  const paidLic = PATHWAYS.filter(p => { const L = c.licences[p.k] || {}; return L.band || L.renews; });
   return `<p style="margin:0 0 6px"><a href="#/admin/clubs">← All clubs</a></p><h2 style="font-size:24px">${esc(c.name)}</h2>
   <p class="lead">${esc(c.contact || '')} · ${esc(c.email || '')}${c.phone ? ' · ' + esc(c.phone) : ''}${c.bgNumber ? ' · BG ' + esc(c.bgNumber) : ''}${(c.extraEmails || []).length ? '<br>Also emailed: ' + esc(c.extraEmails.join(', ')) : ''}
-  <br>Joined ${c.createdAt ? date(c.createdAt) : '–'} · every programme included${paidLic.length ? ' · paid a licence before 11 Dec: ' + paidLic.map(p => { const L = c.licences[p.k]; return esc(p.n) + (L.band ? ' (' + esc(L.band) + ')' : ''); }).join(', ') : ''}</p>
+  <br>Joined ${c.createdAt ? date(c.createdAt) : '–'} · every programme included</p>
   <div class="grid g2"><div class="card"><h2>Orders</h2>${mine.length ? mine.map(o => `<div class="row"><div class="grow"><b>${esc(o.id)}</b><small>${date(o.date)} · ${esc(o.details)} · ${gbp(o.total)}</small></div>${statusPill(o)}</div>`).join('') : '<p class="empty">No orders.</p>'}</div>
   <div class="card"><h2>Competition places</h2>${places.length ? places.map(r => { const k = cal.find(x => x.id === r.compId) || {name: r.compId};
     return `<div class="row"><div class="grow"><b>${esc(k.name)}</b><small>${r.places} places · ${esc(r.ref || '')}</small></div>${pill(r.status, r.status === 'waiting' ? 'warn' : 'ok')}</div>`; }).join('') : '<p class="empty">No reservations.</p>'}</div></div>

@@ -18,6 +18,18 @@ def jump(pg, i):
     pg.p.wait_for_function("i => document.querySelector('#psFam .term li.cur') && document.querySelector('#psFam .term li.cur').dataset.i === String(i)", arg=i, timeout=10000)
 
 
+def back(pg):
+    """One week back, waiting for the page to redraw (a second click too soon can land on a disabled button)."""
+    was = pg.p.inner_text("#psFam .when span")
+    pg.p.click("#psFam [data-ps=prev]")
+    pg.p.wait_for_function("w => { const e = document.querySelector('#psFam .when span'); return e && e.innerText !== w; }", arg=was, timeout=10000)
+
+
+def first_week(pg):
+    while not pg.p.is_disabled("#psFam [data-ps=prev]"):
+        back(pg)
+
+
 def test_week_card_book_switch_and_navigation(page):
     open_ps(page)
     t = page.p.inner_text("#psFam")
@@ -25,8 +37,7 @@ def test_week_card_book_switch_and_navigation(page):
     assert "Sample class: your club’s link will show your child’s own class." in t
     assert "TRY AT HOME" in t.upper() and "THE JOURNEY SO FAR" in t.upper()
     # The current term's week list: jump to Autumn week 1 (Alphabet, France / America)
-    while not page.p.is_disabled("#psFam [data-ps=prev]"):   # back to the first week of the plan
-        page.p.click("#psFam [data-ps=prev]")
+    first_week(page)
     jump(page, 0)
     assert week_label(page).upper() == "AUTUMN TERM · WEEK 1"
     assert "7 Sept – 13 Sept 2026" in page.p.inner_text("#psFam .when span")
@@ -68,8 +79,7 @@ def test_week_card_book_switch_and_navigation(page):
 
 def test_seasonal_week_and_half_term(page):
     open_ps(page)
-    while not page.p.is_disabled("#psFam [data-ps=prev]"):
-        page.p.click("#psFam [data-ps=prev]")
+    first_week(page)
     # Autumn term: 14 weeks, the last is the Christmas seasonal week
     last = page.p.locator("#psFam .term li").count() - 1
     jump(page, last)
@@ -90,6 +100,8 @@ def test_phone_no_sideways_scroll(phone):
     assert phone.p.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     if SHOTS:
         phone.p.screenshot(path=os.path.join(SHOTS, "ps-family-phone.png"), full_page=True)
+    while phone.p.locator("#psFam [data-ps=book]").count() == 0:   # Seasonal weeks (e.g. Christmas) have no Book 1 / Book 2 switch
+        back(phone)
     phone.p.click("#psFam [data-ps=book][data-b='2']")
     phone.p.wait_for_selector("#psFam .bk button.on[data-b='2']")
     assert phone.p.evaluate("document.documentElement.scrollWidth <= window.innerWidth")

@@ -25,13 +25,21 @@ def test_preschool_this_week_shows_both_books(page):
 
 
 def test_preschool_plans_lock_by_pack(page):
-    """Sample club has the licence and Pack 11–20: plans 1–20 open, 21–40 and Seasonal locked."""
+    """Week 1 is a free sample; every other week and the Seasonal Pack are locked until bought in the shop."""
     page.go("#/programmes/preschool/teach/plans", demo=True)
     page.p.wait_for_selector(".ps-plan", timeout=15000)
     cards = page.p.locator(".ps-plan")
     assert cards.count() == 46
-    assert "lock" not in (cards.nth(19).get_attribute("class") or "")
-    assert "lock" in (cards.nth(20).get_attribute("class") or "")
+    assert "lock" not in (cards.nth(0).get_attribute("class") or "")
+    assert all("lock" in (cards.nth(i).get_attribute("class") or "") for i in range(1, 46))
+
+
+def test_rec_award_levels_locked_until_books_ordered(page):
+    """Only Level 1's skills show; Levels 2-16 are greyed out with no skills on the page."""
+    page.go("#/programmes/recreational/awards", demo=True)
+    page.p.wait_for_selector("#page .card.lock", timeout=20000)
+    assert page.p.locator("[data-act=rec-sheet]").count() == 1
+    assert page.p.locator("#page .card.lock").count() == 18 and page.p.locator("#page .card.lock li").count() == 0
 
 
 def test_preschool_planner_and_twenty_medals(page):
@@ -54,7 +62,7 @@ def test_preschool_no_licence_fee_for_new_club(account):
     """No licence fees (11 Dec 2026): a new club sees no bands to buy, the passport price, and can add every pack."""
     pg = account["page"]
     pg.route("#/programmes/preschool/licence")
-    pg.p.wait_for_selector("text=/no licence fee/i", timeout=15000)
+    pg.p.wait_for_selector("text=/everything included/i", timeout=15000)
     t = pg.p.inner_text("#page")
     assert pg.p.locator("[data-act=ps-buy]").count() == 0 and "Pre-School passports" in t and "£4 each" in t
     assert pg.p.locator("[data-act=ps-pack]").count() >= 3
@@ -67,7 +75,7 @@ def test_new_club_gets_every_family_code(account):
     pg.route("#/club")
     pg.p.wait_for_function("document.querySelectorAll('#page [data-act=fam-qr]').length === 4", timeout=30000)
     t = pg.p.inner_text("#page")
-    assert "No licence fees" in t and "Your family codes are being made" not in t
+    assert "Every programme is included" in t and "Your family codes are being made" not in t
 
 
 # ---------- Recreational ----------
@@ -109,7 +117,7 @@ def test_recreational_competition_routines(page):
 def test_recreational_new_club_has_no_licence_fee(account):
     pg = account["page"]
     pg.route("#/programmes/recreational/licence")
-    pg.p.wait_for_selector("text=/no licence fee/i", timeout=20000)
+    pg.p.wait_for_selector("text=/everything included/i", timeout=20000)
     t = pg.p.inner_text("#page")
     assert pg.p.locator("[data-act=rec-buy]").count() == 0 and "Recreational award books" in t and "£4 each" in t
 
@@ -146,7 +154,7 @@ def test_schools_overview_lists_schools(page):
 def test_schools_new_club_has_no_licence_fee(account):
     pg = account["page"]
     pg.route("#/programmes/schools/licence")
-    pg.p.wait_for_selector("text=/no licence fee/i", timeout=20000)
+    pg.p.wait_for_selector("text=/everything included/i", timeout=20000)
     t = pg.p.inner_text("#page")
     assert pg.p.locator("[data-act=sch-buy]").count() == 0 and "Schools Awards Books" in t and "£3 each" in t
 

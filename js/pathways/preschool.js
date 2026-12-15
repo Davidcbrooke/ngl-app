@@ -15,21 +15,22 @@ const pr = k => PRICES.products.find(x => x.k === k).price;
 export const PACKS = Object.fromEntries(Object.entries(PRICES.packs.preschool.items).map(([k, p]) => [k, [p.n, p.d, p.price]]));
 const P2 = n => String(n).padStart(2, '0');
 const packOf = n => n <= 10 ? 1 : n <= 20 ? 2 : n <= 30 ? 3 : 4;
-const PACKNAME = ['', 'Included free', 'Lesson Plan Pack 11–20', 'Lesson Plan Pack 21–30', 'Lesson Plan Pack 31–40'];
+const PACKNAME = ['', 'Lesson Plan Pack 1–10', 'Lesson Plan Pack 11–20', 'Lesson Plan Pack 21–30', 'Lesson Plan Pack 31–40'];
 
 let P = null, S = {cfg: null, lic: null, club: null};
 async function ready(){
   if (!P) { await loadScript(BASE + 'data.js'); P = window.NGLPS; }
   const [lic, club] = await Promise.all([api.licences(), api.club()]);
   S.club = club; const L = lic.preschool || {}; const pk = L.packs || {};
-  S.lic = {active: L.status === 'live', pack2: !!pk.pack2, pack3: !!pk.pack3, pack4: !!pk.pack4, seasonal: !!pk.seasonal, raw: L};
+  // Lesson plans (Dave, 15 Dec 2026): week 1 is a free sample; every other week is in a pack bought in the shop.
+  S.lic = {active: L.status === 'live', pack1: !!pk.pack1, pack2: !!pk.pack2, pack3: !!pk.pack3, pack4: !!pk.pack4, seasonal: !!pk.seasonal, raw: L};
   return S;
 }
-const unlocked = t => t.seasonal ? (S.lic.active && S.lic.seasonal) : (t.n === 1 || (S.lic.active && (t.n <= 10 || S.lic['pack' + packOf(t.n)])));
-const sample = t => t.n === 1 && !t.seasonal && !S.lic.active;
+const unlocked = t => t.seasonal ? S.lic.seasonal : (t.n === 1 || S.lic['pack' + packOf(t.n)]);
+const sample = t => t.n === 1 && !t.seasonal && !S.lic.pack1;
 const planHref = t => (sample(t) ? SAMPLE : PLANS) + (t.seasonal ? 'NGL_PreSchool_' : 'NGL_PreSchool_Week_') + t.file + '.pdf';
 const postHref = t => (sample(t) ? SAMPLE : PLANS) + 'NGL_PreSchool_Post_' + t.file + '.jpg';
-const lockText = t => t.seasonal ? 'In the Seasonal Pack' : packOf(t.n) === 1 ? 'Included free' : 'In ' + PACKNAME[packOf(t.n)];
+const lockText = t => t.seasonal ? 'In the Seasonal Pack' : 'In ' + PACKNAME[packOf(t.n)];
 
 // ---------- the club's term plan ----------
 function defaultCfg(){ const y = new Date().getFullYear(), sy = new Date().getMonth() >= 7 ? y : y - 1;
@@ -53,7 +54,7 @@ function captionFor(t){
 }
 const planBtns = (t, wk) => unlocked(t)
   ? `<a class="btn sm" href="${planHref(t)}" target="_blank" rel="noopener">Lesson plan</a> <a class="btn sm ghost" href="${postHref(t)}" download="NGL_PreSchool_${wk ? 'Week_' + wk + '_' : ''}${t.file}_post.jpg">Instagram post</a> <button class="btn sm ghost" data-act="ps-caption" data-n="${t.seasonal ? 's' + t.file : t.n}">Copy caption</button>`
-  : `<span class="pill">🔒 ${esc(lockText(t))}</span>`;
+  : `<a class="pill" href="#/shop" title="Buy it in the shop">🔒 ${esc(lockText(t))} · Shop</a>`;
 
 function weekCard(r){
   if (!r) return '';
@@ -71,7 +72,7 @@ const tabs = {
     <h2>${brk ? 'Next week' : started ? 'This week' : 'Your first week'}</h2>${weekCard(rows[i])}
     <div class="grid g3" style="margin-top:16px">
       <a class="card tile" href="#/programmes/preschool/teach">${ic('plan', p.c)}<div><b>Term planner</b><br><small style="color:var(--muted)">Your terms week by week, with both books’ skills</small></div></a>
-      <a class="card tile" href="#/programmes/preschool/teach/plans">${ic('book', p.c)}<div><b>Lesson plans</b><br><small style="color:var(--muted)">40 weekly plans, the Seasonal Pack and a post for each</small></div></a>
+      <a class="card tile" href="#/programmes/preschool/teach/plans">${ic('book', p.c)}<div><b>Lesson plans</b><br><small style="color:var(--muted)">40 weekly plans and a post for each. Week 1 is a free sample</small></div></a>
       <a class="card tile" href="#/programmes/preschool/families">${ic('fam', p.c)}<div><b>Family app</b><br><small style="color:var(--muted)">One link so parents follow the theme and skills</small></div></a></div>`;
   },
 
@@ -82,7 +83,7 @@ const tabs = {
         return `<div class="card ps-plan ${open ? '' : 'lock'}"><div class="ps-th" style="background-image:url(${IMG}plan_${t.file}-thumb.jpg)"></div>
           <b>${t.seasonal ? '' : 'Week ' + t.n + ': '}${esc(t.name)}</b><small>${t.seasonal ? 'Seasonal Pack' : `${esc(w.b1.country.name)} ${w.b1.nos.join('&')} · ${esc(w.b2.country.name)} ${w.b2.nos.join('&')}`}</small>
           <div class="btn-row" style="margin-top:8px">${planBtns(t)}</div></div>`; };
-      return pills + `<p class="lead">One plan for every week of the passport. Each teaches that week’s two Book 1 and two Book 2 sticker skills inside its theme.</p>
+      return pills + `<p class="lead">One plan for every week of the passport. Each teaches that week’s two Book 1 and two Book 2 sticker skills inside its theme. <b>Week 1 is a free sample.</b> The rest come in packs of 10 weeks, plus the Seasonal Pack: <a href="#/shop">buy them in the shop</a>.</p>
         <div class="ps-plans">${P.THEMES.map(card).join('')}</div><h2 style="margin-top:22px">Seasonal Pack</h2><div class="ps-plans">${P.SEASONAL.map(card).join('')}</div>`;
     }
     const c = cfg(), rows = P.plan(c), today = P.iso(new Date()); let cur = 0; rows.forEach((r, i) => { if (r.date <= today) cur = i; });
@@ -114,8 +115,8 @@ const tabs = {
     const medals = P.COUNTRIES.map(c => `<div class="ps-m"><img src="${IMG}medal${P2(c.n)}.png" alt="" loading="lazy"><b>${c.n}. ${esc(c.name)}</b></div>`).join('');
     return `<div class="grid g2"><div class="card"><h2>The passport</h2><p class="lead">Book 1 (countries 1–10) and Book 2 (11–20), with a stamp page and eight skills for every country. Two stickers a week; a new country every four weeks; no assessment week.</p>
       <div class="ps-books">${['book-cover', 'book-france', 'book-england', 'book-china', 'book-back'].map(b => `<img src="${IMG}${b}.jpg" alt="" loading="lazy">`).join('')}</div></div>
-      <div class="card"><h2>Order passports, medals and the poster</h2><p class="lead">Passports ${gbp(pr('pspass'))} each · country medals ${gbp(pr('psmedal'))} each · A1 Around the World poster ${gbp(pr('psposter'))}. No licence fee.</p>
-      ${S.lic.active ? `<a class="btn" href="#/shop">Order in the shop</a>` : `<p><span class="pill">Ordering opens once your Pre-School licence is live</span></p><a class="btn ghost" href="#/programmes/preschool/licence">See the licence</a>`}</div></div>
+      <div class="card"><h2>Order passports, medals and the poster</h2><p class="lead">Passports ${gbp(pr('pspass'))} each · country medals ${gbp(pr('psmedal'))} each · A1 Around the World poster ${gbp(pr('psposter'))}.</p>
+      <a class="btn" href="#/shop">Order in the shop</a></div></div>
     <h2 style="margin-top:22px">20 country medals</h2><div class="ps-medals">${medals}</div>`;
   },
 
@@ -134,11 +135,11 @@ const tabs = {
 
   async licence(p){
     const L = S.lic;
-    const status = noFeeCard(p, 'the Pre-School programme, Lesson Plans 1–10, the term planner and the family app');
+    const status = noFeeCard(p, 'the Pre-School programme, the term planner, the family app and a free sample lesson plan (week 1)');
     const pack = k => { const [n, d, price] = PACKS[k];
       return `<div class="card"><h2>${esc(n)}</h2><p class="lead">${esc(d)}</p><p style="font:900 26px var(--cond);color:var(--navy);margin:0 0 8px">${gbp(price)} <small style="font:400 13px var(--body);color:var(--muted)">+ VAT</small></p>
-        ${L[k] ? pill('Added', 'ok') : L.active ? `<button class="btn sm" data-act="ps-pack" data-pack="${k}">Add the pack</button>` : '<span class="pill">Available once your licence is live</span>'}</div>`; };
-    return status + `<div class="grid g2">${Object.keys(PACKS).map(pack).join('')}</div>`;
+        ${L[k] ? pill('Added', 'ok') : `<button class="btn sm" data-act="ps-pack" data-pack="${k}">Buy the pack</button>`}</div>`; };
+    return status + `<h2 style="margin-top:8px">Lesson plan packs</h2><p class="lead">Week 1 is a free sample. Each pack unlocks its lesson plans and Instagram posts as soon as it’s paid.</p><div class="grid g2">${Object.keys(PACKS).map(pack).join('')}</div>`;
   }
 };
 
