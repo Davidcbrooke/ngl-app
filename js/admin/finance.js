@@ -22,7 +22,7 @@ const PC = k => (PATHWAYS.find(p => p.k === k) || {c: 'var(--line)'}).c;
 const PNL_DEFAULTS = {
   rec2:20, rec4:30, genGirls:40, genBoys:50, perfGirls:45, perfBoys:55, schools:0,
   specPerGym:1.5, specPrice:6,
-  venueHourly:100, venueHours:4, opsMgr:200, camRate:40, camCount:2, judgeRate:50, judgeCount:2, elevien:185,
+  venueHourly:100, venueHours:4, opsMgr:200, camRate:40, camCount:1, judgeRate:50, judgeCount:2, physRate:75, physCount:2, elevien:185,
   medalPrice:1.5, subdivisions:8, defaultPieces:4, aaMedals:0, recAllMedal:1, cardFee:1, hostKit:60, hostPay2:7.5, hostPay4:10,
   over:{},
   annual:[ {id:'a_opsmgr', name:'National Ops Manager salary', type:'cost', amount:500, basis:'month'} ],
@@ -35,25 +35,26 @@ const MIGRATIONS = [
   {flag:'m_merch', lines:[
     {id:'a_merch_inc', name:'Merchandise sales', type:'income', amount:1000, basis:'year'},
     {id:'a_merch_cost', name:'Merchandise stock', type:'cost', amount:500, basis:'year'} ]},
-  {flag:'m_recops', over:{recreational:{opsMgr:0}}}
+  {flag:'m_recops', over:{recreational:{opsMgr:0}}},
+  {flag:'m_cam1', set:{camCount:1}}   // Dave, 15 Dec 2026: camera £40 per competition in total (was 2 operators)
 ];
 const PNL_FIELDS = [
   ['Entry fees (per gymnast)', [['rec2','Recreational 2 piece'],['rec4','Recreational 3+ piece'],['genGirls','General League girls'],['genBoys','General League boys'],['perfGirls','Performance girls'],['perfBoys','Performance boys'],['schools','Schools']]],
   ['Spectators', [['specPerGym','Spectators per gymnast'],['specPrice','Ticket price']]],
-  ['Costs per competition', [['venueHourly','Venue hire per hour (non-SAADI)'],['venueHours','Venue hours'],['opsMgr','National Ops Manager'],['camRate','Camera operator rate'],['camCount','Camera operators'],['judgeRate','Remote judge rate'],['judgeCount','Remote judges (max 2)'],['elevien','Elevien']]],
+  ['Costs per competition', [['venueHourly','Venue hire per hour (non-SAADI)'],['venueHours','Venue hours'],['opsMgr','National Ops Manager'],['camRate','Camera operator rate'],['camCount','Camera operators'],['judgeRate','Remote judge rate'],['judgeCount','Remote judges (max 2)'],['physRate','In-person judge rate'],['physCount','In-person judges'],['elevien','Elevien']]],
   ['Medals', [['medalPrice','Price per medal'],['subdivisions','Sub-divisions per competition'],['defaultPieces','Apparatus if not set on competition'],['aaMedals','All-around medals (1 yes, 0 no)'],['recAllMedal','Recreational: every gymnast medals on every piece (1 yes, 0 no)']]],
   ['Per gymnast costs', [['cardFee','Card payment fee']]],
   ['Host clubs', [['hostKit','NGL Team t-shirts, one-off per new host club (4 shirts)'],['hostPay2','Recreational host payment per gymnast, 2 piece'],['hostPay4','Recreational host payment per gymnast, 3+ piece']]]
 ];
 const FIELD_PATHS = { rec2:['recreational'], rec4:['recreational'], genGirls:['general'], genBoys:['general'], perfGirls:['performance'], perfBoys:['performance'], schools:['schools'],
   recAllMedal:['recreational'], hostPay2:['recreational'], hostPay4:['recreational'] };
-const MONEY_FIELDS = new Set(['rec2','rec4','genGirls','genBoys','perfGirls','perfBoys','schools','specPrice','venueHourly','opsMgr','camRate','judgeRate','elevien','medalPrice','cardFee','hostKit','hostPay2','hostPay4']);
+const MONEY_FIELDS = new Set(['rec2','rec4','genGirls','genBoys','perfGirls','perfBoys','schools','specPrice','venueHourly','opsMgr','camRate','judgeRate','physRate','elevien','medalPrice','cardFee','hostKit','hostPay2','hostPay4']);
 const fresh = () => JSON.parse(JSON.stringify(PNL_DEFAULTS));
 function normalise(x){
   const a = Object.assign(fresh(), x || {}); if (!Array.isArray(a.custom)) a.custom = []; if (!Array.isArray(a.annual)) a.annual = fresh().annual;
   delete a.medals;
   if (!a.over || typeof a.over !== 'object') a.over = {};
-  MIGRATIONS.forEach(m => { if (a[m.flag]) return; if (m.over) Object.entries(m.over).forEach(([k, v]) => { a.over[k] = Object.assign({}, v, a.over[k] || {}); });
+  MIGRATIONS.forEach(m => { if (a[m.flag]) return; if (m.set) Object.assign(a, m.set); if (m.over) Object.entries(m.over).forEach(([k, v]) => { a.over[k] = Object.assign({}, v, a.over[k] || {}); });
     (m.lines || []).forEach(l => { if (!a.annual.some(x => x.id === l.id)) a.annual.push(Object.assign({}, l)); }); a[m.flag] = true; });
   return a;
 }
@@ -99,7 +100,7 @@ const yearAmt = l => (parseFloat(l.amount) || 0) * (l.basis === 'month' ? 12 : 1
 // on a day with a morning and an afternoon session at the same venue, only the first session carries the fee (Dave, 15 Dec 2026).
 const dayKey = c => (c.date || '') + '|' + String(c.venue || '').toLowerCase().replace(/[^a-z]/g, '');
 const sessKey = c => (c.time || '') + (c.name || '') + c.id;
-// Camera operators are also paid per day (Dave, 15 Dec). Elevien is per competition (session); venue hire stays per session (4 h × £100, so £800 for a two-session day).
+// Per competition (session): camera £40, Elevien, remote judges £50, in-person judges £75 (Dave, 15 Dec). Venue hire per session (4 h × £100, £800 for a two-session day).
 function firstOfDay(c, k){ return !ALL.some(x => x.id !== c.id && dayKey(x) === dayKey(c) && eff(x)[k] && sessKey(x) < sessKey(c)); }
 function pnlRow(c, gymnasts){
   const P = eff(c), [price, note] = pnlPrice(c);
@@ -107,7 +108,7 @@ function pnlRow(c, gymnasts){
   const saadi = /saadi/i.test(c.venue || ''), rec = compPathway(c) === 'recreational';
   const venue = saadi ? 0 : P.venueHourly * P.venueHours;
   const hostPay = rec && !saadi ? gymnasts * (compPieces(c, P) <= 2 ? P.hostPay2 : P.hostPay4) : 0;
-  const ops = firstOfDay(c, 'opsMgr') ? P.opsMgr : 0, cams = firstOfDay(c, 'camCount') ? P.camRate * P.camCount : 0, judges = P.judgeRate * Math.min(MAX_JUDGES, P.judgeCount), elev = P.elevien;
+  const ops = firstOfDay(c, 'opsMgr') ? P.opsMgr : 0, cams = P.camRate * P.camCount, judges = P.judgeRate * Math.min(MAX_JUDGES, P.judgeCount), phys = P.physRate * P.physCount, elev = P.elevien;
   const medalN = medalCount(c, gymnasts, P), med = medalN * P.medalPrice, card = gymnasts * P.cardFee, kit = isNewHost(c) ? P.hostKit : 0;
   const lines = {}; let otherInc = 0, otherCost = 0;
   A.custom.forEach(l => {
@@ -118,7 +119,7 @@ function pnlRow(c, gymnasts){
     const amt = (parseFloat(l.amount) || 0) * (l.basis === 'gymnast' ? gymnasts : 1);
     lines['x_' + l.id] = amt; if (l.type === 'income') otherInc += amt; else otherCost += amt;
   });
-  return {gymnasts, price, note, entry, spec, specN: gymnasts * P.specPerGym, otherInc, jgOther: 0, venue, ops, cams, judges, elev, med, medalN, card, kit, hostPay, lines, otherCost};
+  return {gymnasts, price, note, entry, spec, specN: gymnasts * P.specPerGym, otherInc, jgOther: 0, venue, ops, cams, judges, phys, elev, med, medalN, card, kit, hostPay, lines, otherCost};
 }
 
 /* ===== JustGo matching: same as NGL_Finance.html and Ticket sales ===== */
@@ -144,7 +145,7 @@ function ago(iso){ const m = Math.round((Date.now() - new Date(iso)) / 60000);
   if (m < 60) return m + ' min ago'; const h = Math.round(m / 60); if (h < 36) return h + ' hours ago'; return Math.round(h / 24) + ' days ago'; }
 
 /* ===== Lines shown in the P&L ===== */
-const COSTS = [['venue', 'Venue hire', 'non-SAADI venues'], ['ops', 'National Ops Manager', 'per competition day'], ['cams', 'Camera operators', 'per competition day'], ['judges', 'Remote judges'], ['elev', 'Elevien'],
+const COSTS = [['venue', 'Venue hire', 'non-SAADI venues'], ['ops', 'National Ops Manager', 'per competition day'], ['cams', 'Camera operators'], ['judges', 'Remote judges'], ['phys', 'In-person judges'], ['elev', 'Elevien'],
   ['med', 'Medals'], ['card', 'Card payment fees', 'per gymnast'], ['kit', 'Host club t-shirts', 'one-off per new host club'], ['hostPay', 'Host club payments', 'Recreational, not at SAADI']];
 const perCompLines = type => A.custom.filter(l => !isFixed(l) && (type === 'income' ? l.type === 'income' : l.type !== 'income'));
 const SHOP_ALWAYS = ['preschool', 'schools', 'recreational', 'general'];
