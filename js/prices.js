@@ -3,7 +3,7 @@
 // Kept as a module, not fetched, so every screen has its prices straight away, offline too.
 const PRICES = {
   "about": "NGL's price list to clubs: the ONE source of truth. The app (js/prices.js, an exact copy) shows these prices and builds orders from them; the card-payments script fetches this file and refuses any order that doesn't match it to the penny. Change a price here AND in js/prices.js (tests/test_prices.py checks they are identical). Prices in pounds, excluding VAT.",
-  "version": "2026-12-11b",
+  "version": "2026-12-11c",
   "currency": "gbp",
   "vatRate": 0.2,
   "maxQty": 10000,
@@ -61,6 +61,7 @@ const PRICES = {
     {"k": "schcert", "path": "schools", "n": "Schools certificates", "d": "Bronze, Silver and Gold", "price": 0.1, "vat": false},
     {"k": "pspass", "path": "preschool", "n": "Pre-School passports", "d": "Book 1 and Book 2 · RRP £10", "price": 4, "vat": false},
     {"k": "psmedal", "path": "preschool", "n": "Pre-School country medals", "d": "20 countries · RRP £4", "price": 2, "vat": false},
+    {"k": "psposter", "path": "preschool", "n": "A1 Around the World poster", "d": "The Pre-School journey map for your gym wall", "price": 15, "vat": false},
     {"k": "tshirt", "path": "recreational", "n": "Children’s NGL t-shirt", "d": "RRP £17–20", "price": 12, "vat": false}
   ],
   "postage": {

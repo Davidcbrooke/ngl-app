@@ -11,10 +11,11 @@ const BASE = 'preschool/';   // the app's own copy: data.js, theme pictures, les
 const IMG = BASE + 'img/', PLANS = BASE + 'plans/1Qes3TzvJrYQ/', SAMPLE = BASE + 'plans/sample/', FAMILY = BASE;
 // Licence bands and packs: from NGL's price list (prices.json). PACKS[k] = [name, description, price]
 export const BANDS = PRICES.licences.preschool.bands;
+const pr = k => PRICES.products.find(x => x.k === k).price;
 export const PACKS = Object.fromEntries(Object.entries(PRICES.packs.preschool.items).map(([k, p]) => [k, [p.n, p.d, p.price]]));
 const P2 = n => String(n).padStart(2, '0');
 const packOf = n => n <= 10 ? 1 : n <= 20 ? 2 : n <= 30 ? 3 : 4;
-const PACKNAME = ['', 'Included with the licence', 'Lesson Plan Pack 11–20', 'Lesson Plan Pack 21–30', 'Lesson Plan Pack 31–40'];
+const PACKNAME = ['', 'Included free', 'Lesson Plan Pack 11–20', 'Lesson Plan Pack 21–30', 'Lesson Plan Pack 31–40'];
 
 let P = null, S = {cfg: null, lic: null, club: null};
 async function ready(){
@@ -28,7 +29,7 @@ const unlocked = t => t.seasonal ? (S.lic.active && S.lic.seasonal) : (t.n === 1
 const sample = t => t.n === 1 && !t.seasonal && !S.lic.active;
 const planHref = t => (sample(t) ? SAMPLE : PLANS) + (t.seasonal ? 'NGL_PreSchool_' : 'NGL_PreSchool_Week_') + t.file + '.pdf';
 const postHref = t => (sample(t) ? SAMPLE : PLANS) + 'NGL_PreSchool_Post_' + t.file + '.jpg';
-const lockText = t => t.seasonal ? 'In the Seasonal Pack' : packOf(t.n) === 1 ? 'Unlocks with the licence' : 'In ' + PACKNAME[packOf(t.n)];
+const lockText = t => t.seasonal ? 'In the Seasonal Pack' : packOf(t.n) === 1 ? 'Included free' : 'In ' + PACKNAME[packOf(t.n)];
 
 // ---------- the club's term plan ----------
 function defaultCfg(){ const y = new Date().getFullYear(), sy = new Date().getMonth() >= 7 ? y : y - 1;
@@ -113,7 +114,7 @@ const tabs = {
     const medals = P.COUNTRIES.map(c => `<div class="ps-m"><img src="${IMG}medal${P2(c.n)}.png" alt="" loading="lazy"><b>${c.n}. ${esc(c.name)}</b></div>`).join('');
     return `<div class="grid g2"><div class="card"><h2>The passport</h2><p class="lead">Book 1 (countries 1–10) and Book 2 (11–20), with a stamp page and eight skills for every country. Two stickers a week; a new country every four weeks; no assessment week.</p>
       <div class="ps-books">${['book-cover', 'book-france', 'book-england', 'book-china', 'book-back'].map(b => `<img src="${IMG}${b}.jpg" alt="" loading="lazy">`).join('')}</div></div>
-      <div class="card"><h2>Order passports and medals</h2><p class="lead">Passports £5 each (RRP £10) · country medals £2 each (RRP £4). The A1 Around the World poster comes free with the licence.</p>
+      <div class="card"><h2>Order passports, medals and the poster</h2><p class="lead">Passports ${gbp(pr('pspass'))} each · country medals ${gbp(pr('psmedal'))} each · A1 Around the World poster ${gbp(pr('psposter'))}. No licence fee.</p>
       ${S.lic.active ? `<a class="btn" href="#/shop">Order in the shop</a>` : `<p><span class="pill">Ordering opens once your Pre-School licence is live</span></p><a class="btn ghost" href="#/programmes/preschool/licence">See the licence</a>`}</div></div>
     <h2 style="margin-top:22px">20 country medals</h2><div class="ps-medals">${medals}</div>`;
   },
