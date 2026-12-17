@@ -19,7 +19,7 @@ export const QUIZ_BANKS = {
     { q:'Level 4 Floor: what counts as an acro line?', options:['2 directly connected flighted elements (no salto required) or a single salto','3 connected elements including a salto','Any 2 acro elements, flighted or not','2 saltos connected'], correct:0 },
     { q:'What is the maximum total for Floor Artistry Deductions?', options:['-0.3','-0.5','-0.8','-1.0'], correct:1 },
     { q:'What is the deduction for non-attempt of a Coded Requirement?', options:['-0.5','-1.0','-1.5 plus the value of the CR','-2.0'], correct:2 },
-    { q:'What is the deduction for 5 elements less than required in a routine?', options:['-4.0','-5.0','-6.0','-7.0'], correct:3 },
+    { q:'What is the deduction for 5 elements less than required in a routine?', options:['-4.0','-5.0','-6.0','-7.0'], correct:1 },
     { q:'What is the maximum deduction for a coach signalling or speaking to a gymnast during exercise?', options:['-1.0 once only','-1.0, max twice','-2.0 once only','-2.0, max twice'], correct:1 },
     { q:'What is the deduction for unauthorised assistance from a coach to complete a skill?', options:['-0.5 each','-1.0 each','-2.0 each','-3.0 each'], correct:2 },
     { q:'Exercise overtime by more than how many seconds incurs a -0.5 deduction?', options:['3 seconds','5 seconds','8 seconds','10 seconds'], correct:1 },
