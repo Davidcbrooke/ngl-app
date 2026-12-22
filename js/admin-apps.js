@@ -24,6 +24,15 @@ export const APPS = [
   "icon": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/><path d=\"M7 14l5 3 5-3\"/>"
  },
  {
+  "group": "office",
+  "id": "agents",
+  "to": "#/admin/agents",
+  "access": "mailouts",
+  "name": "Agents",
+  "desc": "The NGL agents on Dave's Mac (social planner, auto-posting, club engagement, booking rhythm): how they're doing and what needs a person",
+  "icon": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\"/>"
+ },
+ {
   "group": "clubs",
   "id": "clubs",
   "name": "Club registrations",

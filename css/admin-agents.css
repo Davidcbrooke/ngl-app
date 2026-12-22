@@ -1,0 +1,19 @@
+/* NGL Admin · Agents (js/admin/agents.js). App colours from css/app.css; every class starts ag- */
+.ag-root{max-width:1180px}
+.ag-lead{color:var(--muted);margin:0 0 14px}
+.ag-needs{padding:18px 20px;margin:0 0 16px}
+.ag-needs h3{margin:0 0 10px}
+.ag-need{background:#fdebd8;border-left:4px solid #e8822f;border-radius:8px;padding:10px 14px;margin:6px 0}
+.ag-none{color:var(--muted)}
+.ag-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
+.ag-card{padding:18px 20px;margin:0}
+.ag-hd{display:flex;gap:12px;align-items:center;margin:0 0 10px}
+.ag-hd b{display:block;font-size:17px}.ag-hd small{color:var(--muted)}
+.ag-ic{width:44px;height:44px;border-radius:12px;background:#28225C;display:grid;place-items:center;font-size:22px;flex:none}
+.ag-pill{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:#eceaf3;color:#5a5775}
+.ag-pill.info{background:#e0eef8;color:#0073b3}.ag-pill.ok{background:#e2f4ea;color:#1f8a4c}.ag-pill.warn{background:#fdebd8;color:#c4610f}.ag-pill.bad{background:#fbe0e3;color:#c6152e}
+.ag-tb{border-collapse:collapse;font-size:14px;width:100%}
+.ag-tb th{text-align:left;color:var(--muted);font-weight:600;padding:3px 14px 3px 0;vertical-align:top;width:80px}
+.ag-tb td{padding:3px 0}
+.ag-at{display:block;color:var(--muted);margin:14px 0 0}
+.ag-hd .grow{flex:1;min-width:0}
