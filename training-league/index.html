@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NGL Training League app</title>
+<meta name="description" content="Film a Training League challenge, send it straight to NGL and follow the live league table.">
+<meta name="theme-color" content="#28225c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Training League">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../img/icon-192.png"><link rel="apple-touch-icon" href="../img/icon-180.png">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&family=Roboto+Condensed:wght@700;800;900&display=swap" rel="stylesheet">
+<!-- The NGL app's own styles, laid out like the General League family app, so this always looks the same as the other NGL apps -->
+<link rel="stylesheet" href="../css/app.css"><link rel="stylesheet" href="../css/family-recreational.css"><link rel="stylesheet" href="../css/family-general.css">
+<style>
+[hidden]{display:none!important}
+.fam{padding-top:6px}.fam-top img{height:38px}
+.fr h1{outline:none}
+.fr .ftab-in{grid-template-columns:repeat(2,1fr);max-width:420px}
+.fr .ftab{border:0;background:none;font-family:inherit;min-height:50px;font-size:12px}.fr .ftab.active{background:var(--rec-wash)}
+.fr .btn.wide{width:100%;min-height:52px;font-size:16px;margin-top:10px}
+.back{background:none;border:0;color:var(--rec-dark);font-weight:700;padding:8px 12px 8px 0;min-height:44px;margin:-8px 0 2px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(min-width:600px){.tiles{grid-template-columns:repeat(4,1fr)}}
+.tiles button{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 4px 12px;font-weight:700;font-size:13.5px;line-height:1.2;color:var(--navy);min-height:112px}
+.tiles .ic{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 8px;border-radius:14px;background:var(--rec);color:#fff}
+.tiles svg{width:36px;height:36px}
+.fr .pnow{display:flex;align-items:center;gap:14px;background:var(--rec)}.pnow .ic{flex:none;width:52px;height:52px}.pnow .ic svg{width:52px;height:52px}
+.fr .pnow h1{color:#fff;margin:0;font-size:26px}
+.rules ul{padding-left:20px;margin:0 0 12px}.rules ul:last-child{margin:0}
+.fr .rules h2.y{color:var(--ok)}.fr .rules h2.n{color:var(--red)}
+.two{display:grid;grid-template-columns:1fr 96px;gap:12px}
+.fr fieldset{border:0;padding:0;margin:0 0 14px;min-width:0}.fr legend{font-size:13px;font-weight:700;color:var(--muted);padding:0;margin:0 0 6px}
+.seg{display:flex;gap:8px}.seg label{flex:1;position:relative}.seg input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0}
+.seg span{display:grid;place-items:center;min-height:46px;border:1.5px solid var(--line);border-radius:999px;background:#fff;font-weight:700;font-size:14.5px}
+.seg input:checked+span{background:var(--rec);border-color:var(--rec);color:#fff}.seg input:focus-visible+span{outline:3px solid var(--navy);outline-offset:2px}
+.consent{display:flex;gap:12px;align-items:flex-start;margin:4px 0 0}.consent input{width:26px;height:26px;flex:none;margin:0;accent-color:var(--rec)}
+.err{color:var(--red);font-weight:700;margin:12px 0 0!important}.err:empty{display:none}
+.plain{background:none;border:0;color:var(--muted);text-decoration:underline;min-height:44px;padding:0 8px}
+.shot{width:100%;max-height:54vh;background:#000;border-radius:16px;display:block}
+.q{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.q:first-of-type{border-top:0}.q div{flex:1;min-width:0}.q b,.q small{display:block}.q small{color:var(--muted)}
+/* camera */
+.cam{position:fixed;inset:0;z-index:100;background:#000;color:#fff;display:flex;flex-direction:column}
+.cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.cam>div{position:relative;background:rgba(21,18,58,.72);display:flex;align-items:center;gap:12px;padding:14px 16px}
+.cam .ct{padding-top:calc(14px + env(safe-area-inset-top))}.cam .ct b,.cam .ct small{display:block}.cam .clock{margin-left:auto;font:900 32px/1 var(--cond);font-variant-numeric:tabular-nums}
+.cam .cb{margin-top:auto;justify-content:center;padding-bottom:calc(18px + env(safe-area-inset-bottom));min-height:112px}
+.rec{width:76px;height:76px;border-radius:50%;border:5px solid #fff;background:none;padding:6px}.rec i{display:block;width:100%;height:100%;border-radius:50%;background:var(--red)}
+.rec.on i{border-radius:8px;transform:scale(.62)}
+.cam .x{position:absolute;left:12px;color:#fff;background:none;border:0;font-weight:700;min-height:48px;padding:0 12px}
+.cam p{position:absolute;right:16px;margin:0;font-size:13px;width:92px;text-align:right}
+/* league table */
+.strip{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 12px;padding:2px 16px 8px;scrollbar-width:none}.strip::-webkit-scrollbar{display:none}
+.strip button{flex:none;width:72px;border:0;background:none;padding:0;font-weight:700;font-size:12px;line-height:1.2;color:var(--muted)}
+.strip .ic{display:grid;place-items:center;width:56px;height:56px;margin:0 auto 5px;border-radius:16px;background:#fff;border:1px solid var(--line);color:var(--rec)}.strip svg{width:34px;height:34px}
+.strip .on{color:var(--navy)}.strip .on .ic{background:var(--rec);border-color:var(--rec);color:#fff}
+.filt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 8px}.filt .input{padding:10px 8px!important;font-size:16px!important}.filt .find{grid-column:1/-1}
+.lb{list-style:none;margin:14px 0;padding:0}.lb button{display:grid;grid-template-columns:32px 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 14px;margin:0 0 8px;color:var(--ink)}
+.lb .pos{font:900 20px/1 var(--cond);color:var(--rec-dark);text-align:center}.lb small{display:block;color:var(--muted);font-size:12.5px;line-height:1.35}
+.lb .sc{font:900 24px/1 var(--cond);color:var(--navy);text-align:right}.lb .sc small{font:700 11px var(--body)}
+.livet{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--muted);margin:0 0 14px!important}.livet i{width:9px;height:9px;border-radius:50%;background:#b9b7c9}.livet.on i{background:var(--ok)}
+dialog{border:0;border-radius:20px;padding:18px;width:min(440px,calc(100% - 24px));color:var(--ink)}dialog::backdrop{background:rgba(21,18,58,.72)}
+dialog canvas{display:block;width:min(270px,70vw);height:auto;margin:0 auto 14px}
+.rs{display:grid;grid-template-columns:1fr auto 34px;gap:12px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:14.5px}.rs span+span{color:var(--muted)}.rs b{text-align:right;color:var(--navy)}
+</style>
+</head>
+<body>
+<div class="bar7" aria-hidden="true"><i style="background:var(--pre)"></i><i style="background:var(--sch)"></i><i style="background:var(--rec)"></i><i style="background:var(--gen)"></i><i style="background:var(--perf)"></i><i style="background:var(--uni)"></i><i style="background:var(--mas)"></i></div>
+<div class="fam" style="--pc:#0071B3">
+  <header class="fam-top"><img src="../img/brand/ngl-logo-full.png" alt="National Gymnastics League"><div><b>Training League</b><small>NGL General League</small></div></header>
+  <main class="fam-page"><div class="fr gen"><div class="screen" id="app"></div>
+    <nav class="ftabbar" aria-label="Training League"><div class="ftab-in">
+      <button class="ftab" data-tab="pick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 11 6-3.5v9L16 13z"/></svg><span>Film a challenge</span></button>
+      <button class="ftab" data-tab="table"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 9v11"/></svg><span>League table</span></button>
+    </div></nav></div></main>
+</div>
+<div id="camRoot"></div>
+<dialog id="dlg" class="fr-modal gen" aria-label="NGL Profile Card"></dialog>
+<input type="file" id="pickFile" accept="video/*" hidden><input type="file" id="phoneCam" accept="video/*" capture="environment" hidden>
+<script src="challenges.js"></script><script src="profile-card.js"></script>
+<script>
+(function(){
+"use strict";
+/* The Apps Script "NGL Training League videos" (server/training-league-email.gs). Until this is filled in, the app opens the phone's own email instead. */
+var SEND_URL = '';
+var EMAIL = 'admin@nationalgymnasticsleague.co.uk';
+var MAX = 17.5 * 1024 * 1024;                  // biggest video an email can carry
+/* The league table NGL Admin enters results into (same as FIREBASE_STAGING in js/config.js, which is the live database) */
+var FB = {apiKey:'AIzaSyCLsxitgoWUWjDwcQhSK6nThUQuPi7mKxM', authDomain:'ngl-club-hub-staging.firebaseapp.com', projectId:'ngl-club-hub-staging', appId:'1:45192519828:web:b0233b4e1e0dbe7b0c5481'};
+var FBV = 'https://www.gstatic.com/firebasejs/10.12.2/';
+
+var L = window.NGLPowerLeague, app = document.getElementById('app');
+var $ = function(id){ return document.getElementById(id); };
+var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
+var dash = function(s){ return String(s).replace('-', '–'); };
+var chal = function(k){ return L.CH.filter(function(c){ return c.k === k; })[0]; };
+var who = function(g){ return g.first + ' ' + g.init + '.'; };
+var mb = function(b){ return Math.max(.1, b / 1048576).toFixed(1) + ' MB'; };
+
+/* ---- Kept on this phone only: club, coach and recent gymnasts ---- */
+var mem = {club:'', coach:'', recent:[]};
+try { mem = Object.assign(mem, JSON.parse(localStorage.getItem('ngl-tl') || '{}')); } catch(e){}
+function saveMem(){ try { localStorage.setItem('ngl-tl', JSON.stringify(mem)); } catch(e){} }
+
+/* ---- Outbox: videos waiting to go. Kept on the phone until NGL has them, so a gym with no signal loses nothing ---- */
+var OUT = [], SENDING = null;
+function idb(mode, fn){ return new Promise(function(res){
+  try { var o = indexedDB.open('ngl-tl', 1);
+    o.onupgradeneeded = function(){ o.result.createObjectStore('out', {keyPath:'id'}); };
+    o.onerror = function(){ res(null); };
+    o.onsuccess = function(){ try { var t = o.result.transaction('out', mode), q = fn(t.objectStore('out'));
+      t.oncomplete = function(){ o.result.close(); res(q.result === undefined ? true : q.result); }; t.onerror = t.onabort = function(){ o.result.close(); res(null); };
+    } catch(e){ o.result.close(); res(null); } };
+  } catch(e){ res(null); } }); }
+function drop(id){ OUT = OUT.filter(function(x){ return x.id !== id; }); idb('readwrite', function(s){ return s.delete(id); }); }
+function b64(file){ return new Promise(function(res, rej){ var r = new FileReader(); r.onload = function(){ res(r.result.slice(r.result.indexOf(',') + 1)); }; r.onerror = rej; r.readAsDataURL(file); }); }
+async function sendAll(){
+  if(SENDING || !SEND_URL) return;
+  var x; while((x = OUT.filter(function(o){ return !o.err; })[0])){
+    SENDING = x.id; paintOut(); var stop = new AbortController(), tm = setTimeout(function(){ stop.abort(); }, 240000);
+    try {
+      var d = Object.assign({}, x.d, {id:x.id, type:x.file.type, video: await b64(x.file)});
+      var r = await fetch(SEND_URL, {method:'POST', body:JSON.stringify(d), signal:stop.signal}), j = await r.json();
+      if(!j.ok) throw Object.assign(new Error(j.error || 'refused'), {said:true});
+      drop(x.id); if(D && D.sentId === x.id) D.gone = true;
+    } catch(e){ x.err = e.said ? e.message : navigator.onLine === false ? 'No signal. It will send when you’re back online.' : 'It didn’t go through. Tap Try again.'; }
+    clearTimeout(tm); SENDING = null; paintOut();
+  } }
+function retry(){ OUT.forEach(function(x){ x.err = ''; }); sendAll(); }
+window.addEventListener('online', retry);
+window.addEventListener('beforeunload', function(e){ if(SENDING) e.preventDefault(); });
+function outCard(){ if(!OUT.length) return '';
+  return '<div class="card"><h2>' + (SENDING ? 'Sending to NGL' : 'Waiting to send') + '</h2>' + OUT.map(function(x){
+    return '<div class="q"><div><b>' + esc(x.d.first + ' ' + x.d.init + '. · ' + x.d.challenge) + '</b><small>' + esc(x.id === SENDING ? 'Sending ' + mb(x.file.size) + '… keep the app open' : x.err || 'Next in line') + '</small></div>' +
+      (x.err ? '<button class="btn small" data-a="retry">Try again</button><button class="plain" data-del="' + x.id + '">Delete</button>' : '') + '</div>'; }).join('') + '</div>'; }
+function paintOut(){ if($('out')) $('out').innerHTML = outCard(); if(step === 'done') draw(true); }
+
+/* ---- The challenge being filmed ---- */
+var D = null, url = null, installEvt = null, step = 'pick';
+var fresh = function(k, g){ return {k:k, g:g || null, file:null, score:'', sentId:null, gone:false, shared:false}; };
+function details(){ var c = chal(D.k), g = D.g; return {challenge:c.n, first:g.first, init:g.init, club:g.club, gender:g.gender, age:g.age, hrs:g.hrs, bg:g.bg, result: D.score ? D.score + ' ' + c.unit : '', coach:mem.coach, consent:true}; }
+function message(){ var d = details();
+  return ['To: ' + EMAIL, '', 'NGL Training League', 'Challenge: ' + d.challenge, 'Gymnast: ' + who(D.g), 'Club: ' + d.club, 'League: ' + d.gender, 'Age: ' + dash(d.age), 'Training hours: ' + dash(d.hrs) + ' a week',
+    d.bg ? 'BG number: ' + d.bg : '', d.result ? 'Coach’s result: ' + d.result : '', 'Coach: ' + d.coach, 'Parent consent: confirmed'].filter(function(x, i){ return x || i === 1; }).join('\n'); }
+function setFile(blob){ if(url) URL.revokeObjectURL(url); url = null;
+  var type = (blob.type || 'video/mp4').split(';')[0], ext = {'video/quicktime':'mov', 'video/webm':'webm', 'video/3gpp':'3gp'}[type] || 'mp4', safe = function(s){ return s.replace(/[^\w]+/g, '-').replace(/^-|-$/g, ''); };
+  D.file = new File([blob], ['NGL', safe(chal(D.k).n), safe(who(D.g)), safe(D.g.club)].join('_') + '.' + ext, {type:type}); D.score = ''; D.shared = false; url = URL.createObjectURL(D.file); }
+function clearFile(){ if(url) URL.revokeObjectURL(url); url = null; if(D) D.file = null; }
+
+/* ---- Screens ---- */
+function go(s, replace){ if(step === 'cam' && s !== 'cam') camOff(); step = s; history[replace ? 'replaceState' : 'pushState']({s:s}, ''); draw(); }
+window.addEventListener('popstate', function(e){ camOff(); var s = (e.state && e.state.s) || 'pick';
+  if(s === 'cam') s = 'film';
+  if(s !== 'pick' && s !== 'table' && (!D || !D.k || (s !== 'who' && !D.g) || (s === 'review' && !D.file) || (s === 'done' && !D.sentId && !D.shared))) s = 'pick';
+  step = s; draw(); });
+function draw(stay){ var y = scrollY; if(step === 'cam'){ camOn(); return; }
+  app.innerHTML = V[step](); if(A[step]) A[step]();
+  document.querySelectorAll('.ftab').forEach(function(b){ var on = (b.dataset.tab === 'table') === (step === 'table'); b.classList.toggle('active', on); if(on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  if(stay) return scrollTo(0, y); scrollTo(0, 0); var h = app.querySelector('h1'); if(h){ h.tabIndex = -1; h.focus({preventScroll:true}); } }
+var what = function(c){ return c.dir < 0 ? 'Fastest time' : c.unit === 's' ? 'Longest time' : c.unit === 'cm' ? 'Longest jump' : 'Most reps'; };
+function head(){ var c = chal(D.k); return '<button class="back" data-a="back">‹ Back</button><div class="pnow"><span class="ic">' + L.ICON[c.k] + '</span><div><h1>' + esc(c.n) + '</h1><p>' + esc(step === 'who' ? what(c) : who(D.g) + ' · ' + D.g.club) + '</p></div></div>'; }
+function seg(name, label, opts, val, suffix){ return '<fieldset><legend>' + label + '</legend><div class="seg">' + opts.map(function(o){
+  return '<label><input type="radio" name="' + name + '" value="' + o + '"' + (o === val ? ' checked' : '') + '><span>' + dash(o) + (suffix || '') + '</span></label>'; }).join('') + '</div></fieldset>'; }
+var field = function(name, label, val, attrs){ return '<div class="field"><label for="f-' + name + '">' + label + '</label><input class="input" id="f-' + name + '" name="' + name + '" value="' + esc(val) + '" ' + (attrs || '') + '></div>'; };
+function installCard(){
+  if(matchMedia('(display-mode: standalone)').matches || navigator.standalone) return '';
+  var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if(!installEvt && !ios) return '';
+  return '<div class="card section"><h2>Get the app</h2>' + (installEvt ? '<p>Add it to your phone so it opens in one tap.</p><button class="btn ghost" data-a="install">Install app</button>' : '<p>Tap the Share button in Safari, then <b>Add to Home Screen</b>.</p>') + '</div>'; }
+var V = {
+  pick: function(){ return '<div id="out">' + outCard() + '</div><h1>Pick a challenge</h1><p class="muted">Film it in training and send it to NGL.</p><div class="tiles">' + L.CH.map(function(c){
+    return '<button data-k="' + c.k + '"><span class="ic">' + L.ICON[c.k] + '</span>' + L.SHORT[c.k] + '</button>'; }).join('') + '</div>' + installCard(); },
+  who: function(){ var g = D.g || {first:'', init:'', gender:'', age:'', hrs:'', bg:'', club:mem.club};
+    return head() + (mem.recent.length ? '<div class="kids">' + mem.recent.map(function(r, i){ return '<button class="chip" data-r="' + i + '">' + esc(who(r)) + '</button>'; }).join('') + '<button class="plain" data-a="forget">Clear names</button></div>' : '') +
+    '<form id="fm" class="card" novalidate><h2>Who is it?</h2><div class="two">' + field('first', 'First name', g.first, 'maxlength="30" autocomplete="off" autocapitalize="words"') + field('init', 'Initial', g.init, 'maxlength="1" autocomplete="off" autocapitalize="characters" aria-label="Surname initial"') + '</div>' +
+    field('club', 'Club', g.club, 'maxlength="80" autocapitalize="words"') +
+    seg('gender', 'League', L.GENDERS, g.gender) + seg('age', 'Age', L.AGES, g.age) + seg('hrs', 'Training hours a week', L.HRS, g.hrs, ' hrs') +
+    field('bg', 'BG number (optional, links to their Profile Card)', g.bg, 'inputmode="numeric" maxlength="12" autocomplete="off"') + field('coach', 'Coach name', mem.coach, 'maxlength="50" autocomplete="name"') +
+    '<label class="consent"><input type="checkbox" name="ok"><span>A parent has given consent for this gymnast to be filmed and the video sent to NGL.</span></label>' +
+    '<p class="err" id="er" role="alert"></p><button class="btn wide" style="margin-top:16px">Next: film it</button></form>'; },
+  film: function(){ var c = chal(D.k), li = function(a){ return '<ul>' + a.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>'; };
+    return head() + '<div class="card rules"><h2 class="y">Counts</h2>' + li(c.ok) + '<h2 class="n">Doesn’t count</h2>' + li(c.no) + '</div>' +
+    '<div class="card"><h2>Filming</h2><p>Side-on, whole body in shot, one take. No other children in the video.</p>' +
+    '<button class="btn wide" data-a="film">Film now</button><button class="btn ghost wide" data-a="gallery">Use a video on my phone</button><p class="err" id="er" role="alert"></p></div>'; },
+  review: function(){ var c = chal(D.k), auto = SEND_URL && D.file.size <= MAX;
+    return head() + '<video class="shot" id="vid" controls playsinline preload="metadata"></video><div class="btn-row" style="margin:10px 0 14px"><button class="btn ghost small" data-a="back">Film again</button></div>' +
+    '<div class="card">' + field('score', 'Your result in ' + (c.unit === 's' ? 'seconds' : c.unit) + ' (optional, NGL checks it)', D.score, 'inputmode="decimal" maxlength="7"') +
+    (auto ? '<button class="btn wide" data-a="send">Send to NGL</button>'
+      : '<p>' + (SEND_URL ? 'This video is ' + mb(D.file.size) + ', which is too big to send from here. Filming in the app keeps it small, or email it yourself.' : 'Your email app will open with the video attached.') + ' Address it to <b>' + EMAIL + '</b> (copied for you to paste).</p><button class="btn wide" data-a="share">Email the video</button>') +
+    '<p class="err" id="er" role="alert"></p></div>'; },
+  done: function(){ var c = chal(D.k), wait = OUT.filter(function(x){ return x.id === D.sentId; })[0];
+    return '<h1>' + (D.gone ? 'Sent to NGL' : D.shared ? 'Did the email send?' : wait && wait.err ? 'Not sent yet' : 'Sending to NGL') + '</h1><p class="muted">' + esc(who(D.g) + ' · ' + c.n) + '</p>' +
+    '<div class="card"><p>' + (D.gone ? 'NGL checks the video, then the result goes into the league table. The app has deleted its copy.' : D.shared ? 'Check it’s in your Sent folder. Delete the video from your phone and your sent email once it’s gone.' : wait && wait.err ? esc(wait.err) + ' The video is safe on this phone.' : 'You can film the next one while this sends. Keep the app open.') + '</p>' +
+    (wait && wait.err ? '<button class="btn wide" data-a="retry">Try again</button>' : '') + (D.shared ? '<button class="btn ghost wide" data-a="unshare">No, try again</button>' : '') +
+    '<button class="btn wide" data-a="next">Next gymnast, same challenge</button><button class="btn ghost wide" data-a="same">' + esc(who(D.g)) + ', next challenge</button><button class="btn ghost wide" data-tab="table">See the league table</button></div>'; },
+  table: function(){ var o = function(id, all, list, lab, sfx){ return '<select class="input" data-f="' + id + '" aria-label="' + lab + '"><option value="">' + all + '</option>' + list.map(function(v){ return '<option value="' + v + '"' + (F[id] === v ? ' selected' : '') + '>' + dash(v) + (sfx || '') + '</option>'; }).join('') + '</select>'; };
+    return '<h1>Live league table</h1><p class="livet" id="live" role="status"></p><div class="strip" role="group" aria-label="Choose a challenge">' + ['overall'].concat(L.CH.map(function(c){ return c.k; })).map(function(k){
+      return '<button data-v="' + k + '" class="' + (F.v === k ? 'on' : '') + '" aria-pressed="' + (F.v === k) + '"><span class="ic">' + L.ICON[k] + '</span>' + L.SHORT[k] + '</button>'; }).join('') + '</div>' +
+    '<div class="filt">' + o('gender', 'All', L.GENDERS, 'Boys or girls') + o('age', 'All ages', L.AGES, 'Age group') + o('hrs', 'All hours', L.HRS, 'Training hours', ' hrs') +
+    '<input class="input find" type="search" data-f="q" placeholder="Search name or club" aria-label="Search name or club" value="' + esc(F.q) + '"></div>' +
+    (mem.club ? '<div class="chips"><button class="chip" data-a="myclub">' + esc(mem.club) + '</button></div>' : '') + '<ol class="lb" id="lb"></ol><p class="note" id="lbn"></p>'; }
+};
+var A = {
+  who: function(){ $('fm').addEventListener('submit', function(e){ e.preventDefault();
+    var f = new FormData(e.target), v = function(n){ return String(f.get(n) || '').trim(); };
+    var g = {first:v('first'), init:v('init').toUpperCase(), club:v('club'), gender:v('gender'), age:v('age'), hrs:v('hrs'), bg:v('bg')};
+    var miss = !g.first ? 'Add the gymnast’s first name.' : !g.init ? 'Add their surname initial.' : !g.club ? 'Add the club.' : !g.gender ? 'Choose boys or girls.' : !g.age ? 'Choose their age.' : !g.hrs ? 'Choose their training hours.' : !v('coach') ? 'Add your name.' : !f.get('ok') ? 'Tick to confirm parent consent before filming.' : '';
+    $('er').textContent = miss; if(miss) return;
+    D.g = g; mem.club = g.club; mem.coach = v('coach');
+    mem.recent = [g].concat(mem.recent.filter(function(r){ return who(r) !== who(g) || r.club !== g.club; })).slice(0, 12); saveMem(); go('film'); }); },
+  review: function(){ $('vid').src = url; $('f-score').addEventListener('input', function(e){ D.score = e.target.value.trim(); }); },
+  table: function(){ tableOn(); rows(); }
+};
+
+/* ---- Camera: 720p at a size an email can carry (about 9 MB a minute) ---- */
+var stream = null, rec = null, tick = null;
+function camOff(){ clearInterval(tick); if(rec && rec.state !== 'inactive'){ rec.onstop = null; rec.stop(); } rec = null; if(stream) stream.getTracks().forEach(function(t){ t.stop(); }); stream = null; $('camRoot').innerHTML = ''; }
+async function camOn(){
+  var c = chal(D.k);
+  $('camRoot').innerHTML = '<div class="cam" role="dialog" aria-label="Camera"><video id="cv" autoplay muted playsinline></video><div class="ct"><span><b>' + esc(c.n) + '</b><small>' + esc(who(D.g) + ' · say the name and challenge first') + '</small></span><span class="clock" id="ck">0:00</span></div><div class="cb"><button class="x" data-a="back">Cancel</button><button class="rec" id="rb" aria-label="Start filming" disabled><i></i></button><p id="cl"></p></div></div>';
+  try { var s = await navigator.mediaDevices.getUserMedia({audio:true, video:{facingMode:'environment', width:{ideal:1280}, height:{ideal:720}, frameRate:{ideal:30}}}); }
+  catch(e){ if(step !== 'cam') return; history.back(); setTimeout(function(){ if($('er')) $('er').textContent = e.name === 'NotAllowedError' ? 'The app needs the camera and microphone. Allow them in your phone’s settings, or use a video on your phone.' : 'The camera didn’t open. Close other apps using it, or use a video on your phone.'; }, 250); return; }
+  if(step !== 'cam'){ s.getTracks().forEach(function(t){ t.stop(); }); return; }
+  stream = s; $('cv').srcObject = s; var b = $('rb'), size = 0, bits = [], t0 = 0; b.disabled = false; b.focus();
+  b.onclick = function(){
+    if(rec){ b.disabled = true; rec.stop(); return; }
+    var type = ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/webm;codecs=vp8,opus', 'video/mp4', 'video/webm'].filter(function(t){ return MediaRecorder.isTypeSupported(t); })[0];
+    rec = new MediaRecorder(s, Object.assign({videoBitsPerSecond:1200000, audioBitsPerSecond:64000}, type ? {mimeType:type} : {}));
+    rec.ondataavailable = function(e){ if(e.data.size){ bits.push(e.data); size += e.data.size; if(size > MAX * .94 && rec && rec.state === 'recording') rec.stop(); } };
+    rec.onstop = function(){ var f = new Blob(bits, {type:(rec && rec.mimeType) || type || 'video/mp4'}); rec = null; if(!f.size){ history.back(); return; } setFile(f); go('review', true); };
+    rec.start(1000); t0 = Date.now(); b.classList.add('on'); b.setAttribute('aria-label', 'Stop filming'); $('cl').textContent = 'Filming';
+    tick = setInterval(function(){ var n = Math.floor((Date.now() - t0) / 1000); if($('ck')) $('ck').textContent = Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0'); if(size > MAX * .8 && $('cl')) $('cl').textContent = 'Stops soon'; }, 250);
+  }; }
+document.addEventListener('visibilitychange', function(){ if(document.hidden && rec && rec.state === 'recording') rec.stop(); });
+function gotFile(e){ var f = e.target.files[0]; e.target.value = ''; if(!f || !D || !D.g) return;
+  if(f.type && f.type.indexOf('video/') !== 0){ $('er').textContent = 'That isn’t a video. Choose a video file.'; return; } setFile(f); go('review'); }
+$('pickFile').addEventListener('change', gotFile); $('phoneCam').addEventListener('change', gotFile);
+
+/* ---- Live league table ---- */
+var G = null, F = {v:'overall', gender:'', age:'', hrs:'', q:''}, live = '', started = false;
+async function tableOn(){ if(started) return; started = true; live = 'load';
+  try { var m = await Promise.all([import(FBV + 'firebase-app.js'), import(FBV + 'firebase-firestore.js')]), fs = m[1], a = m[0].initializeApp(FB), db;
+    try { db = fs.initializeFirestore(a, {localCache:fs.persistentLocalCache({tabManager:fs.persistentMultipleTabManager()})}); } catch(e){ db = fs.getFirestore(a); }
+    fs.onSnapshot(fs.collection(db, 'ngl_power_league'), {includeMetadataChanges:true}, function(s){ var old = s.metadata.fromCache; if(old && s.empty && !G){ if(navigator.onLine === false){ live = 'err'; rows(); } return; }
+      G = s.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); }); L.rate(G); live = old ? 'old' : 'on'; rows(); }, function(){ live = 'err'; rows(); });
+  } catch(e){ started = false; live = 'err'; rows(); } }
+function rows(){ if(step !== 'table') return;
+  $('live').className = 'livet' + (live === 'on' ? ' on' : ''); $('live').innerHTML = '<i></i>' + ({on:'Live: updates as NGL adds results', old:'Offline: showing the last table saved on this phone', err:'Couldn’t load the table. <button class="plain" data-a="reload">Try again</button>'}[live] || 'Loading…');
+  if(!G){ $('lb').innerHTML = ''; return; }
+  var c = F.v === 'overall' ? null : chal(F.v), q = F.q.trim().toLowerCase(), best = function(g){ return g.results && g.results[c.k] ? g.results[c.k].best : null; };
+  var list = G.filter(function(g){ return (c ? best(g) != null : g.done) && (!F.gender || L.genOf(g) === F.gender) && (!F.age || g.age === F.age) && (!F.hrs || g.hrs === F.hrs) && (!q || (L.nameOf(g) + ' ' + (g.club || '')).toLowerCase().indexOf(q) >= 0); })
+    .sort(function(a, b){ return c ? c.dir * (best(b) - best(a)) : b.ovr - a.ovr || b.done - a.done || L.nameOf(a).localeCompare(L.nameOf(b)); });
+  $('lb').innerHTML = list.map(function(g, i){ return '<li><button data-g="' + esc(g.id) + '"><span class="pos">' + (i + 1) + '</span><span><b>' + esc(L.nameOf(g)) + '</b><small>' + esc(g.club) + '</small><small>' + esc(L.genOf(g) + ' · ' + dash(g.age) + ' · ' + dash(g.hrs) + ' hrs') + '</small></span><span class="sc">' + (c ? L.fmt(best(g), c) : g.ovr) + '<small>' + (c ? c.unit : 'OVR') + '</small></span></button></li>'; }).join('') ||
+    '<li class="card">' + (G.some(function(g){ return g.done; }) ? 'No results match. Change the filters to see more.' : 'No results yet. They appear here as soon as NGL checks the first videos.') + '</li>';
+  $('lbn').textContent = list.length ? (F.gender && F.age && F.hrs ? '' : 'Ratings compare gymnasts of the same league, age and training hours. Pick all three to see one league. ') + 'Tap a name for their Profile Card.' : ''; }
+function card(id){ var g = G.filter(function(x){ return x.id === id; })[0]; if(!g) return;
+  $('dlg').innerHTML = '<canvas id="pc" width="600" height="860" role="img" aria-label="' + esc(L.nameOf(g)) + '’s NGL Profile Card, overall ' + g.ovr + '"></canvas>' + L.CH.filter(function(c){ return g.results && g.results[c.k] && g.results[c.k].best != null; }).map(function(c){ return '<div class="rs"><span>' + esc(c.n) + '</span><span>' + L.fmt(g.results[c.k].best, c) + ' ' + c.unit + '</span><b>' + g.ch[c.k] + '</b></div>'; }).join('') + '<button class="btn ghost wide" data-a="close">Close</button>';
+  var P = window.NGLPlayerCard, d = L.cardFor(g); P.draw($('pc'), d, null); P.ready().then(function(){ if($('pc')) P.draw($('pc'), d, null); }); $('dlg').showModal(); $('dlg').scrollTop = 0; }
+$('dlg').addEventListener('click', function(e){ if(e.target === $('dlg')) $('dlg').close(); });
+document.addEventListener('input', function(e){ var f = e.target.dataset.f; if(f){ F[f] = e.target.value; rows(); } });
+
+/* ---- Buttons ---- */
+var act = {
+  back: function(){ history.back(); },
+  film: function(){ if(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder) go('cam'); else $('phoneCam').click(); },
+  gallery: function(){ $('pickFile').click(); },
+  send: async function(){ var x = {id: (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)), d:details(), file:D.file, err:''};
+    OUT.push(x); idb('readwrite', function(s){ return s.put(x); }); D.sentId = x.id; D.gone = false; clearFile(); go('done', true); sendAll(); },
+  share: function(){ try { navigator.clipboard.writeText(EMAIL).catch(function(){}); } catch(e){}
+    if(!navigator.canShare || !navigator.canShare({files:[D.file]})){ $('er').textContent = 'This browser can’t attach the video. Email it from your phone’s own email app to ' + EMAIL + '.'; return; }
+    navigator.share({files:[D.file], title:'Training League: ' + chal(D.k).n + ' · ' + who(D.g) + ' · ' + D.g.club, text:message()}).then(function(){ D.shared = true; go('done'); }, function(err){ if(err.name !== 'AbortError') $('er').textContent = 'Your email didn’t open. Tap to try again.'; }); },
+  unshare: function(){ D.shared = false; history.back(); },
+  retry: retry, reload: function(){ rows(); tableOn(); rows(); },
+  forget: function(){ mem.recent = []; saveMem(); draw(true); },
+  install: function(){ var e = installEvt; installEvt = null; if(e) e.prompt(); draw(true); },
+  same: function(){ clearFile(); D = fresh(null, D.g); go('pick'); },
+  next: function(){ clearFile(); D = fresh(D.k); go('who'); },
+  myclub: function(){ F.q = F.q === mem.club ? '' : mem.club; draw(true); },
+  close: function(){ $('dlg').close(); }
+};
+document.addEventListener('click', function(e){ var b = e.target.closest('button'); if(!b) return; var d = b.dataset;
+  if(d.a) return act[d.a]();
+  if(d.tab) return go(d.tab);
+  if(d.k){ D = fresh(d.k, D && D.g); return go('who'); }
+  if(d.r){ D.g = Object.assign({}, mem.recent[+d.r]); return draw(true); }
+  if(d.v){ F.v = d.v; app.querySelectorAll('.strip button').forEach(function(x){ x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); return rows(); }
+  if(d.g) return card(d.g);
+  if(d.del && confirm('Delete this video? NGL hasn’t received it.')){ drop(d.del); paintOut(); } });
+window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); installEvt = e; if(step === 'pick') draw(true); });
+window.addEventListener('appinstalled', function(){ installEvt = null; if(step === 'pick') draw(true); });
+
+history.replaceState({s:'pick'}, ''); draw();
+idb('readonly', function(s){ return s.getAll(); }).then(function(a){ if(!Array.isArray(a) || !a.length) return; a.forEach(function(x){ x.err = SEND_URL ? '' : 'Not sent yet'; if(!OUT.some(function(o){ return o.id === x.id; })) OUT.push(x); }); paintOut(); sendAll(); });
+if('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(function(){});
+})();
+</script>
+</body>
+</html>

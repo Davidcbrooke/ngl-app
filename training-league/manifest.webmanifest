@@ -1,0 +1,18 @@
+{
+  "id": "/training-league/",
+  "name": "NGL Training League",
+  "short_name": "Training League",
+  "description": "Film a Training League challenge and send it straight to NGL, and follow the live league table.",
+  "lang": "en-GB",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#28225c",
+  "theme_color": "#28225c",
+  "icons": [
+    {"src": "../img/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "../img/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "../img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
