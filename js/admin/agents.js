@@ -38,9 +38,14 @@ function card(a){
 
 // Today's Club Engagement list: a person follows and comments from the NGL Instagram account (never automated)
 let COMMENTS = [];
+// Done items stay hidden on this device (each club is only ever suggested once, so they never come back)
+const DONE_KEY = 'ngl-engage-done';
+const done = () => { try { return new Set(JSON.parse(localStorage.getItem(DONE_KEY) || '[]')); } catch (_) { return new Set(); } };
 function engage(e){
   if (!e || !((e.follow || []).length || (e.comment || []).length)) return '';
-  COMMENTS = e.comment || [];
+  const d = done();
+  COMMENTS = (e.comment || []).filter(x => !d.has('c:' + x.link));
+  const follow = (e.follow || []).filter(f => !d.has('f:' + f.handle));
   const ig = h => `https://www.instagram.com/${encodeURIComponent(h)}/`;
   return `<div class="card ag-eng" id="engage"><h3>Today’s club engagement</h3>
     <p class="ag-warn">Check you’re on <b>@national_gymnastics_league</b> in Instagram before you tap (hold your profile picture to switch accounts). Follow a few at a time, not all at once.</p>
@@ -48,8 +53,8 @@ function engage(e){
     ${COMMENTS.length ? `<h4>Comment (${COMMENTS.length})</h4>${COMMENTS.map((x, i) => `<div class="ag-com">
       <div class="grow"><a href="${esc(x.link)}" target="_blank" rel="noopener"><b>@${esc(x.club_handle)}</b> ${esc(x.club || '')} ↗</a>
       ${x.about ? `<small>${esc(x.about)}</small>` : ''}<q>${esc(x.comment)}</q></div>
-      <button class="btn sm" data-act="ag-copy" data-i="${i}">Copy comment</button></div>`).join('')}` : ''}
-    ${(e.follow || []).length ? `<h4>Follow (${e.follow.length})</h4><div class="ag-fol">${e.follow.map(f => `<a href="${ig(f.handle)}" target="_blank" rel="noopener"><b>@${esc(f.handle)}</b><small>${esc(f.club)}</small></a>`).join('')}</div>` : ''}
+      <span class="ag-btns"><button class="btn sm" data-act="ag-copy" data-i="${i}">Copy comment</button><button class="btn sm ghost" data-act="ag-done" data-k="c:${esc(x.link)}">Done ✓</button></span></div>`).join('')}` : '<p class="ag-none">All of today’s comments are done. New ones come at 06:45 tomorrow.</p>'}
+    ${follow.length ? `<h4>Follow (${follow.length})</h4><p class="ag-none" style="margin:0 0 8px">Tap <b>✓</b> when you’ve followed, or if you already follow them.</p><div class="ag-fol">${follow.map(f => `<div class="ag-f"><a href="${ig(f.handle)}" target="_blank" rel="noopener"><b>@${esc(f.handle)}</b><small>${esc(f.club)}</small></a><button class="btn sm ghost" data-act="ag-done" data-k="f:${esc(f.handle)}" title="Done">✓</button></div>`).join('')}</div>` : '<p class="ag-none">All of today’s follows are done.</p>'}
   </div>`;
 }
 
@@ -69,6 +74,10 @@ export default async function agents(){
 }
 
 export const AG = {
+  'ag-done'(b){
+    const d = done(); d.add(b.dataset.k); localStorage.setItem(DONE_KEY, JSON.stringify([...d].slice(-2000)));
+    const row = b.closest('.ag-com, .ag-f'); if (row) row.remove();
+  },
   async 'ag-copy'(b){
     const x = COMMENTS[+b.dataset.i]; if (!x) return;
     try { await navigator.clipboard.writeText(x.comment); b.textContent = 'Copied ✓'; } catch (_) { b.textContent = 'Couldn’t copy'; }

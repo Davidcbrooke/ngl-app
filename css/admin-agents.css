@@ -27,3 +27,8 @@
 .ag-fol{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
 .ag-fol a{display:block;padding:8px 12px;border:1px solid #e3e1ee;border-radius:10px;text-decoration:none;color:var(--ink)}
 .ag-fol a:hover{border-color:#28225C}.ag-fol small{display:block;color:var(--muted);font-size:12px}
+.ag-btns{display:flex;gap:6px;flex:none}
+.ag-f{display:flex;align-items:stretch;border:1px solid #e3e1ee;border-radius:10px;overflow:hidden}
+.ag-f a{flex:1;min-width:0;border:0!important;border-radius:0!important}
+.ag-f a b{overflow-wrap:anywhere}
+.ag-f .btn{border-radius:0;border:0;border-left:1px solid #e3e1ee}
