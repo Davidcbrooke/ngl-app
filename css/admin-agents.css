@@ -17,3 +17,13 @@
 .ag-tb td{padding:3px 0}
 .ag-at{display:block;color:var(--muted);margin:14px 0 0}
 .ag-hd .grow{flex:1;min-width:0}
+.ag-eng{padding:18px 20px;margin:0 0 16px}
+.ag-eng h3{margin:0 0 6px}.ag-eng h4{margin:16px 0 8px;font-size:15px}
+.ag-warn{background:#e0eef8;border-left:4px solid #0073b3;border-radius:8px;padding:10px 14px;margin:6px 0 4px;font-size:14px}
+.ag-com{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #eceaf3}
+.ag-com .grow{flex:1;min-width:0}.ag-com a{color:var(--ink);text-decoration:none}
+.ag-com small{display:block;color:var(--muted);font-size:13px}
+.ag-com q{display:block;margin-top:4px;font-size:15px}
+.ag-fol{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.ag-fol a{display:block;padding:8px 12px;border:1px solid #e3e1ee;border-radius:10px;text-decoration:none;color:var(--ink)}
+.ag-fol a:hover{border-color:#28225C}.ag-fol small{display:block;color:var(--muted);font-size:12px}
