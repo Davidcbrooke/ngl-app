@@ -13,6 +13,7 @@ import rules from './views/rules.js';
 import programmes from './views/programmes.js';
 import shop from './views/shop.js';
 import club from './views/club.js';
+import apps from './views/apps.js';
 import help from './views/help.js';
 import admin from './views/admin.js';
 import groupbuy from './views/groupbuy.js';
@@ -31,6 +32,7 @@ const NAV = [
   ['shop', 'Shop & orders', 'shop', shop],
   ['groupbuy', 'Group Buying', 'group', groupbuy],
   ['better', 'Be Better', 'better', better],
+  ['apps', 'Apps Store', 'apps', apps],
   ['club', 'My club', 'club', club],
   ['help', 'Help', 'help', help]
 ];

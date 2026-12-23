@@ -10,7 +10,7 @@ const CHECK = [
   ['rules', 'Read the 2027 rules', 'Rules & resources, one click from the menu', '#/rules'],
   ['music', 'Upload floor music', 'One MP3 per gymnast before each competition', '#/competitions/music'],
   ['lic', 'Choose your programmes', 'Buy books to unlock each programme’s tools', '#/programmes'],
-  ['par', 'Share with parents', 'One link and QR code for each programme', '#/club']
+  ['par', 'Share with parents', 'One link, QR poster and message for each programme', '#/apps']
 ];
 
 export default async function home(_, ctx = {}){

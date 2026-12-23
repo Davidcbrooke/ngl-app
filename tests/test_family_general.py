@@ -10,7 +10,7 @@ PAGES = {
     "finals": LIVE + "#road",
     "league": LIVE + "#league",
     "results": GH + "RESULTS-VIEWER.HTML",
-    "training": GH + "ngl-training-league.html?site=1",
+    "training": "training-league/?view=table&embed=1",   # the Training League app's table, same database as NGL Admin
 }
 
 

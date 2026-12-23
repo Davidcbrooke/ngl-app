@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="../css/app.css"><link rel="stylesheet" href="../css/family-recreational.css"><link rel="stylesheet" href="../css/family-general.css">
 <style>
 [hidden]{display:none!important}
+.embed .bar7,.embed .fam-top{display:none!important}.embed .fam{padding-top:0}
 .fam{padding-top:6px}.fam-top img{height:38px}
 .fr h1{outline:none}
 .fr .ftab-in{grid-template-columns:repeat(2,1fr);max-width:420px}
@@ -82,6 +83,11 @@ dialog canvas{display:block;width:min(270px,70vw);height:auto;margin:0 auto 14px
 <script>
 (function(){
 "use strict";
+/* ?view=table: the league table only, no filming (the parents' app and the Club Hub show this).
+   ?embed=1: inside another NGL page, so no colour bar or header. */
+var Q = new URLSearchParams(location.search), TABLE_ONLY = Q.get('view') === 'table', HOME = TABLE_ONLY ? 'table' : 'pick';
+if(Q.has('embed')) document.documentElement.classList.add('embed');
+if(TABLE_ONLY) document.querySelector('.ftabbar').hidden = true;
 /* The Apps Script "NGL Training League videos" (server/training-league-email.gs). Until this is filled in, the app opens the phone's own email instead. */
 var SEND_URL = 'https://script.google.com/macros/s/AKfycbxfu3VGHq2tf6Xeq3UGPuR0QGafDRiiQHEUVGx9P5PgKiU-AnZjNrgv7yC9sl-tzgjp/exec';
 var EMAIL = 'admin@nationalgymnasticsleague.co.uk';
@@ -137,7 +143,7 @@ function outCard(){ if(!OUT.length) return '';
 function paintOut(){ if($('out')) $('out').innerHTML = outCard(); if(step === 'done') draw(true); }
 
 /* ---- The challenge being filmed ---- */
-var D = null, url = null, installEvt = null, step = 'pick';
+var D = null, url = null, installEvt = null, step = HOME;
 var fresh = function(k, g){ return {k:k, g:g || null, file:null, score:'', sentId:null, gone:false, shared:false}; };
 function details(){ var c = chal(D.k), g = D.g; return {challenge:c.n, first:g.first, init:g.init, club:g.club, gender:g.gender, age:g.age, hrs:g.hrs, bg:g.bg, result: D.score ? D.score + ' ' + c.unit : '', coach:mem.coach, consent:true}; }
 function message(){ var d = details();
@@ -150,9 +156,10 @@ function clearFile(){ if(url) URL.revokeObjectURL(url); url = null; if(D) D.file
 
 /* ---- Screens ---- */
 function go(s, replace){ if(step === 'cam' && s !== 'cam') camOff(); step = s; history[replace ? 'replaceState' : 'pushState']({s:s}, ''); draw(); }
-window.addEventListener('popstate', function(e){ camOff(); var s = (e.state && e.state.s) || 'pick';
+window.addEventListener('popstate', function(e){ camOff(); var s = (e.state && e.state.s) || HOME;
   if(s === 'cam') s = 'film';
-  if(s !== 'pick' && s !== 'table' && (!D || !D.k || (s !== 'who' && !D.g) || (s === 'review' && !D.file) || (s === 'done' && !D.sentId && !D.shared))) s = 'pick';
+  if(s !== 'pick' && s !== 'table' && (!D || !D.k || (s !== 'who' && !D.g) || (s === 'review' && !D.file) || (s === 'done' && !D.sentId && !D.shared))) s = HOME;
+  if(TABLE_ONLY) s = 'table';
   step = s; draw(); });
 function draw(stay){ var y = scrollY; if(step === 'cam'){ camOn(); return; }
   app.innerHTML = V[step](); if(A[step]) A[step]();
@@ -290,7 +297,7 @@ document.addEventListener('click', function(e){ var b = e.target.closest('button
 window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); installEvt = e; if(step === 'pick') draw(true); });
 window.addEventListener('appinstalled', function(){ installEvt = null; if(step === 'pick') draw(true); });
 
-history.replaceState({s:'pick'}, ''); draw();
+history.replaceState({s:HOME}, ''); draw();
 idb('readonly', function(s){ return s.getAll(); }).then(function(a){ if(!Array.isArray(a) || !a.length) return; a.forEach(function(x){ x.err = SEND_URL ? '' : 'Not sent yet'; if(!OUT.some(function(o){ return o.id === x.id; })) OUT.push(x); }); paintOut(); sendAll(); });
 if('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(function(){});
 })();

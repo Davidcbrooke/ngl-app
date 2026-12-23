@@ -73,7 +73,7 @@ const GHR = 'https://davidcbrooke.github.io/GYMNASTICS-RESULTS/';
 const RESULTS = [
   ['2027', '2027 season', 'Road to the Finals, National League Table and Competition Results', GHR + 'ngl-live-league-2027.html?family=1'],
   ['2026', '2026 results', 'Every 2026 competition and the 2026 National League Table', GHR + 'RESULTS-VIEWER.HTML'],
-  ['training', 'Training League', '12 challenges filmed in training · NGL Profile Cards', GHR + 'ngl-training-league.html?site=1']
+  ['training', 'Training League', '12 challenges filmed in training · NGL Profile Cards', 'training-league/?view=table&embed=1']
 ];
 export default async function competitions([sub = '', which = '']){
   const comps = await api.competitions();

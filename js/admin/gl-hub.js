@@ -315,7 +315,7 @@ function plStats(id){
     + '</div>';
 }
 function plPosLine(e){ var lp = PLK.leaguePos(PL.list, e); return lp.pos ? ord(lp.pos) + ' of ' + lp.of + ' · ' + esc(e.age) + ' · ' + esc(e.hrs) + ' hrs' : 'Not ranked yet'; }
-var PL_URL = SITE + "ngl-training-league.html";
+var PL_URL = "training-league/?view=table";   // the live table (same database as NGL Admin)
 function plCard(id){
   var e = plFor(id), g = GYM[id];
   if(e){ var c = PLK.cardFor(e); c.name = displayName(id); c.club = g.club || c.club; c.season = "TRAINING LEAGUE"; return c; }

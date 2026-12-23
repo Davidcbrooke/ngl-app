@@ -32,6 +32,7 @@ const SCREENS = [
   ['General League', '#/programmes/general', 'Programmes', 'league season places'],
   ['General League rules by level', '#/programmes/general/compete', 'Programmes', 'rules wag mag girls boys levels deductions'],
   ['Training League', '#/programmes/general/teach', 'Programmes', 'challenges profile card videos coach guide'],
+  ['Apps Store', '#/apps', 'Apps Store', 'apps download install phone home screen qr code poster parents family hub family codes coaches training league app'],
   ['General Skills Book', '#/programmes/general/awards', 'Programmes', 'skills book buy levels 1-4'],
   ['General League Family Hub', '#/programmes/general/families', 'Programmes', 'parents link qr results league table'],
   ['Your programmes: what’s unlocked', '#/club', 'My club', 'licence price cost renew band free'],

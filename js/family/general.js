@@ -19,7 +19,7 @@ export const SECTIONS = [
   {k: 'finals', tab: 'Finals', title: 'Road to the National Finals', src: LIVE + '#road', icon: I('<circle cx="12" cy="9" r="6"/><path d="M9 14.5 8 22l4-2 4 2-1-7.5"/>')},
   {k: 'league', tab: 'League table', title: '2027 National League Table', src: LIVE + '#league', icon: I('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 9v11"/>')},
   {k: 'results', tab: '2026 results', title: '2026 results', src: GH + 'RESULTS-VIEWER.HTML', icon: I('<path d="M8 4h8v6a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8"/>')},
-  {k: 'training', tab: 'Training', title: 'Training League', src: GH + 'ngl-training-league.html?site=1', dark: true, icon: I('<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>')}
+  {k: 'training', tab: 'Training', title: 'Training League', src: 'training-league/?view=table&embed=1', icon: I('<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>')}
 ];
 
 function css(){

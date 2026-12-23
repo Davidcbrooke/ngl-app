@@ -10,7 +10,7 @@ import { noFeeCard } from './index.js';
 const GR = 'https://davidcbrooke.github.io/GYMNASTICS-RESULTS/';
 const IMG = 'img/pathways/';
 export const LINKS = {
-  powerLeague: GR + 'ngl-training-league.html', get parents(){ return S.code ? appLink('?code=' + encodeURIComponent(S.code)) : appLink('#/family/general'); },
+  powerLeague: appLink('training-league/?view=table&embed=1'), app: appLink('training-league/'), get parents(){ return S.code ? appLink('?code=' + encodeURIComponent(S.code)) : appLink('#/family/general'); },
   coachGuide: GR + 'ngl-training-league-coach-guide.pdf'
 };
 const RULES = {
@@ -58,14 +58,12 @@ const tabs = {
         <a class="card tile" href="#/programmes/general/awards">${ic('book', p.c)}<div><b>General Skills Book</b><br><small style="color:var(--muted)">From ${gbp(batches('gbook').at(-1).unit)} a book, out now</small></div></a></div>`;
   },
   async teach(p){
-    const club = S.club.name || '';
-    const mail = 'mailto:admin@nationalgymnasticsleague.co.uk?subject=' + encodeURIComponent('Training League videos: ' + club) + '&body=' + encodeURIComponent('Hi NGL,\n\nHere are our Training League videos.\n\nFor each video: gymnast first name and surname initial, boy or girl, BG number, age group, training hours and the challenge.\n\nWe confirm parent consent has been given for every gymnast in these videos.\n\nClub: ' + club + '\n');
     return `<h2 class="flow-h">Training League</h2><p class="lead">12 conditioning challenges for boys and girls, filmed in training and open all season. Every result goes into the live table and onto the gymnast’s NGL Profile Card.</p>
       <div class="grid g3">
         <div class="card"><h3>1 · Film in training</h3><p class="lead" style="font-size:14px">Phone side-on, whole body in shot, one take. Say the gymnast’s name and the challenge at the start.</p><a class="btn sm ghost" href="${LINKS.coachGuide}" target="_blank" rel="noopener">Print the coach guide</a></div>
-        <div class="card"><h3>2 · Send it to NGL</h3><p class="lead" style="font-size:14px">First name, surname initial, boy or girl, BG number, age group and training hours. Confirm parent consent has been given.</p><a class="btn sm" href="${mail}">Email your videos</a></div>
-        <div class="card"><h3>3 · Watch the table</h3><p class="lead" style="font-size:14px">Your gymnasts appear once their first result is in. Their cards build with every challenge.</p></div></div>
-      <div class="card" style="margin-top:16px;padding:0;overflow:hidden"><iframe title="Training League table" src="${LINKS.powerLeague}?embed=1" style="width:100%;height:720px;border:0;display:block" loading="lazy"></iframe></div>`;
+        <div class="card"><h3>2 · Film and send in the app</h3><p class="lead" style="font-size:14px">The Training League app shows each challenge’s rules, films it and sends it to NGL in one tap. No login: put it on every coach’s phone.</p><div class="btn-row"><a class="btn sm" href="${LINKS.app}" target="_blank" rel="noopener">Open the app</a><button class="btn sm ghost" data-act="fam-qr" data-link="${esc(LINKS.app)}" data-title="NGL Training League" data-note="Scan to open the Training League app. No login needed.">QR code</button></div></div>
+        <div class="card"><h3>3 · Watch the table</h3><p class="lead" style="font-size:14px">NGL checks every video. Your gymnasts appear once their first result is in, and their cards build with every challenge.</p><a class="btn sm ghost" href="#/apps">Apps Store</a></div></div>
+      <div class="card" style="margin-top:16px;padding:0;overflow:hidden"><iframe title="Training League table" src="${LINKS.powerLeague}" style="width:100%;height:720px;border:0;display:block" loading="lazy"></iframe></div>`;
   },
   async awards(p){
     const q = batchQty('gbook', UI.qty);
@@ -102,7 +100,7 @@ const tabs = {
       <p class="lead" style="font-size:13px;margin-top:10px">Based on the FIG Code of Points except where NGL changes are noted.</p>`;
   },
   async families(p){
-    return `<div class="card"><h2>Family Hub</h2><p class="lead">Share your General League code${S.code ? ' <b>' + esc(S.code) + '</b>' : ''} (or this link) with your parents. It opens the General League in the NGL app: their gymnast’s Skills Book to fill in, the Road to the National Finals, the National League Table, results and the Training League.</p>
+    return `<div class="card"><h2>Family Hub</h2><p class="lead" style="font-size:14px">All your parent codes, posters and messages are in the <a href="#/apps">Apps Store</a>.</p><p class="lead">Share your General League code${S.code ? ' <b>' + esc(S.code) + '</b>' : ''} (or this link) with your parents. It opens the General League in the NGL app: their gymnast’s Skills Book to fill in, the Road to the National Finals, the National League Table, results and the Training League.</p>
       <div class="grid" style="grid-template-columns:200px 1fr;gap:20px;align-items:start"><div id="glQR" style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px;min-height:180px"></div>
       <div><div style="display:flex;gap:10px;flex-wrap:wrap"><input readonly value="${esc(LINKS.parents)}" aria-label="Parents’ link" style="flex:1;min-width:220px;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit"><button class="btn" data-act="rec-copy" data-v="${esc(LINKS.parents)}">Copy link</button></div>
         <label class="field"><span>A message you can send</span><textarea id="glMsg" rows="8">${esc(parentMessage())}</textarea></label><button class="btn ghost" data-act="gl-copy-msg">Copy message</button></div></div></div>

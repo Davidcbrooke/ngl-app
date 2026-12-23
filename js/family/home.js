@@ -16,7 +16,7 @@ const CAN = [
   ['cup', 'Find dates and results', 'Competition and Graduation dates where your programme has them. General League adds results, the National League Table and how gymnasts qualify for the National Finals.']
 ];
 const STEPS = [['In class', 'New skills'], ['Testing weeks', 'Show what they can do'], ['Award book', 'Record it'], ['Competitions', 'Only if they want to']];
-const INSIDE = {
+export const INSIDE = {
   preschool: 'The theme of the week, the passport skills they’re working on, and how far round the world they’ve travelled with Somi & Flic.',
   schools: 'The routines for Levels 1 to 6 to practise at home, and your club’s Graduation dates.',
   recreational: 'What they’re working on this fortnight, their award book progress and level assessment, and the optional competitions.',
