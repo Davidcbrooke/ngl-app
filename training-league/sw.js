@@ -1,6 +1,6 @@
 // NGL Training League app: opens without signal. Fresh files first, saved copy if the network fails.
 // Only ever touches its own cache (the Club Hub on this address keeps its own, ngl-app-v1).
-const CACHE = 'ngl-tl-v1';
+const CACHE = 'ngl-tl-v2';
 const FILES = ['./', 'challenges.js', 'profile-card.js', 'manifest.webmanifest', '../css/app.css', '../css/family-recreational.css', '../css/family-general.css', '../img/brand/ngl-logo-full.png', '../img/icon-192.png'];
 const FONTS = /^https:\/\/(fonts\.(googleapis|gstatic)\.com|www\.gstatic\.com\/firebasejs)\//;
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); });
