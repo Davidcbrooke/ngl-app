@@ -27,7 +27,7 @@ const PHASES = [
 const phaseOf = days => PHASES.findIndex(([min]) => days >= min);
 const BOOKING_ADMIN = LIVE_TOOLS + 'ngl-booking-system.html?admin=1', CLUBHUB_ADMIN = '#/admin/clubs';
 const MAILER = '#/admin/mailer/{comp}/';   // Booking emails, built into this app (js/admin/mailer.js)
-const STAFFING = '#/admin/staffing', MUSIC_ADMIN = LIVE_TOOLS + 'NGL_Music_Admin.html', JUDGING = '#/admin/judging';
+const STAFFING = '#/admin/staffing', MUSIC_ADMIN = '#/admin/music', JUDGING = '#/admin/judging';
 const DEFAULT_TASKS = [
   {id:'venue',     days:120, t:'Confirm the date, venue and session times', w:'Check the competition calendar and the venue booking match.'},
   {id:'elevien',   days:112, t:'Set up the competition in Elevien', w:'Events, levels, apparatus and session start times.'},
@@ -51,7 +51,7 @@ const DEFAULT_TASKS = [
   {id:'update',    days:21,  music:true, t:'Ask Claude to update from Elevien', w:'Pulls the final entries and the floor order into the music player.'},
   {id:'rotations', days:14,  t:'Prepare the rotations', w:'Ask Claude for the rotation sheets and gymnast numbers PDF from the Elevien schedule.'},
   {id:'programme', days:14,  t:'Prepare the programme', w:'Timings, groups, running order, sponsors and the QR code for live results.'},
-  {id:'intros',    days:14,  music:true, t:'Make the gymnast introductions', w:'Floor music, Play tab: Make introductions. Listen for any names said wrongly.', steps:[{l:'Open Floor music', u:MUSIC_ADMIN + '#play'}]},
+  {id:'intros',    days:14,  music:true, t:'Make the gymnast introductions', w:'Floor music, Play tab: Make introductions. Listen for any names said wrongly.', steps:[{l:'Open Floor music', u:MUSIC_ADMIN + '/play'}]},
   {id:'roles',     days:10,  t:'Who\'s doing what sheet', w:'Group coaches, judges, cameras, runners, announcer and music.'},
   {id:'pack',      days:10,  t:'Send clubs the competition pack', w:'Timings, groups and starting pieces, coaches needed, arrival and parking.'},
   {id:'seating',   days:10,  t:'Floor and seating plan'},
@@ -88,6 +88,7 @@ function linkOf(u){
   if (u === '#' || /^(https?:|mailto:|#)/i.test(u)) return u;
   u = u.replace(/^\.\//, '');
   if (/^NGL_Staffing_Admin\.html/i.test(u)) return STAFFING;
+  if (/^NGL_Music_Admin\.html/i.test(u)) return MUSIC_ADMIN + (/#play/i.test(u) ? '/play' : '');
   return LIVE_TOOLS + u;
 }
 
