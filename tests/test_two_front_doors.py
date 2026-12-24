@@ -58,3 +58,31 @@ def test_club_link_ignores_waiting_family_code(page):
     p.evaluate("localStorage.setItem('ngl.pending', '?code=SAADI-R9TQ')")
     p.goto(b + "&club")
     p.wait_for_selector("#authRoot #pw", timeout=20000)
+
+
+# The download page is skipped in automated tests (navigator.webdriver), so these two visit as a real person's browser does.
+REAL = "Object.defineProperty(Navigator.prototype, 'webdriver', {get: () => false})"
+IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
+
+
+def test_register_link_opens_the_form_for_a_new_visitor(browser, base_url):
+    for kw in ({}, {"user_agent": IPHONE, "viewport": {"width": 390, "height": 844}}):
+        ctx = browser.new_context(service_workers="block", **kw)
+        ctx.add_init_script(REAL)
+        p = ctx.new_page()
+        p.goto(base_url + "?db=test#register")
+        p.wait_for_selector("#authRoot #contact", timeout=20000)
+        assert p.locator(".land").count() == 0
+        ctx.close()
+
+
+def test_download_page_log_in_button_works_with_a_hash(browser, base_url):
+    for hash_ in ("#book-general", "#support", ""):
+        ctx = browser.new_context(service_workers="block")
+        ctx.add_init_script(REAL)
+        p = ctx.new_page()
+        p.goto(base_url + "?db=test" + hash_)
+        p.click(".land-login", timeout=20000)
+        p.wait_for_selector("#authRoot .auth", timeout=20000)
+        assert p.locator(".land").count() == 0
+        ctx.close()

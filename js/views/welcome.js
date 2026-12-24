@@ -23,6 +23,7 @@ window.addEventListener('appinstalled', () => { installed = true; deferredPrompt
 export function needGate(){
   const q = new URLSearchParams(location.search);
   if (q.has('gate')) return true;
+  if (location.hash === '#register') return false;   // the website's "Register your club": straight to the form, on phones too
   if (q.has('parent') && !isMobile) return false;   // Parent Login on a computer: straight to the code screen
   if (isStandalone || MODE === 'demo' || navigator.webdriver) return false;
   let ok = false; try { ok = localStorage.getItem('ngl.browser') === '1'; } catch (_) {}   // chose "Log in" here before
@@ -78,7 +79,8 @@ export function showGate(){
   root.querySelectorAll('[data-land]').forEach(b => b.addEventListener('click', e => { e.preventDefault();
     if (b.dataset.land === 'os') { landOS = b.dataset.v; showGate(); }
     if (b.dataset.land === 'browser') { try { localStorage.setItem('ngl.browser', '1'); } catch (_) {}
-      const u = new URL(location.href); u.searchParams.delete('gate'); location.replace(u.href); return; }
+      const u = new URL(location.href); u.searchParams.delete('gate');
+      history.replaceState(null, '', u.href); location.reload(); return; }   // reload: replace() to the same address with a # never reloads the page
     if (b.dataset.land === 'install' && deferredPrompt) { deferredPrompt.prompt(); deferredPrompt.userChoice.then(r => { if (r.outcome === 'accepted') installed = true; deferredPrompt = null; showGate(); }); }
   }));
 }
