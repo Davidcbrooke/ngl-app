@@ -10,15 +10,15 @@
 import { esc, modal as uiModal } from '../ui.js';
 import { BOOK, APPARATUS, TICKS } from './general-book.js';
 
-const GH = 'https://davidcbrooke.github.io/GYMNASTICS-RESULTS/';
 const BASE = '#/family/general';
-const LIVE = GH + 'ngl-live-league-2027.html?family=1';
+const RQ = (q => (q.get('db') === 'test' ? '&db=test' : '') + (q.has('demo') ? '&demo' : ''))(new URLSearchParams(location.search));   // tests and sample data carry through to the results pages
+const LIVE = 'results/2027.html?family=1' + RQ;
 const I = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 export const SECTIONS = [
   {k: 'book', tab: 'Skills Book', icon: I('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="m9 9 2 2 4-4"/>')},
   {k: 'finals', tab: 'Finals', title: 'Road to the National Finals', src: LIVE + '#road', icon: I('<circle cx="12" cy="9" r="6"/><path d="M9 14.5 8 22l4-2 4 2-1-7.5"/>')},
   {k: 'league', tab: 'League table', title: '2027 National League Table', src: LIVE + '#league', icon: I('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 9v11"/>')},
-  {k: 'results', tab: '2026 results', title: '2026 results', src: GH + 'RESULTS-VIEWER.HTML', icon: I('<path d="M8 4h8v6a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8"/>')},
+  {k: 'results', tab: '2026 results', title: '2026 results', src: 'results/2026.html?family=1' + RQ, icon: I('<path d="M8 4h8v6a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8"/>')},
   {k: 'training', tab: 'Training', title: 'Training League', src: 'training-league/?view=table&embed=1', icon: I('<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>')}
 ];
 

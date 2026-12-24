@@ -69,10 +69,10 @@ function reservedPanel(comps){
     ${mine.map(c => { const st = bookingState(c); return `<div class="row"><div class="grow"><b>${dot(c.path)} ${esc(c.name)}</b><small>${date(c.date)} · ${esc(c.who)} · ${c.reserved} places${c.bought ? '' : stageOf(c) === 'open' ? ' · on general sale now: buy to keep your places' : ' · buy before general sale on ' + date(generalSaleFrom(c))}</small></div>${st.pill}${st.act}</div>`; }).join('')}</div>`;
 }
 // Results & league tables live inside the hub (no longer on the public website): each page fills the screen in an iframe
-const GHR = 'https://davidcbrooke.github.io/GYMNASTICS-RESULTS/';
+const RQ = (q => (q.get('db') === 'test' ? '&db=test' : '') + (q.has('demo') ? '&demo' : ''))(new URLSearchParams(location.search));   // tests and sample data carry through to the results pages
 const RESULTS = [
-  ['2027', '2027 season', 'Road to the Finals, National League Table and Competition Results', GHR + 'ngl-live-league-2027.html?family=1'],
-  ['2026', '2026 results', 'Every 2026 competition and the 2026 National League Table', GHR + 'RESULTS-VIEWER.HTML'],
+  ['2027', '2027 season', 'Road to the Finals, National League Table and Competition Results', 'results/2027.html?family=1' + RQ],
+  ['2026', '2026 results', 'Every 2026 competition and the 2026 National League Table', 'results/2026.html?family=1' + RQ],
   ['training', 'Training League', '12 challenges filmed in training · NGL Profile Cards', 'training-league/?view=table&embed=1']
 ];
 export default async function competitions([sub = '', which = '']){

@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NGL Live 2027 · Results, League Table and Road to the National Finals</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<meta name="robots" content="noindex">
+<script src="secure-results.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Condensed:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#28225c;--red:#c6152e;--blue:#0073b3;--grey:#e3e3e3;--ink:#1d1d2b;--soft:#f5f6fa;--green:#1a7f37;--amber:#b26a00}
+*{box-sizing:border-box}
+body{margin:0;font-family:Roboto,Arial,sans-serif;color:var(--ink);background:var(--soft);font-size:14px}
+.bar{display:flex;height:6px}.bar i{flex:1}
+.wrap{max-width:1100px;margin:0 auto}
+.empty.wait{padding:46px 20px;max-width:620px;margin:20px auto;line-height:1.55}.empty.wait b{display:block;font:900 26px 'Roboto Condensed',Roboto,Arial,sans-serif;text-transform:uppercase;color:var(--navy);margin-bottom:8px}
+.example{background:#fbd43a;color:var(--navy);text-align:center;font-size:13px;font-weight:700;padding:7px 12px;display:none}
+header{background:var(--navy);color:#fff;padding:18px 20px 0}
+header .k{font:700 11px Roboto;letter-spacing:.18em;text-transform:uppercase;color:#9fd3ff}
+header h1{font:900 30px/1.05 'Roboto Condensed',Arial;text-transform:uppercase;margin:4px 0 6px}
+header p{margin:0;color:#d8d5ee;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+.stat{background:rgba(255,255,255,.08);border-radius:10px;padding:10px 12px}
+.stat b{display:block;font:900 24px 'Roboto Condensed',Arial}
+.stat span{font-size:12px;color:#d8d5ee}
+.tabs{display:flex;gap:4px;margin-top:16px;overflow-x:auto}
+.tabs button{border:0;background:rgba(255,255,255,.1);color:#fff;font:700 14px Roboto;padding:11px 18px;border-radius:10px 10px 0 0;cursor:pointer;white-space:nowrap}
+.tabs button.on{background:var(--soft);color:var(--navy)}
+.controls{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--grey);box-shadow:0 2px 8px rgba(40,34,92,.06)}
+.controls .wrap{padding:10px 20px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;background:var(--soft);border-radius:999px;padding:3px;flex-wrap:wrap}
+.seg button{border:0;background:none;font:700 13px Roboto;color:var(--navy);padding:7px 14px;border-radius:999px;cursor:pointer}
+.seg button.on{background:var(--navy);color:#fff}
+select,input{font:14px Roboto;border:1px solid #cfd0dc;border-radius:8px;padding:7px 10px;background:#fff;color:var(--ink);max-width:100%}
+input{flex:1;min-width:190px}
+main .wrap{padding:16px 20px 40px}
+.intro{background:#fff;border-radius:12px;padding:12px 16px;margin-bottom:12px;font-size:13px;line-height:1.5;color:#444}
+.intro b{color:var(--navy)}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:#555;margin:0 0 12px}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.dot{width:12px;height:12px;border-radius:3px;display:inline-block}
+.lvl{font:900 20px 'Roboto Condensed',Arial;text-transform:uppercase;color:var(--navy);margin:18px 0 8px;display:flex;align-items:center;gap:10px}
+.lvl:before{content:'';width:22px;height:8px;border-radius:4px;background:var(--blue)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(500px,1fr));gap:12px}
+.card{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(40,34,92,.12);overflow:hidden;min-width:0}
+.ch{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:10px 14px;border-bottom:1px solid var(--grey)}
+.ch b{font:900 16px 'Roboto Condensed',Arial;text-transform:uppercase;color:var(--navy)}
+.ch span{font-size:12px;color:#666;text-align:right}
+.regs{display:flex;gap:6px;flex-wrap:wrap;padding:7px 14px 0}
+.chip{font-size:11px;font-weight:700;border-radius:999px;padding:2px 9px;color:#fff}
+table{width:100%;border-collapse:collapse}
+td{padding:7px 8px;border-bottom:1px solid #f0f0f4;font-size:13px;vertical-align:middle}
+td.pos{width:34px;text-align:center;font-weight:700;color:var(--navy)}
+td.sc{text-align:right;font-weight:700;white-space:nowrap}
+td.sc small{display:block;font-weight:400;color:#888;font-size:11px}
+td.app{text-align:right;font-size:12px;color:#555;white-space:nowrap}
+.nm{font-weight:700;cursor:pointer}.nm:hover{color:var(--blue)}.cl{font-size:12px;color:#666}
+tr.in td{background:#f0f9f2}
+tr.in td.pos{color:var(--green)}
+tr.line td{border-top:3px dashed var(--red)}
+tr.m1 td.pos{color:#b8860b}tr.m2 td.pos{color:#7a7a7a}tr.m3 td.pos{color:#a0522d}
+.tag{font-size:11px;font-weight:700;border-radius:5px;padding:2px 7px;white-space:nowrap}
+.t-in{background:var(--green);color:#fff}.t-lift{background:#fff4df;color:var(--amber)}
+.t-cap{background:#fdeef0;color:var(--red)}.t-next{background:#e8f2fb;color:var(--blue)}.t-wd{background:#eee;color:#666}
+tr.hl td{box-shadow:inset 4px 0 0 var(--red)}
+tr.dim td{opacity:.45}
+.more{display:block;width:100%;border:0;background:var(--soft);color:var(--navy);font:700 12px Roboto;padding:8px;cursor:pointer}
+.empty{background:#fff;border-radius:12px;padding:30px;text-align:center;color:#666}
+.rules{background:#fff;border-radius:12px;padding:14px 18px;margin-top:22px;font-size:13px;line-height:1.5}
+.rules h3{font:900 16px 'Roboto Condensed',Arial;text-transform:uppercase;color:var(--navy);margin:0 0 6px}
+.comps{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-bottom:6px}
+.comp{background:#fff;border:2px solid transparent;border-radius:12px;padding:11px 14px;cursor:pointer;box-shadow:0 1px 3px rgba(40,34,92,.12)}
+.comp.on{border-color:var(--blue)}
+.comp b{display:block;font:900 15px 'Roboto Condensed',Arial;text-transform:uppercase;color:var(--navy)}
+.comp span{font-size:12px;color:#666}
+.loading{padding:40px;text-align:center;color:#666}
+.ov{position:fixed;inset:0;background:rgba(20,16,50,.55);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+.ov.on{display:flex}
+.pr{background:#fff;border-radius:14px;max-width:560px;width:100%;max-height:85vh;overflow:auto}
+.pr .ch{position:sticky;top:0;background:#fff}
+.x{border:0;background:var(--soft);border-radius:8px;font:700 14px Roboto;padding:4px 10px;cursor:pointer}
+footer{text-align:center;color:#888;font-size:12px;padding:0 20px 30px}
+@media(max-width:640px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}header h1{font-size:24px}
+ td.sc small{display:none}td.app{display:none}td{padding:7px 5px}.nm{font-size:13px}.key{font-size:11px}}
+</style></head><body>
+<div class="bar"><i style="background:#e84187"></i><i style="background:#fbd43a"></i><i style="background:#e8822f"></i><i style="background:#0073b3"></i><i style="background:#00aeb7"></i><i style="background:#6ba526"></i><i style="background:#8f286b"></i></div>
+<div class="example" id="example">EXAMPLE: these are the 2026 season's results, shown under the 2027 rules. The 2027 tables start with the first competition on 7 February.</div>
+<header><div class="wrap">
+<div class="k">NGL General League · 2027 season</div>
+<h1 id="title">Road to the National Finals</h1>
+<p id="sub"></p>
+<div class="stats">
+<div class="stat"><b id="s-in">–</b><span>gymnasts currently in a Finals place</span></div>
+<div class="stat"><b id="s-gym">–</b><span>gymnasts on the league table</span></div>
+<div class="stat"><b id="s-comps">–</b><span>competitions so far</span></div>
+<div class="stat"><b>26 Sep</b><span>last qualifying competition</span></div>
+</div>
+<div class="tabs" id="tabs"><button data-t="road" class="on">Road to the Finals</button><button data-t="league">National League Table</button><button data-t="comps">Competition Results</button></div>
+</div></header>
+<div class="controls"><div class="wrap">
+<div class="seg" id="g"><button data-v="Girls" class="on">Girls</button><button data-v="Boys">Boys</button></div>
+<div class="seg" id="lv"></div>
+<select id="age"><option value="">All ages</option><option>6-8</option><option>9-11</option><option>12-14</option><option>15+</option></select>
+<select id="hrs"><option value="">Both training divisions</option><option value="2-5 hrs">2-5 hours</option><option value="6-10 hrs">6-10 hours</option></select>
+<select id="reg"><option value="">All regions</option></select>
+<select id="club"><option value="">All clubs</option></select>
+<input id="q" placeholder="Find a gymnast or club">
+</div></div>
+<main><div class="wrap"><div id="out"><div class="loading">Loading results…</div></div></div></main>
+<div class="ngl-promo" style="max-width:1100px;margin:0 auto 22px;padding:14px 18px;border-radius:14px;background:var(--navy);color:#fff;font:600 15px/1.5 Roboto,Arial,sans-serif;display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;justify-content:center;text-align:center">
+  <a href="https://www.nationalgymnasticsleague.co.uk/parents" target="_top" style="color:#fff">Parents &amp; gymnasts: results, league tables and the Training League in one place →</a>
+  <a href="https://club.nationalgymnasticsleague.co.uk/#register" target="_top" style="color:#ffd7dd">Is your gymnast’s club in the NGL?</a>
+</div>
+<script>/* Inside the NGL Family Hub the parents banner isn't needed */ if (/[?&]family=1/.test(location.search)) document.querySelector(".ngl-promo").style.display = "none";</script>
+<footer>National Gymnastics League · Exclusively for British Gymnastics Clubs · Results from Elevien</footer>
+<div class="ov" id="ov"><div class="pr" id="pr"></div></div>
+<script>
+/* ── Where the data comes from ──
+   Live: Elevien results synced into elevien-data-2027/*.json (same files and format as before).
+   Until the first 2027 competition is synced, every tab says it is waiting for scores. Add ?example=1 to see the 2026 season's
+   results (the *_results.xlsx files in the repo root) as a labelled example of the 2027 rules (used for the clubs' brief). */
+const USER = "Davidcbrooke", REPO = "GYMNASTICS-RESULTS", BRANCH = "main", DATA_DIR = "elevien-data-2027";
+const RAW = `https://raw.githubusercontent.com/${USER}/${REPO}/${BRANCH}/`, API = `https://api.github.com/repos/${USER}/${REPO}/contents/`;
+const GIRLS_APP = ["Vault", "Uneven Bars", "Balance Beam", "Floor"], BOYS_APP = ["Floor", "Pommel", "Rings", "Vault", "Parallel Bars", "High Bar"];
+const PLACES = {Girls: 6, Boys: 3}, CAP = 2, RESERVES = 2, SHOW = 10;
+const REGC = {"East": "#c6152e", "West Midlands": "#0073b3", "Northern Ireland": "#6ba526", "South West": "#e8822f", "East Midlands": "#8f286b"};
+const SPARE = ["#00aeb7", "#e84187", "#28225c", "#5b6b00", "#7a4b00", "#444"];
+const AGES = ["6-8", "9-11", "12-14", "15+"];
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const regColour = r => REGC[r] || (REGC[r] = SPARE[Object.keys(REGC).length % SPARE.length]);
+
+let names = {}, corrections = {}, reassign = {}, withdrawn = new Set(), comps = [], gymnasts = [], example = false;
+const st = {tab: "road", g: "Girls", lv: "", age: "", hrs: "", reg: "", club: "", q: "", open: {}, comp: 0, ev: "AA"};
+
+const getJSON = (path) => fetch(API + path + "?ref=" + BRANCH, {headers: {Accept: "application/vnd.github.v3+json"}}).then(r => r.ok ? r.json() : null).catch(() => null);
+const b64json = d => { try { return JSON.parse(decodeURIComponent(escape(atob(d.content.replace(/\n/g, ""))))); } catch (e) { return {}; } };
+
+function normRegion(v) { v = String(v || "").trim(); return /n(orthern|\.)\s*ireland/i.test(v) ? "Northern Ireland" : v; }
+function normHrs(v) { v = String(v || "").toLowerCase().replace(/\s/g, ""); return v.startsWith("2") ? "2-5 hrs" : /6|10/.test(v) ? "6-10 hrs" : v; }
+function normApp(a) { a = String(a).trim(); return {"Pommel Horse": "Pommel", "Horizontal Bar": "High Bar", "Bars": "Uneven Bars", "Beam": "Balance Beam"}[a] || a; }
+function entry(r) {
+  let e = {id: String(r.memberId || "").trim(), name: String(r.name || "").trim(), club: String(r.club || "").replace(/\s*\((CL)?\d+\)\s*$/i, "").trim(),
+           age: String(r.ageCategory || "").trim(), level: String(r.level || "").trim().toUpperCase().replace(/^LEVEL\s*/, ""),
+           score: parseFloat(r.score), region: normRegion(r.region), hrs: normHrs(r.trainingHrs), gender: /boy|male|^m/i.test(r.gender) ? "Boys" : "Girls"};
+  if (reassign[e.id]) e.id = reassign[e.id];
+  const c = corrections[e.id];
+  if (c) { if (c.ageCategory) e.age = c.ageCategory; if (c.level) e.level = String(c.level).toUpperCase(); if (c.trainingHrs) e.hrs = normHrs(c.trainingHrs); if (c.region) e.region = normRegion(c.region); if (c.gender) e.gender = /boy|male/i.test(c.gender) ? "Boys" : "Girls"; }
+  return e;
+}
+
+async function loadNames() {
+  const d = await getJSON("gymnast-names.xlsx");
+  if (!d) return;
+  const wb = XLSX.read(Uint8Array.from(atob(d.content.replace(/\n/g, "")), c => c.charCodeAt(0)), {type: "array"});
+  XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {defval: ""}).forEach(r => {
+    const id = String(r.Mid || r["BG Number"] || r["Member ID"] || "").trim();
+    if (id) names[id] = `${r.FirstName || r["First Name"] || ""} ${r.LastName || r["Last Name"] || ""}`.trim();
+  });
+}
+
+async function loadLive() {
+  const files = await getJSON(DATA_DIR);
+  if (!Array.isArray(files)) return [];
+  const w = files.find(f => f.name === "unavailable-live.json");
+  if (w) { const d = await getJSON(DATA_DIR + "/" + w.name); if (d) withdrawn = new Set(b64json(d)); }
+  const jf = files.filter(f => f.type === "file" && /\.json$/i.test(f.name) && f.name !== "unavailable-live.json");
+  return (await Promise.all(jf.map(f => fetch(RAW + DATA_DIR + "/" + f.name).then(r => r.json()).catch(() => null)))).filter(Boolean).map(raw => ({
+    name: raw.name || "", date: raw.date || "", sheets: (raw.sheets || []).map(sh => ({app: normApp(sh.apparatus), entries: (sh.entries || []).map(entry).filter(e => e.id)}))
+  }));
+}
+
+async function loadExample() {   // the 2026 season's results files
+  const files = await getJSON("");
+  if (!Array.isArray(files)) return [];
+  const xl = files.filter(f => /_results\.xlsx$/i.test(f.name));
+  return (await Promise.all(xl.map(async f => {
+    const buf = await fetch(RAW + encodeURI(f.name)).then(r => r.arrayBuffer()).catch(() => null);
+    if (!buf) return null;
+    const wb = XLSX.read(new Uint8Array(buf), {type: "array"});
+    const m = f.name.match(/^(.+?)_(\d{4}-\d{2}-\d{2})_(Girls|Boys)/i);
+    const host = m ? m[1].replace(/_COMP_2/i, "").replace(/_/g, " ").toLowerCase().replace(/\b\w/g, c => c.toUpperCase()).replace("Saadi", "SAADI").replace("Nbc", "NBC") : f.name;
+    const sheets = wb.SheetNames.map(sn => {
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], {defval: ""});
+      const pick = (r, ...ks) => { for (const k of Object.keys(r)) if (ks.includes(k.replace(/\s/g, "").toLowerCase())) return r[k]; return ""; };
+      return {app: normApp(sn), entries: rows.map(r => entry({memberId: pick(r, "memberid", "bgnumber"), club: pick(r, "club"), ageCategory: pick(r, "agecategory"),
+        level: pick(r, "level"), score: pick(r, "finalscore", "score"), region: pick(r, "region"), trainingHrs: pick(r, "traininghrs", "traininghours"),
+        gender: m ? m[3] : pick(r, "gender")})).filter(e => e.id && !isNaN(e.score))};
+    });
+    return {name: host + (/COMP_2/i.test(f.name) ? " (2)" : ""), date: m ? m[2] : "", gender: m ? (m[3][0].toUpperCase() + m[3].slice(1).toLowerCase()) : "", sheets};
+  }))).filter(Boolean);
+}
+
+/* Each gymnast's best all-around: the total of one competition in which they did every piece. */
+function buildGymnasts() {
+  const byId = {}, clubReg = {};
+  comps.forEach((c, ci) => {
+    const g = c.gender || (c.sheets.some(s => BOYS_APP.slice(1).includes(s.app) && !GIRLS_APP.includes(s.app)) ? "Boys" : "Girls");
+    c.gender = g;
+    c.full = c.sheets.length >= (g === "Boys" ? 6 : 4);
+    const per = {};
+    c.sheets.forEach(sh => sh.entries.forEach(e => {
+      const p = per[e.id] = per[e.id] || {e, apps: {}, n: 0};
+      p.apps[sh.app] = e.score; p.n++; p.e = Object.assign({}, p.e, Object.fromEntries(Object.entries(e).filter(([k, v]) => v !== "" && !(typeof v === "number" && isNaN(v)))));
+      if (e.region) clubReg[e.club] = clubReg[e.club] || {}, clubReg[e.club][e.region] = (clubReg[e.club][e.region] || 0) + 1;
+    }));
+    c.results = Object.values(per).map(p => ({...p.e, apps: p.apps, aa: p.n >= c.sheets.length && c.full ? Math.round(Object.values(p.apps).reduce((a, b) => a + b, 0) * 1000) / 1000 : null}));
+    c.results.forEach(r => {
+      const b = byId[r.id] = byId[r.id] || {...r, gender: g, scores: [], best: null};
+      if (r.aa != null) { b.scores.push(r.aa); if (!b.best || r.aa > b.best.aa) { b.best = {aa: r.aa, apps: r.apps, comp: c.name, date: c.date}; Object.assign(b, {club: r.club || b.club, region: r.region || b.region, age: r.age || b.age, level: r.level || b.level, hrs: r.hrs || b.hrs}); } }
+    });
+  });
+  const topReg = club => { const m = clubReg[club]; return m ? Object.entries(m).sort((a, b) => b[1] - a[1])[0][0] : ""; };
+  gymnasts = Object.values(byId).filter(g => g.best).map(g => ({...g, region: g.region || topReg(g.club) || "Region not recorded", name: names[g.id] || g.name || "",
+    aa: g.best.aa, next: g.scores.sort((a, b) => b - a)[1] || 0, ncomps: g.scores.length, withdrawn: withdrawn.has(g.id)}));
+  comps.forEach(c => c.results.forEach(r => { if (!r.region) r.region = topReg(r.club) || "Region not recorded"; r.name = names[r.id] || r.name || ""; }));
+}
+
+/* The qualification rule for one subdivision. */
+function qualify(list, n) {
+  const rows = list.slice().sort((a, b) => b.aa - a.aa || b.next - a.next);
+  const live = rows.filter(r => !r.withdrawn);
+  rows.forEach(r => r.st = r.withdrawn ? "wd" : "out");
+  if (live.length <= n) { live.forEach(r => r.st = "in"); return rows; }
+  const per = {}, inSet = new Set();
+  for (const r of live) {                // on score, max CAP from one region
+    if (inSet.size === n) break;
+    if ((per[r.region] || 0) >= CAP) { r.st = "cap"; continue; }
+    inSet.add(r); per[r.region] = (per[r.region] || 0) + 1; r.st = "in";
+  }
+  for (const r of live) {                // more than CAP only if places would otherwise be empty
+    if (inSet.size === n) break;
+    if (!inSet.has(r)) { inSet.add(r); r.st = "lift"; }
+  }
+  const last = Math.max(...[...inSet].map(r => rows.indexOf(r)));
+  rows.forEach((r, i) => { if (r.st === "cap" && i > last) r.st = "out"; });
+  let res = 0;
+  for (const r of rows) if (r.st === "out" && res < RESERVES) { r.st = "next"; res++; }
+  return rows;
+}
+
+function subdivisions(g, withRule) {
+  const m = {};
+  gymnasts.filter(d => d.gender === g).forEach(d => { const k = [d.level, d.age, d.hrs].join("|"); (m[k] = m[k] || []).push(d); });
+  return Object.entries(m).map(([k, v]) => { const [level, age, hrs] = k.split("|");
+    return {key: k, level, age, hrs, rows: withRule ? qualify(v, PLACES[g]) : v.slice().sort((a, b) => b.aa - a.aa || b.next - a.next)}; })
+    .sort((a, b) => a.level.localeCompare(b.level, undefined, {numeric: true}) || AGES.indexOf(a.age) - AGES.indexOf(b.age) || a.hrs.localeCompare(b.hrs));
+}
+
+const TAG = {in: '<span class="tag t-in">In</span>', lift: '<span class="tag t-lift">In · limit lifted</span>', cap: '<span class="tag t-cap">Region limit</span>',
+             next: '<span class="tag t-next">Next in line</span>', wd: '<span class="tag t-wd">Withdrawn</span>', out: ""};
+const matcher = () => { const q = st.q.trim().toLowerCase();
+  return r => (!st.club || r.club === st.club) && (!st.reg || r.region === st.reg) && (!q || (r.name || "").toLowerCase().includes(q) || r.club.toLowerCase().includes(q)); };
+const filtering = () => !!(st.club || st.reg || st.q.trim());
+const inFilter = s => !((st.lv && s.level !== st.lv) || (st.age && s.age !== st.age) || (st.hrs && s.hrs !== st.hrs));
+const who = r => `<div class="nm" data-id="${esc(r.id)}">${esc(r.name || "Gymnast " + r.id)}</div><div class="cl">${esc(r.club)} · <span style="color:${regColour(r.region)};font-weight:700">${esc(r.region)}</span></div>`;
+
+function cards(subs, rowHtml, head, lineAt) {
+  const match = matcher(), f = filtering();
+  let html = "", lastLv = "", shown = 0;
+  for (const s of subs) {
+    if (!inFilter(s) || (f && !s.rows.some(match))) continue;
+    shown++;
+    if (s.level !== lastLv) { if (lastLv) html += "</div>"; html += `<div class="lvl">${st.g} · Level ${esc(s.level)}</div><div class="grid">`; lastLv = s.level; }
+    const li = lineAt ? lineAt(s) : -1, open = st.open[st.tab + s.key];
+    const limit = open ? s.rows.length : Math.max(SHOW, li + 1 + RESERVES);
+    let trs = "";
+    s.rows.forEach((r, i) => {
+      if (i >= limit && !(f && match(r))) return;
+      const cls = [rowHtml.cls ? rowHtml.cls(r, i) : "", i === li + 1 && li >= 0 ? "line" : "", f ? (match(r) ? "hl" : "dim") : ""].join(" ");
+      trs += `<tr class="${cls}">${rowHtml(r, i)}</tr>`;
+    });
+    const more = s.rows.length > limit ? `<button class="more" data-k="${st.tab + s.key}">Show all ${s.rows.length} gymnasts</button>` : open ? `<button class="more" data-k="${st.tab + s.key}">Show fewer</button>` : "";
+    html += `<div class="card"><div class="ch"><b>${esc(s.age)} · ${esc(s.hrs.replace(" hrs", " hours"))}</b><span>${head(s)}</span></div>${s.chips || ""}<table>${trs}</table>${more}</div>`;
+  }
+  if (lastLv) html += "</div>";
+  return shown ? html : '<div class="empty">No gymnasts match. Try another filter.</div>';
+}
+
+function renderRoad() {
+  const subs = subdivisions(st.g, true), n = PLACES[st.g];
+  subs.forEach(s => { const regs = {}; s.rows.filter(r => r.st === "in" || r.st === "lift").forEach(r => regs[r.region] = (regs[r.region] || 0) + 1);
+    s.chips = `<div class="regs">${Object.entries(regs).map(([k, v]) => `<span class="chip" style="background:${regColour(k)}">${esc(k)} ${v}</span>`).join("")}</div>`; });
+  const row = (r, i) => `<td class="pos">${i + 1}</td><td>${who(r)}</td><td>${TAG[r.st]}</td><td class="sc">${r.aa.toFixed(3)}<small>${esc(r.best.comp)} · ${r.ncomps} comp${r.ncomps > 1 ? "s" : ""}</small></td>`;
+  row.cls = r => r.st === "in" || r.st === "lift" ? "in" : "";
+  return `<div class="intro"><b>Who's on course for the National Finals.</b> Each gymnast's best all-around score counts. The top ${n} ${st.g.toLowerCase()} in each subdivision go through,
+    with no more than 2 from one region (more only if there aren't enough gymnasts from other regions). Places are provisional until the last qualifying competition on 26 September.</div>
+    <div class="key"><span><span class="tag t-in">In</span> currently in a Finals place</span><span><span class="tag t-lift">In · limit lifted</span> not enough gymnasts from other regions</span>
+    <span><span class="tag t-cap">Region limit</span> would be in, but their region already has 2</span><span><span class="tag t-next">Next in line</span> first reserves</span>
+    <span><span class="dot" style="background:var(--red)"></span> dashed red line = the qualifying line</span></div>` +
+    cards(subs, row, s => `${s.rows.filter(r => r.st === "in" || r.st === "lift").length} of ${n} places · ${s.rows.length} gymnast${s.rows.length === 1 ? "" : "s"}`,
+          s => s.rows.reduce((a, r, i) => (r.st === "in" || r.st === "lift") ? i : a, -1)) +
+    `<div class="rules"><h3>How qualification works</h3>Each gymnast's best all-around score from any sanctioned 2027 NGL competition counts. The top 6 girls and top 3 boys in each subdivision
+    (level, age group and training division) qualify, with no more than 2 from any one region. A region can only have more than 2 if there aren't enough gymnasts from other regions to fill the places.
+    Region is the club's home region. Ties are split by the next best all-around score. Floor &amp; Vault and Mini Boys competitions don't count.</div>`;
+}
+
+function renderLeague() {
+  const subs = subdivisions(st.g, false), apps = st.g === "Boys" ? BOYS_APP : GIRLS_APP;
+  const short = {"Uneven Bars": "Bars", "Balance Beam": "Beam", "Parallel Bars": "P Bars", "High Bar": "H Bar"};
+  const row = (r, i) => `<td class="pos">${i + 1}</td><td>${who(r)}</td>` +
+    apps.map(a => `<td class="app" title="${a}">${short[a] || a}<br><b>${r.best.apps[a] != null ? r.best.apps[a].toFixed(3) : "–"}</b></td>`).join("") +
+    `<td class="sc">${r.aa.toFixed(3)}<small>${esc(r.best.comp)}</small></td>`;
+  row.cls = (r, i) => i < 3 ? "m" + (i + 1) : "";
+  return `<div class="intro"><b>National League Table.</b> Every gymnast ranked in their subdivision on their best all-around score of the season, with the piece scores from that competition.
+    Compete local, score national.</div>` + cards(subs, row, s => `${s.rows.length} gymnast${s.rows.length === 1 ? "" : "s"}`);
+}
+
+function renderComps() {
+  if (!comps.length) return '<div class="empty">No competitions yet.</div>';
+  const list = comps.map((c, i) => `<div class="comp ${i === st.comp ? "on" : ""}" data-c="${i}"><b>${esc(c.name)}</b><span>${esc(fmtDate(c.date))} · ${c.gender} · ${c.results.length} gymnasts${c.full ? "" : " · not all-around"}</span></div>`).join("");
+  const c = comps[st.comp], apps = c.sheets.map(s => s.app);
+  if (c.gender !== st.g) { st.g = c.gender; syncSeg(); }
+  const evs = (c.full ? ["AA"] : []).concat(apps);
+  if (!evs.includes(st.ev)) st.ev = evs[0];
+  const seg = `<div class="seg" id="ev" style="margin:10px 0 4px">${evs.map(e => `<button data-e="${esc(e)}" class="${e === st.ev ? "on" : ""}">${e === "AA" ? "All-around" : esc(e)}</button>`).join("")}</div>`;
+  const m = {};
+  c.results.forEach(r => { const v = st.ev === "AA" ? r.aa : r.apps[st.ev]; if (v == null) return; const k = [r.level, r.age, r.hrs].join("|"); (m[k] = m[k] || []).push({...r, v}); });
+  const subs = Object.entries(m).map(([k, v]) => { const [level, age, hrs] = k.split("|"); return {key: "c" + st.comp + st.ev + k, level, age, hrs, rows: v.sort((a, b) => b.v - a.v)}; })
+    .sort((a, b) => a.level.localeCompare(b.level, undefined, {numeric: true}) || AGES.indexOf(a.age) - AGES.indexOf(b.age) || a.hrs.localeCompare(b.hrs));
+  const row = (r, i) => `<td class="pos">${i + 1}</td><td>${who(r)}</td><td class="sc">${r.v.toFixed(3)}</td>`;
+  row.cls = (r, i) => i < 3 ? "m" + (i + 1) : "";
+  return `<div class="comps">${list}</div>${seg}` + cards(subs, row, s => `${s.rows.length} gymnast${s.rows.length === 1 ? "" : "s"}`);
+}
+
+const fmtDate = d => d ? new Date(d + "T12:00").toLocaleDateString("en-GB", {weekday: "short", day: "numeric", month: "short", year: "numeric"}) : "";
+function syncSeg() { [...document.getElementById("g").children].forEach(b => b.classList.toggle("on", b.dataset.v === st.g)); }
+
+function waiting() {   // before the first 2027 competition: each tab says what will appear and when
+  const W = {road: "The Road to the Finals table starts with the first competition on 7 February 2027. Every gymnast's best all-around score will count, and the top places in each subdivision will show here.",
+             league: "The 2027 National League Table starts with the first competition on 7 February 2027. Every gymnast will be ranked in their subdivision on their best all-around score of the season.",
+             comps: "Results from every 2027 NGL General League competition will appear here, starting on 7 February 2027."}[st.tab];
+  return `<div class="empty wait"><b>Waiting for scores</b>${W}</div>`;
+}
+
+function render() {
+  const T = {road: ["Road to the National Finals", "Live qualification table, updated after every competition."],
+             league: ["National League Table", "Every gymnast's best all-around score, by subdivision."],
+             comps: ["Competition Results", "Results from every NGL General League competition, by subdivision."]}[st.tab];
+  document.getElementById("title").textContent = T[0]; document.getElementById("sub").textContent = T[1];
+  [...document.getElementById("tabs").children].forEach(b => b.classList.toggle("on", b.dataset.t === st.tab));
+  const out = !comps.length ? waiting() : st.tab === "road" ? renderRoad() : st.tab === "league" ? renderLeague() : renderComps();
+  const levels = [...new Set(gymnasts.filter(d => d.gender === st.g).map(d => d.level))].sort((a, b) => a.localeCompare(b, undefined, {numeric: true}));
+  document.getElementById("lv").innerHTML = [`<button data-v="" class="${st.lv ? "" : "on"}">All levels</button>`]
+    .concat(levels.map(l => `<button data-v="${esc(l)}" class="${st.lv === l ? "on" : ""}">Level ${esc(l)}</button>`)).join("");
+  document.getElementById("out").innerHTML = out;
+}
+
+function profile(id) {
+  const g = gymnasts.find(x => x.id === id);
+  const rows = comps.flatMap(c => c.results.filter(r => r.id === id).map(r => ({c, r})));
+  if (!rows.length) return;
+  const any = g || rows[0].r;
+  document.getElementById("pr").innerHTML = `<div class="ch"><b>${esc(any.name || "Gymnast " + id)}</b><button class="x" id="px">Close</button></div>
+    <div style="padding:10px 14px;font-size:13px;color:#555">${esc(any.club)} · ${esc(any.region)} · Level ${esc(any.level)} · ${esc(any.age)} · ${esc(any.hrs)}${g ? ` · best all-around <b>${g.aa.toFixed(3)}</b>` : ""}</div>
+    <table>${rows.map(({c, r}) => `<tr><td><b>${esc(c.name)}</b><div class="cl">${esc(fmtDate(c.date))}</div></td><td class="app">${Object.entries(r.apps).map(([a, v]) => `${esc(a)} ${v.toFixed(3)}`).join("<br>")}</td><td class="sc">${r.aa != null ? r.aa.toFixed(3) : "–"}<small>${r.aa != null ? "all-around" : "not all-around"}</small></td></tr>`).join("")}</table>`;
+  document.getElementById("ov").classList.add("on");
+}
+
+document.getElementById("tabs").onclick = e => { const t = e.target.dataset.t; if (t) { st.tab = t; render(); history.replaceState(null, "", "#" + t); } };
+document.getElementById("g").onclick = e => { if (e.target.dataset.v) { st.g = e.target.dataset.v; st.lv = ""; syncSeg(); if (st.tab === "comps") { const i = comps.findIndex(c => c.gender === st.g); if (i >= 0) st.comp = i; } render(); } };
+document.getElementById("lv").onclick = e => { if (e.target.dataset.v !== undefined) { st.lv = e.target.dataset.v; render(); } };
+for (const id of ["age", "hrs", "reg", "club"]) document.getElementById(id).onchange = e => { st[id] = e.target.value; render(); };
+document.getElementById("q").oninput = e => { st.q = e.target.value; render(); };
+document.getElementById("out").onclick = e => {
+  const k = e.target.closest("[data-k]"), c = e.target.closest("[data-c]"), ev = e.target.closest("[data-e]"), nm = e.target.closest("[data-id]");
+  if (k) { st.open[k.dataset.k] = !st.open[k.dataset.k]; render(); }
+  else if (c) { st.comp = +c.dataset.c; st.lv = ""; render(); }
+  else if (ev) { st.ev = ev.dataset.e; render(); }
+  else if (nm) profile(nm.dataset.id);
+};
+document.getElementById("ov").onclick = e => { if (e.target.id === "ov" || e.target.id === "px") document.getElementById("ov").classList.remove("on"); };
+
+(async function boot() {
+  if (["road", "league", "comps"].includes(location.hash.slice(1))) st.tab = location.hash.slice(1);
+  const [, c, r] = await Promise.all([loadNames(), getJSON("corrections.json"), getJSON("reassignments.json")]);
+  if (c) corrections = b64json(c); if (r) reassign = b64json(r);
+  comps = await loadLive();
+  if (!comps.length && /[?&]example=1/.test(location.search)) { example = true; comps = await loadExample(); document.getElementById("example").style.display = "block"; }
+  comps.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+  buildGymnasts();
+  const fill = (id, vals) => document.getElementById(id).innerHTML += [...new Set(vals)].filter(Boolean).sort().map(v => `<option>${esc(v)}</option>`).join("");
+  fill("club", gymnasts.map(g => g.club)); fill("reg", gymnasts.map(g => g.region));
+  const all = subdivisions("Girls", true).concat(subdivisions("Boys", true));
+  document.getElementById("s-in").textContent = all.reduce((a, s) => a + s.rows.filter(r => r.st === "in" || r.st === "lift").length, 0);
+  document.getElementById("s-gym").textContent = gymnasts.length;
+  document.getElementById("s-comps").textContent = comps.length;
+  render();
+})();
+</script></body></html>

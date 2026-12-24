@@ -5,11 +5,11 @@ import json
 import pytest
 
 GH = "https://davidcbrooke.github.io/GYMNASTICS-RESULTS/"
-LIVE = GH + "ngl-live-league-2027.html?family=1"
+LIVE = "results/2027.html?family=1&demo"
 PAGES = {
     "finals": LIVE + "#road",
     "league": LIVE + "#league",
-    "results": GH + "RESULTS-VIEWER.HTML",
+    "results": "results/2026.html?family=1&demo",
     "training": "training-league/?view=table&embed=1",   # the Training League app's table, same database as NGL Admin
 }
 
