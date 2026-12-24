@@ -22,7 +22,7 @@ def test_sample_results_show_and_nothing_comes_from_github(page):
 
 def test_no_code_no_results(page):
     seen = watch(page)
-    for url in ("results/2026.html?db=test", "results/2027.html?db=test"):
+    for url in ("results/2026.html?db=test", "results/2027.html?db=test", "results/performance-2027.html?db=test"):
         page.p.goto(page.base + url)
         page.p.wait_for_selector("#resultsLocked >> text=Enter your club’s code", timeout=20000)
     page.p.evaluate("v => localStorage.setItem('ngl.family', v)", json.dumps([{"code": "SAADI-7K4P", "programme": "schools"}]))
@@ -36,3 +36,15 @@ def test_club_hub_and_family_app_use_the_locked_pages(page):
     page.p.goto(page.base + "?demo#/competitions/results/2026")
     assert page.p.get_attribute("#page iframe", "src", timeout=20000) == "results/2026.html?family=1&demo"
     page.p.frame_locator("#page iframe").locator("text=Ava Sample").first.wait_for(timeout=20000)
+
+
+def test_performance_league_page_is_locked_and_read_only(page):
+    seen = watch(page)
+    page.p.goto(page.base + "results/performance-2027.html?demo")
+    page.p.wait_for_selector("text=/No results yet/", timeout=20000)
+    assert page.p.locator("#resultsLocked").count() == 0 and seen == []
+
+
+def test_old_family_page_sends_people_to_the_app(page):
+    page.p.goto(page.base + "family/general/")
+    page.p.wait_for_url("**club.nationalgymnasticsleague.co.uk/**", timeout=20000, wait_until="commit")
