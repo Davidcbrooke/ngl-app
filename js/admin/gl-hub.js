@@ -2,14 +2,15 @@
 // as the Admin Hub opens it (?admin=1): search any gymnast, then see their General League Hub (Home, Stats, Comps, Card) exactly as
 // their family will, read-only. Same wording, sums and card; only the shell, look and data layer changed.
 // Data (same as the original):
-//  - League results: the Elevien JSON files in the public GYMNASTICS-RESULTS repo (elevien-data-2027/, falling back to elevien-data/
-//    for 2026), plus gymnast-names.xlsx, corrections.json and reassignments.json there. Same GitHub API / raw URLs, no token.
+//  - League results: the Elevien JSON files in the Club Hub database (results-store.js: elevien-data-2027/, falling back to
+//    elevien-data/ for 2026), plus gymnast-names.xlsx, corrections.json and reassignments.json there. They were public until Dec 2026.
 //  - Training League (boys' Profile Card): Firestore collections ngl_power_league and ngl_power_league_private, matched by the private
 //    BG number. The original read them from saadi-rotation; this app reads the same collection names on its own database (staging in
 //    the sandbox) through js/firebase.js.
 //  - The NGL Profile Card drawing (ngl-player-card.js) and the Training League ratings (ngl-power-league-core.js) are copied below.
 // ?demo: the original's made-up gymnasts and results, in memory; nothing is fetched or saved.
 import { MODE } from '../data.js';
+import * as store from './results-store.js';
 import { BRAND } from '../config.js';
 import { esc as esc0, toast } from '../ui.js';
 
@@ -56,10 +57,7 @@ function loadDemo(){
 }
 
 /* ── Real league data (admin preview) ── same sources the league table uses */
-var GHR = {user:"Davidcbrooke", repo:"GYMNASTICS-RESULTS", branch:"main"};
 var ADMIN_DIRS = ["elevien-data-2027", "elevien-data"];   // 2027 season first; falls back to 2026 until 2027 results exist
-var API = "https://api.github.com/repos/" + GHR.user + "/" + GHR.repo + "/contents/";
-var RAW = "https://raw.githubusercontent.com/" + GHR.user + "/" + GHR.repo + "/" + GHR.branch + "/";
 var SITE = "https://davidcbrooke.github.io/GYMNASTICS-RESULTS/";
 function cleanClub(c){ return String(c || "").split(",")[0].replace(/\s*\(\d+\)\s*$/, "").trim(); }
 let xlsxLoad = null;
@@ -72,31 +70,23 @@ function loadXlsx(){
 }
 function loadAdmin(){
   var names = {}, corrections = {}, reassign = {};
-  function json(path){ return fetch(RAW + path).then(function(r){ return r.ok ? r.json() : {}; }).catch(function(){ return {}; }); }
-  var side = Promise.all([
-    loadXlsx().then(function(){ return fetch(API + "gymnast-names.xlsx?ref=" + GHR.branch); }).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(d){
-      var buf = Uint8Array.from(atob(d.content.replace(/\n/g, "")), function(c){ return c.charCodeAt(0); });
-      var wb = XLSX.read(buf, {type:"array"});
+  return Promise.all([store.allFiles(), loadXlsx().catch(function(){})]).then(function(got){
+    var files = got[0], json = function(p){ return files[p] ? store.json(files[p].data) : {}; };
+    corrections = json("corrections.json"); reassign = json("reassignments.json");
+    if(files["gymnast-names.xlsx"] && window.XLSX){
+      var wb = XLSX.read(files["gymnast-names.xlsx"].data, {type:"array"});
       XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {defval:""}).forEach(function(r){
         var id = String(r["Mid"] || r["BG Number"] || r["Member ID"] || "").trim();
         var nm = (String(r["FirstName"] || r["First Name"] || "").trim() + " " + String(r["LastName"] || r["Last Name"] || "").trim()).trim();
         if(id && nm) names[id] = nm;
       });
-    }).catch(function(){}),
-    json("corrections.json").then(function(d){ corrections = d || {}; }),
-    json("reassignments.json").then(function(d){ reassign = d || {}; })
-  ]);
-  function tryDir(i){
-    if(i >= ADMIN_DIRS.length) return Promise.reject(new Error("No league results found yet"));
-    var dir = ADMIN_DIRS[i];
-    return fetch(API + dir + "?ref=" + GHR.branch).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(files){
-      var jf = files.filter(function(f){ return f.type === "file" && /\.json$/i.test(f.name) && !/unavailable/i.test(f.name); });
-      if(!jf.length) throw 0;
-      return Promise.all(jf.map(function(f){ return fetch(RAW + dir + "/" + f.name).then(function(r){ return r.json(); }).catch(function(){ return null; }); }))
-        .then(function(list){ return {dir:dir, comps:list.filter(Boolean)}; });
-    }).catch(function(){ return tryDir(i + 1); });
-  }
-  return Promise.all([tryDir(0), side]).then(function(out){
+    }
+    for(var i = 0; i < ADMIN_DIRS.length; i++){
+      var pre = ADMIN_DIRS[i] + "/", list = Object.keys(files).filter(function(p){ return p.indexOf(pre) === 0 && /\.json$/i.test(p) && !/unavailable/i.test(p); });
+      if(list.length) return [{dir:ADMIN_DIRS[i], comps:list.map(function(p){ return store.json(files[p].data); })}];
+    }
+    throw new Error("No league results found yet");
+  }).then(function(out){
     var data = out[0];
     GYM = {}; COMPS = [];
     DATA_LABEL = "ADMIN PREVIEW · real results from " + (data.dir === "elevien-data" ? "the 2026 season" : "the 2027 season") + " · read-only";

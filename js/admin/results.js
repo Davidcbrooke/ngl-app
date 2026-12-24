@@ -1,23 +1,16 @@
 // NGL Admin · Results. Copied word for word from GYMNASTICS-RESULTS/admin-corrections.html ("Result corrections and data quality"):
 // the same BG number reassignments, search by Member ID, corrections per gymnast, active corrections list and the Data Quality
 // conflicts check with "Apply Fix". Only the shell, look and data layer changed.
-// Data (same as the original): the competition spreadsheets (*.xlsx) and gymnast-names.xlsx in the public GYMNASTICS-RESULTS repo,
-// plus corrections.json and reassignments.json there (the public league tables and National Qualifiers read those two files).
-// Saving (same as the original): a GitHub API PUT of corrections.json / reassignments.json on main, with a GitHub token the admin types in.
-// The token stays in this page's memory only (never stored, never in code). In the sandbox saving is switched off: changes stay on
-// screen and nothing is written. ?demo uses sample data in memory and never writes.
+// Data: the results files in the Club Hub database (results-store.js), behind the code. They were public files in the GYMNASTICS-RESULTS
+// repo until Dec 2026, saved with a GitHub token; now an NGL login is enough. The Results files tab adds, replaces and removes them.
+// ?demo uses sample data in memory and never writes.
 import { MODE } from '../data.js';
-import { ENV } from '../config.js';
+import * as store from './results-store.js';
 import { esc as esc0, toast } from '../ui.js';
 
-var GITHUB_USER = "Davidcbrooke";
-var GITHUB_REPO = "GYMNASTICS-RESULTS";
-var BRANCH = "main";
 var CORRECTIONS_FILE = "corrections.json";
 var REASSIGNMENTS_FILE = "reassignments.json";
 var NAMES_FILE = "gymnast-names.xlsx";
-var RAW = "https://raw.githubusercontent.com/" + GITHUB_USER + "/" + GITHUB_REPO + "/" + BRANCH + "/";
-var API = "https://api.github.com/repos/" + GITHUB_USER + "/" + GITHUB_REPO + "/contents/";
 
 var AGE_OPTIONS = ["6-8", "9-11", "12-14", "15+"];
 var LEVEL_OPTIONS = ["A", "B", "C"];
@@ -27,10 +20,9 @@ var CHECK_FIELDS = ["ageCategory", "level", "trainingHrs", "gender"];
 var fieldLabels = {ageCategory: "Age Category", level: "Level", trainingHrs: "Training Hrs", gender: "Gender"};
 
 const DEMO = MODE === 'demo';
-const CAN_SAVE = !DEMO && ENV === 'live';        // only the live app (after switch-over) writes to the GYMNASTICS-RESULTS repo
 const S = {
-  loaded: null, failed: false, token: '', status: {s: 'loading', m: 'Loading...'},
-  allData: [], corrections: {}, correctionsSha: null, reassignments: {}, reassignmentsSha: null, namesLookup: {},
+  loaded: null, failed: false, status: {s: 'loading', m: 'Loading...'},
+  allData: [], corrections: {}, correctionsRev: 0, reassignments: {}, reassignmentsRev: 0, files: {}, league: 'general', uploads: [], namesLookup: {},
   dqFieldFilter: 'ageCategory', searchId: '', shown: ''
 };
 const redraw = () => window.NGL_RENDER && window.NGL_RENDER();
@@ -51,73 +43,45 @@ function loadXlsx(){
     s.onload = res; s.onerror = () => { xlsxLoad = null; rej(new Error('Spreadsheet reader didn’t load')); }; document.head.appendChild(s);
   });
 }
-// Reading needs no token (the repo is public, as the public league tables read it); the token is sent only once typed (live).
-const ghHeaders = () => Object.assign({"Accept": "application/vnd.github.v3+json"}, S.token ? {"Authorization": "token " + S.token} : {});
-
-function loadNames(){
-  return fetch(API + NAMES_FILE + "?ref=" + BRANCH, {headers: {"Accept": "application/vnd.github.v3+json"}})
-    .then(function(r){ if (!r.ok) throw new Error(); return r.json(); })
-    .then(function(d){
-      var buf = Uint8Array.from(atob(d.content.replace(/\n/g, "")), function(c){ return c.charCodeAt(0); });
-      var wb = XLSX.read(buf, {type: "array"});
-      XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {defval: ""}).forEach(function(r){
-        var id = String(r["Mid"] || r["BG Number"] || r["Member ID"] || "").trim();
-        var fn = String(r["FirstName"] || r["First Name"] || "").trim();
-        var ln = String(r["LastName"] || r["Last Name"] || "").trim();
-        if (id) S.namesLookup[id] = (fn + " " + ln).trim();
-      });
-    })
-    .catch(function(){});
+function readNames(u8){
+  var wb = XLSX.read(u8, {type: "array"});
+  XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {defval: ""}).forEach(function(r){
+    var id = String(r["Mid"] || r["BG Number"] || r["Member ID"] || "").trim();
+    var fn = String(r["FirstName"] || r["First Name"] || "").trim();
+    var ln = String(r["LastName"] || r["Last Name"] || "").trim();
+    if (id) S.namesLookup[id] = (fn + " " + ln).trim();
+  });
 }
-function loadCompetitions(){
-  return fetch(API + "?ref=" + BRANCH, {headers: {"Accept": "application/vnd.github.v3+json"}})
-    .then(function(r){ return r.json(); })
-    .then(function(files){
-      var xl = files.filter(function(f){ return f.type === "file" && f.name.toLowerCase().endsWith(".xlsx") && f.name.toLowerCase() !== NAMES_FILE; });
-      return Promise.all(xl.map(function(f){ return loadFile(f.name); }));
-    })
-    .then(function(results){
-      S.allData = [];
-      results.forEach(function(entries){ if (entries) S.allData = S.allData.concat(entries); });
+function readCompetition(filename, u8){
+  var wb = XLSX.read(u8, {type: "array"});
+  var out = [];
+  wb.SheetNames.forEach(function(sn){
+    XLSX.utils.sheet_to_json(wb.Sheets[sn], {defval: ""}).forEach(function(r){
+      var id = String(r["Member ID"] || r["BG Number"] || "").trim();
+      if (!id) return;
+      out.push({
+        memberId: id,
+        club: String(r["Club"] || "").trim(),
+        ageCategory: String(r["Age Category"] || r["AgeCategory"] || "").trim(),
+        level: String(r["Level"] || "").trim().toUpperCase(),
+        score: r["Final Score"] !== undefined ? r["Final Score"] : (r["FinalScore"] !== undefined ? r["FinalScore"] : (r["Score"] || "")),
+        region: String(r["Region"] || "").trim(),
+        trainingHrs: String(r["Training Hrs"] || r["TrainingHrs"] || r["Training Hours"] || "").trim(),
+        gender: String(r["Gender"] || "").trim(),
+        apparatus: sn,
+        competition: filename.replace(/\.[^.]+$/, "").replace(/_/g, " ")
+      });
     });
+  });
+  return out;
 }
-function loadFile(filename){
-  return fetch(RAW + filename)
-    .then(function(r){ return r.arrayBuffer(); })
-    .then(function(buf){
-      var wb = XLSX.read(new Uint8Array(buf), {type: "array"});
-      var out = [];
-      wb.SheetNames.forEach(function(sn){
-        XLSX.utils.sheet_to_json(wb.Sheets[sn], {defval: ""}).forEach(function(r){
-          var id = String(r["Member ID"] || r["BG Number"] || "").trim();
-          if (!id) return;
-          out.push({
-            memberId: id,
-            club: String(r["Club"] || "").trim(),
-            ageCategory: String(r["Age Category"] || r["AgeCategory"] || "").trim(),
-            level: String(r["Level"] || "").trim().toUpperCase(),
-            score: r["Final Score"] !== undefined ? r["Final Score"] : (r["FinalScore"] !== undefined ? r["FinalScore"] : (r["Score"] || "")),
-            region: String(r["Region"] || "").trim(),
-            trainingHrs: String(r["Training Hrs"] || r["TrainingHrs"] || r["Training Hours"] || "").trim(),
-            gender: String(r["Gender"] || "").trim(),
-            apparatus: sn,
-            competition: filename.replace(/\.[^.]+$/, "").replace(/_/g, " ")
-          });
-        });
-      });
-      return out;
-    })
-    .catch(function(){ return []; });
-}
-function loadJson(file, key, shaKey){
-  return fetch(API + file + "?ref=" + BRANCH, {headers: ghHeaders()})
-    .then(function(r){ if (r.status === 404) return null; return r.json(); })
-    .then(function(d){
-      if (!d) return;
-      S[shaKey] = d.sha;
-      try { S[key] = JSON.parse(atob(d.content.replace(/\n/g, ""))); } catch (e) {}
-    })
-    .catch(function(){ S[key] = {}; });
+// Any failure here stops the page: saving corrections over a list that didn't load would lose them.
+async function readAll(){
+  const files = S.files = await store.allFiles();
+  S.namesLookup = {}; S.allData = [];
+  if (files[NAMES_FILE]) readNames(files[NAMES_FILE].data);
+  Object.keys(files).filter(p => !p.includes('/') && /\.xlsx$/i.test(p) && p.toLowerCase() !== NAMES_FILE).forEach(p => { S.allData = S.allData.concat(readCompetition(p, files[p].data)); });
+  [[CORRECTIONS_FILE, 'corrections'], [REASSIGNMENTS_FILE, 'reassignments']].forEach(([f, k]) => { S[k] = files[f] ? store.json(files[f].data) : {}; S[k + 'Rev'] = files[f] ? files[f].rev : 0; });
 }
 
 /* Sample data (?demo): made-up gymnasts and competitions, some with clashing details between competitions */
@@ -141,6 +105,7 @@ function demoData(){
   S.namesLookup = Object.fromEntries(G.map(g => [g[0], g[1]]).concat([['9100199', 'Mia Clarke']]));
   S.corrections = {'9100106': {gender: 'Boys', ageCategory: '12-14', level: 'B', trainingHrs: '6-10hrs'}};
   S.reassignments = {'9100991': '9100199'};
+  S.files = Object.fromEntries(['RIVERSIDE_GYM_2026-03-01_Results.xlsx', 'NORTHGATE_GYMNASTICS_2026-05-10_Results.xlsx', 'gymnast-names.xlsx', 'corrections.json', 'reassignments.json'].map(p => [p, {rev: 1, at: new Date(2026, 4, 11)}]));
 }
 
 async function load(){
@@ -148,30 +113,59 @@ async function load(){
   if (DEMO) { demoData(); setStatus("ok", "Ready · " + S.allData.length + " entries loaded"); return; }
   try {
     await loadXlsx();
-    await Promise.all([loadNames(), loadCompetitions(),
-      loadJson(CORRECTIONS_FILE, 'corrections', 'correctionsSha'), loadJson(REASSIGNMENTS_FILE, 'reassignments', 'reassignmentsSha')]);
+    await readAll();
     setStatus("ok", "Ready · " + S.allData.length + " entries loaded");
   } catch (e) { console.error(e); S.failed = true; setStatus("error", "Failed to load"); }
 }
 
-/* Save one file. Live: GitHub API PUT exactly as the original. Sandbox: switched off. Sample data: in memory only. */
-function saveFile(file, data, shaKey, message){
-  if (DEMO) { setStatus("ok", "Saved"); toast('Saved (sample data: nothing is written)'); setTimeout(function(){ setStatus("ok", "Ready"); }, 2000); return Promise.resolve(); }
-  if (!CAN_SAVE) { setStatus("error", "Sandbox: not saved"); toast('Sandbox: saving is switched off. Nothing was written to the live results.', false); return Promise.resolve(); }
-  var body = {message: message, content: btoa(JSON.stringify(data, null, 2)), branch: BRANCH};
-  if (S[shaKey]) body.sha = S[shaKey];
+/* Save corrections or reassignments. Sample data: in memory only. */
+async function saveFile(file, key){
+  if (DEMO) { setStatus("ok", "Saved"); toast('Saved (sample data: nothing is written)'); setTimeout(function(){ setStatus("ok", "Ready"); }, 2000); return; }
   setStatus("loading", "Saving...");
-  return fetch(API + file, {
-    method: "PUT",
-    headers: {"Authorization": "token " + S.token, "Accept": "application/vnd.github.v3+json", "Content-Type": "application/json"},
-    body: JSON.stringify(body)
-  })
-  .then(function(r){ if (!r.ok) return r.json().then(function(e){ throw new Error(e.message); }); return r.json(); })
-  .then(function(d){ S[shaKey] = d.content.sha; setStatus("ok", "Saved"); toast('Saved'); setTimeout(function(){ setStatus("ok", "Ready"); }, 2000); })
-  .catch(function(e){ setStatus("error", "Save failed: " + e.message); toast("Could not save: " + e.message, false); });
+  try {
+    S[key + 'Rev'] = await store.save(file, S[key], S[key + 'Rev']);
+    setStatus("ok", "Saved"); toast('Saved'); setTimeout(function(){ setStatus("ok", "Ready"); }, 2000);
+  } catch (e) {                                     // show what's really saved, not the change that didn't go through
+    console.error(e); store.forget(); S.loaded = null; toast("Could not save: " + (e.code === 'permission-denied' ? 'your login can’t change results.' : e.message), false);
+  }
 }
-const saveCorrections = () => saveFile(CORRECTIONS_FILE, S.corrections, 'correctionsSha', "Update corrections");
-const saveReassignments = () => saveFile(REASSIGNMENTS_FILE, S.reassignments, 'reassignmentsSha', "Update reassignments");
+const saveCorrections = () => saveFile(CORRECTIONS_FILE, 'corrections');
+const saveReassignments = () => saveFile(REASSIGNMENTS_FILE, 'reassignments');
+
+// ---------- Results files tab ----------
+function filesTab(){
+  const paths = Object.keys(S.files).sort((a, b) => store.KIND(a).localeCompare(store.KIND(b)) || a.localeCompare(b));
+  const day = d => d ? d.toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'}) : '—';
+  return `<h2 class="rs-sec">Add results</h2>
+    <form class="card rs-box" id="rsUpForm"><h3 class="rs-box-title">Add or replace results files</h3>
+      <p class="rs-note">Competition spreadsheets (.xlsx), Elevien results (.json) or gymnast-names.xlsx. Clubs and families with a code see them straight away; nobody else can.</p>
+      <label class="field"><span>League</span><select id="rsLeague"><option value="general"${S.league === 'general' ? ' selected' : ''}>General League</option><option value="performance"${S.league === 'performance' ? ' selected' : ''}>Performance League</option></select></label>
+      <label class="field"><span>Files</span><input id="rsFiles" type="file" multiple accept=".xlsx,.json"/></label>
+      <button class="btn" type="submit">Add files</button>
+      <div id="rsUpLog" role="status">${S.uploads.map(u => `<p class="rs-note"${u.ok ? '' : ' style="color:#c6152e"'}><b>${esc(u.name)}</b>: ${esc(u.msg)}</p>`).join('')}</div></form>
+    <h2 class="rs-sec">Results files <span class="rs-count">${paths.length}</span></h2>
+    ${paths.length ? `<div class="card rs-tablecard"><table class="rs-tbl" id="rsFileList"><tr><th>File</th><th>What it is</th><th>Added</th><th></th></tr>${paths.map(p =>
+      `<tr><td><b>${esc(p.split('/').pop())}</b></td><td>${esc(store.KIND(p))}</td><td>${day(S.files[p].at)}</td><td class="rs-act">${/^(corrections|reassignments)\.json$/.test(p) ? '' : `<button class="btn sm ghost rs-del" data-act="rs-file-del" data-path="${esc(p)}">Remove</button>`}</td></tr>`).join('')}</table></div>` : '<div class="card empty">No results files yet.</div>'}`;
+}
+async function upload(list){
+  S.uploads = [];
+  await loadXlsx();
+  const todo = [];
+  for (const f of list) {
+    try { const u8 = new Uint8Array(await f.arrayBuffer()); if (u8.length > store.MAX) throw new Error('This file is too big (over 1 MB).'); todo.push({name: f.name, u8, path: store.place(f.name, u8, S.league, window.XLSX)}); }
+    catch (e) { S.uploads.push({name: f.name, ok: false, msg: 'Not added. ' + e.message}); }
+  }
+  const there = todo.filter(t => S.files[t.path]);
+  if (there.length && !confirm('Replace ' + (there.length === 1 ? 'this file' : 'these files') + '?\n\n' + there.map(t => t.name).join('\n'))) { S.uploads = there.map(t => ({name: t.name, ok: false, msg: 'Not replaced.'})).concat(S.uploads); there.forEach(t => todo.splice(todo.indexOf(t), 1)); }
+  for (const t of todo) {
+    try {
+      if (DEMO) S.files[t.path] = {rev: 1, at: new Date()}; else await store.save(t.path, t.u8);
+      S.uploads.push({name: t.name, ok: true, msg: 'Added to ' + store.KIND(t.path) + '.'});
+    } catch (e) { console.error(e); S.uploads.push({name: t.name, ok: false, msg: 'Not added. ' + (e.code === 'permission-denied' ? 'Your login can’t change results.' : e.message)}); }
+  }
+  if (!DEMO) S.loaded = null;
+  redraw();
+}
 
 // ---------- Corrections tab ----------
 function correctionsTab(){
@@ -333,30 +327,20 @@ function qualityTab(){
 }
 
 // ---------- screen ----------
-function tokenCard(){
-  // A username + password pair so Chrome offers to save the token (and fills it in next time). Stored by Chrome only, not by this page.
-  return `<form class="card rs-login" id="rsTokenForm" method="post" action="#"><h2>NGL Admin</h2><p class="rs-note">Result Corrections</p>
-    <input name="username" type="text" autocomplete="username" value="NGL Result Corrections (GitHub)" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px"/>
-    <label class="field"><span>GitHub token</span><input id="rsToken" name="password" type="password" autocomplete="current-password" placeholder="Enter GitHub token"/></label>
-    <p class="rs-note">Chrome will offer to save it, so it fills in by itself next time.</p>
-    <button class="btn" type="submit">Access Admin</button><p class="rs-login-err" id="rsTokenErr" hidden>Enter your GitHub token to make corrections.</p></form>`;
-}
 function banner(){
   if (DEMO) return '<div class="card rs-banner"><b>Sample data</b><small>Made-up gymnasts. Changes stay on this screen and nothing is saved.</small></div>';
-  if (!CAN_SAVE) return `<div class="card attn rs-banner" id="rsSandbox"><b>Sandbox: saving is switched off</b><small>This screen reads the live results (the competition spreadsheets, corrections.json and reassignments.json in the GYMNASTICS-RESULTS repo). Changes you make here stay on this screen until you refresh; nothing is written. To make a real correction, use the live tool for now: <a href="https://davidcbrooke.github.io/GYMNASTICS-RESULTS/admin-corrections.html" target="_blank" rel="noopener">Result corrections (live)</a>.</small></div>`;
   return '';
 }
 
 export default async function results(me = {}, parts = []){
-  const tab = parts && parts[0] === 'quality' ? 'quality' : 'corrections';
-  if (CAN_SAVE && !S.token) return `<div id="rsRoot" class="rs-root">${tokenCard()}</div>`;
+  const tab = parts && ['quality', 'files'].includes(parts[0]) ? parts[0] : 'corrections';
   if (!S.loaded) S.loaded = load();
   await S.loaded;
   const status = `<div class="rs-status" role="status"><i class="rs-dot ${S.status.s}" id="rsDot"></i><span id="rsStatusText">${esc(S.status.m)}</span></div>`;
-  const tabsHtml = `<div class="sub rs-tabs">${[['', 'Corrections', 'corrections'], ['quality', 'Data Quality', 'quality']].map(([k, l, t]) =>
+  const tabsHtml = `<div class="sub rs-tabs">${[['', 'Corrections', 'corrections'], ['quality', 'Data Quality', 'quality'], ['files', 'Results files', 'files']].map(([k, l, t]) =>
     `<a class="${t === tab ? 'on' : ''}" ${t === tab ? 'aria-current="page"' : ''} href="#/admin/results${k ? '/' + k : ''}">${l}</a>`).join('')}</div>`;
   const body = S.failed ? '<div class="card empty">The results couldn’t load. Check the connection and refresh the page.</div>'
-    : tab === 'quality' ? qualityTab() : correctionsTab();
+    : tab === 'files' ? filesTab() : tab === 'quality' ? qualityTab() : correctionsTab();
   return `<div id="rsRoot" class="rs-root"><div class="rs-top"><p class="lead">Result corrections and data quality</p>${status}</div>
     ${banner()}${tabsHtml}${body}</div>`;
 }
@@ -408,6 +392,12 @@ export const RS = {
     S.corrections[memberId][field] = sel.value;
     saveCorrections().then(redraw);
   },
+  async 'rs-file-del'(b){
+    const p = b.dataset.path;
+    if (!confirm('Remove ' + p.split('/').pop() + '?\n\nIts results disappear from every league table. This can’t be undone, but you can add the file again.')) return;
+    try { if (!DEMO) { await store.remove(p); S.loaded = null; } delete S.files[p]; toast('Removed'); } catch (e) { console.error(e); toast('Could not remove it: ' + (e.code === 'permission-denied' ? 'your login can’t change results.' : e.message), false); }
+    redraw();
+  },
   'rs-fix'(b){   // Fix in Corrections →: open the Corrections tab with this gymnast's results
     S.searchId = S.shown = b.dataset.id;
     if (location.hash === '#/admin/results') redraw(); else location.hash = '#/admin/results';
@@ -423,15 +413,17 @@ document.addEventListener('submit', e => {
     if (!id) { toast("Please enter a Member ID", false); return; }
     S.searchId = S.shown = id;
     const el = document.getElementById('rsResults'); if (el) el.innerHTML = searchResults(id);
-  } else if (e.target.id === 'rsTokenForm') {
+  } else if (e.target.id === 'rsUpForm') {
     e.preventDefault();
-    var tk = val('rsToken');
-    if (tk.length > 0) { S.token = tk; redraw(); }
-    else { const er = document.getElementById('rsTokenErr'); if (er) er.hidden = false; document.getElementById('rsToken').value = ''; }
+    const fs = [...document.getElementById('rsFiles').files];
+    if (!fs.length) { toast('Choose at least one file first.', false); return; }
+    e.target.querySelector('button').disabled = true;
+    upload(fs).catch(err => { console.error(err); toast('Could not add the files: ' + err.message, false); redraw(); });
   }
 });
 document.addEventListener('change', e => {
   if (!mine(e)) return;
+  if (e.target.id === 'rsLeague') { S.league = e.target.value; return; }
   if (e.target.id === 'rsDqFilter') { S.dqFieldFilter = e.target.value; redraw(); return; }
   const cell = e.target.closest('.rs-edit');   // markModified: gold edge when the value differs from the spreadsheet
   if (cell && e.target.tagName === 'SELECT') cell.classList.toggle('modified', e.target.value !== e.target.dataset.orig);

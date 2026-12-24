@@ -4,7 +4,8 @@ rules_version = '2';
 // and prices are only changed by NGL (owners, or team members ticked for that app) or the card-payments script.
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
+    // Families' phones sign in anonymously, only to read results (familyAccess below). That never counts as being signed in anywhere else.
+    function signedIn() { return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
     function verified() { return signedIn() && request.auth.token.email_verified == true; }
     // Owners: the two NGL accounts, plus anyone an owner marks as owner in the team list
     function isAdmin() {
@@ -183,6 +184,26 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['programme', 'clubId', 'clubName', 'status', 'createdAt', 'key', 'season'])
         && (request.resource.data.programme == 'recreational' ? request.resource.data.get('key', '') == 'qd1gl7jmbd9o4duz6j1647pe61diuj691at8f91' : !request.resource.data.keys().hasAny(['key']))
         && (request.resource.data.programme == 'schools' || !request.resource.data.keys().hasAny(['season'])); }
+    // Results behind the code. resultsFiles/{id} = {path, data}: the competition results, league data and gymnast names.
+    // Readable by the NGL team, by every registered club when logged in (Dave, 24 Dec 2026), and by a phone that has handed over an ACTIVE General
+    // League family code (familyAccess/{its own uid} = {code, at}). The code is checked again on every read.
+    function resultsCode(code) {
+      let c = get(/databases/$(database)/documents/familyCodes/$(code)).data;
+      return c.programme == 'general' && c.status == 'active' && (c.get('expires', null) == null || c.expires > request.time);
+    }
+    function familyOfClub() {
+      let a = /databases/$(database)/documents/familyAccess/$(request.auth.uid);
+      return request.auth != null && exists(a) && resultsCode(get(a).data.code);
+    }
+    match /familyAccess/{uid} {
+      allow create, update: if request.auth != null && request.auth.uid == uid && request.resource.data.keys().hasOnly(['code', 'at'])
+        && request.resource.data.code is string && request.resource.data.code.size() <= 16 && resultsCode(request.resource.data.code);
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+    match /resultsFiles/{id} {
+      allow read: if canAny(['results', 'gl-hub', 'competitions']) || (signedIn() && exists(/databases/$(database)/documents/clubs/$(request.auth.uid))) || familyOfClub();
+      allow write: if canAny(['results']);
+    }
     match /rotaLive/{clubId} { allow read: if true; allow write: if own(clubId) || isAdmin(); }
     // Rotation Planner: sponsor logos on every club's planner and live screen (anyone can see them; NGL adds and removes them),
     // and clubs' ideas (a club sends its own as 'new'; the NGL team reads them and marks them read)

@@ -5,7 +5,7 @@ rules_version = '2';
 // resources/{file}: the Judging Pathway library; signed-in users read, the Judging team writes.
 service firebase.storage {
   match /b/{bucket}/o {
-    function signedIn() { return request.auth != null; }
+    function signedIn() { return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous'; }   // families' anonymous phones don't count
     function isAdmin() {
       return signedIn() && request.auth.token.email_verified == true &&
         request.auth.token.email in ['admin@nationalgymnasticsleague.co.uk', 'bookingoffice@saadigymnastics.co.uk'];
