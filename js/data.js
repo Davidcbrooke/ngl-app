@@ -73,7 +73,7 @@ export const FAQ = [
   {id:'results', q:'Where are the results and league tables?', a:'Competitions → Results & league tables. Share the Family Hub link so parents can follow them too.', go:'#/competitions/results'},
   {id:'licence', q:'Is there a licence fee?', a:'No. It’s free to join. Your first paid book order unlocks that programme’s tools. Pre-School lesson plan packs are sold separately. Prices are on each programme’s Prices tab.', go:'#/programmes'},
   {id:'pay', q:'How do I pay for an order?', a:'You pay when you order, through Stripe’s secure checkout: card, Apple Pay, Google Pay or Pay by bank from your banking app. Stripe emails your receipt and the order shows as Paid straight away. If you didn’t finish paying, open the order in Shop & orders and choose Finish payment.', go:'#/shop/orders'},
-  {id:'parents', q:'What do I give parents?', a:'My club → Family codes: one link and QR code per programme.', go:'#/club'},
+  {id:'parents', q:'What do I give parents?', a:'Apps Store → For your parents: your club code, a link, a QR poster and a message ready to send. Parents need the General League code to see results and league tables.', go:'#/apps'},
   {id:'judges', q:'How do my coaches become judges?', a:'Share the NGL Judging Pathway link; each judge registers themselves.', go:'#/judging'},
   {id:'provide-judge', q:'Do we need to provide a judge?', a:'Clubs should be able to provide a judge if asked to. If you’re a smaller club and that’s difficult, talk to Dave: we don’t want it to stop anyone entering.', go:'#/judging'},
   {id:'refunds', q:'Can we get a refund?', a:'No. Places can’t be refunded once they’re booked, so check your numbers before you buy.', go:'#/competitions/places'},

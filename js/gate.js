@@ -1,6 +1,7 @@
 // The book gateway (Dave, 15 Dec 2026): a club's first PAID order of a pathway's book opens that pathway's tools.
 // Books are sold in batches of 50 or more, so that is the smallest order (older, smaller paid orders still count). The Rotation Planner sits outside this and is open to every club. Family codes already shared
 // with parents keep working; a club without books just can't see or share its code in the hub.
+// General League is open to every club (Dave, 24 Dec 2026): results are behind the code, so every club needs one for its families.
 // These locks are on screen only; they are not enforced by the database rules.
 import api from './data.js';
 import PRICES, { batches } from './prices.js';
@@ -12,10 +13,10 @@ export const bought = (orders, k) => orders.some(o => ['paid', 'sent'].includes(
 // {preschool: true|false, ...}. NGL admins see everything; sample data is locked unless the address has ?demo&books.
 export async function openPaths(){
   const all = v => Object.fromEntries(Object.keys(BOOK).map(k => [k, v]));
-  if (api.mode === 'demo') return all(new URLSearchParams(location.search).has('books'));
+  if (api.mode === 'demo') return {...all(new URLSearchParams(location.search).has('books')), general: true};
   if (await api.isAdmin().catch(() => false)) return all(true);
   const orders = await api.orders();
-  return Object.fromEntries(Object.keys(BOOK).map(k => [k, bought(orders, k)]));
+  return {...Object.fromEntries(Object.keys(BOOK).map(k => [k, bought(orders, k)])), general: true};
 }
 
 // What each locked screen is, by pathway / tab / sub-page
@@ -25,8 +26,7 @@ const LOCKS = {
   'schools/teach/secondary': ['Secondary planner', 'Builds a full block of PE lessons from the Secondary Awards Books, around the equipment each school has.'],
   'schools/compete/': ['Graduations', 'Add your Graduation events, show them to families and order the medals.'],
   'schools/families/': ['Schools family app', 'One club code so families can watch the routines and see your Graduations.'],
-  'recreational/families/': ['Family app', 'One club code so parents can follow the programme at home.'],
-  'general/families/': ['Family Hub', 'Your club code for parents: the Skills Book on their phone, the Road to the Finals and the Training League.']
+  'recreational/families/': ['Family app', 'One club code so parents can follow the programme at home.']
 };
 export const lockFor = (k, tab, sub) => LOCKS[`${k}/${tab}/${sub || ''}`];
 

@@ -29,8 +29,19 @@ function message(club, p, code, link){
   return `Hi everyone,\n\n${club} uses the NGL app for ${p.n}. ${INSIDE[p.k] || ''}\n\nOpen this link on your phone and add it to your home screen: ${link}\n\nAlready have the NGL app? Tap Parent and enter our club code: ${code}\n\nThanks,\n${club}`;
 }
 
+// The General League code: every club has one, and families can't see results or the league table without it, so it comes first
+function generalCard(club, p, code){
+  const link = appLink('?code=' + encodeURIComponent(code)), msg = `Hi everyone,\n\n${club} is part of the National Gymnastics League. In the free NGL app you can see your gymnast’s results, the National League Table, the Road to the National Finals and the Training League, and fill in their Skills Book.\n\nOpen this link on your phone and add it to your home screen: ${link}\n\nAlready have the NGL app? Tap Parent and enter our club code: ${code}\n\nResults can only be seen with our club code, so please keep it within the club.\n\nThanks,\n${club}`;
+  return `<div class="card" id="appsGeneral" style="border-top:5px solid ${p.c};margin-bottom:16px"><h3 style="margin:0">Results and league tables for your parents</h3>
+    <p class="lead" style="font-size:14px;margin:6px 0 12px">Parents need your club code to see results, the National League Table and their gymnast’s Skills Book in the NGL app. Send this to all your parents.</p>
+    <p style="margin:0 0 12px"><small style="display:block;color:var(--muted)">Your General League code</small><b style="font:900 32px var(--cond);color:var(--navy,#28225c);letter-spacing:.03em">${esc(code)}</b></p>
+    <label class="field"><span>Message to send</span><textarea id="appsMsg" rows="9" readonly>${esc(msg)}</textarea></label>
+    <div class="btn-row">${btn('Copy message', `data-act="copy-text" data-v="${esc(msg)}" data-done="Message copied. Paste it into WhatsApp or an email."`, '')}${copy(link, 'Family link copied')}${btn('QR poster', `data-act="fam-qr" data-code="${esc(code)}" data-n="${esc(p.n)}"`)}</div></div>`;
+}
+
 export default async function apps(){
   const {c, lic, codes, shut} = await familyCodes();
+  const gen = codes.find(p => p.k === 'general'), rest = codes.filter(p => p !== gen);
   const club = c.name || 'Our club', hub = appLink('?club'), tl = trainingLink();
   return head('Apps Store', 'Every NGL app in one place: what to put on your coaches’ phones, and what to send your parents.') +
   `<style>.apps-card h3{margin:0}.apps-top{display:flex;gap:12px;align-items:center;margin-bottom:8px;position:relative}.apps-top img{border-radius:12px;flex:none}
@@ -45,9 +56,10 @@ export default async function apps(){
       `<a class="btn sm" href="${esc(tl)}" target="_blank" rel="noopener">Open</a>` + copy(tl, 'Training League link copied') + qr(tl, 'NGL Training League', 'Scan to open the Training League app. No login needed.') + `<a class="btn sm ghost" href="${GUIDE}" target="_blank" rel="noopener">Coach guide</a>`)}
   </div>
   <h2 style="margin-top:24px">For your parents</h2>
-  <div class="card apps-fam"><p class="lead" style="font-size:14px;margin-top:0">Parents use one app, the <b>NGL Family Hub</b>, with no login. Each programme has its own code: send them the link, put the QR poster up, or copy the message into your parents’ WhatsApp group or email.</p>
-    ${codes.length || shut.length ? '' : '<p class="lead">Your family codes are being made. Refresh in a moment.</p>'}
-    ${codes.map(p => { const code = lic[p.k].code, link = appLink('?code=' + encodeURIComponent(code));
+  ${gen ? generalCard(club, gen, lic.general.code) : ''}
+  <div class="card apps-fam"><p class="lead" style="font-size:14px;margin-top:0">Parents use one app, the <b>NGL Family Hub</b>, with no login. Your other programmes each have their own code: send them the link, put the QR poster up, or copy the message into your parents’ WhatsApp group or email.</p>
+    ${gen ? '' : '<p class="lead">Your General League code is being made. Refresh in a moment.</p>'}
+    ${rest.map(p => { const code = lic[p.k].code, link = appLink('?code=' + encodeURIComponent(code));
       return `<div class="row"><span class="dot" style="background:${p.c}"></span><div class="grow"><b>${esc(p.n)} · ${esc(code)}</b><small>${esc(INSIDE[p.k] || '')}</small></div>
         <div class="btn-row">${copy(link, 'Family link copied')}${btn('QR poster', `data-act="fam-qr" data-code="${esc(code)}" data-n="${esc(p.n)}"`)}${copy(message(club, p, code, link), 'Message copied. Paste it into WhatsApp or an email.', 'Copy message')}</div></div>`; }).join('')}
     ${shut.map(p => `<div class="row" data-gate="${p.k}"><span class="dot" style="background:${p.c}"></span><div class="grow"><b>🔒 ${esc(p.n)}</b><small>Opens with your first paid order of ${esc(bookName(p.k))}</small></div><a class="btn sm ghost" href="#/shop">Buy books</a></div>`).join('')}

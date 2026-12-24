@@ -45,7 +45,7 @@ function section(p, items, isOpen, lic){
   const book = BOOK[p.k], list = [...items].sort((a, b) => (b.k === book) - (a.k === book));
   return `<section id="shop-${p.k}" class="shopsec" style="--c:${p.c}"><h2>${esc(p.n)}</h2><div class="grid g3">${list.map(x => { const n = x.k === 'psposter' ? 1 : 10;
     return `<div class="card">${ic('book', p.c)}<p style="margin:10px 0 2px"><b>${esc(x.n)}</b></p><small style="color:var(--muted)">${esc(x.d)}</small>
-      ${x.k === book ? `<p style="margin:8px 0 0">${isOpen ? pill('Tools unlocked', 'ok') : pill('🔓 Unlocks the ' + p.n + ' tools', 'warn')}</p>` : ''}
+      ${x.k === book && p.k !== 'general' ? `<p style="margin:8px 0 0">${isOpen ? pill('Tools unlocked', 'ok') : pill('🔓 Unlocks the ' + p.n + ' tools', 'warn')}</p>` : ''}
       ${x.batch ? `<p style="margin:8px 0 6px"><small style="color:var(--muted)">Sold in batches. The more you order, the less each book costs.</small></p><div class="batches">${batches(x.k).map(b => `<button class="batch" data-act="add" data-prod="${x.k}" data-qty="${b.qty}" aria-label="Add ${b.qty} to basket at ${gbp(b.unit)} each"><b>${b.qty.toLocaleString('en-GB')}</b><span>${gbp(b.unit)} each</span><small>${b.off ? 'Save ' + b.off + '%' : 'Add'}</small></button>`).join('')}</div></div>`
         : `<p style="margin:8px 0 0"><b>${gbp(x.price)} each</b></p><button class="btn sm" style="margin-top:8px" data-act="add" data-prod="${x.k}" data-qty="${n}">Add ${n} to basket</button></div>`}`; }).join('')}</div>
     ${p.k === 'preschool' ? packs(lic.preschool || {}) : ''}</section>`;

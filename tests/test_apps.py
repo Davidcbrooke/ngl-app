@@ -28,10 +28,10 @@ def test_apps_page_unlocked(page):
 def test_apps_copy_message_and_qr(page):
     page.ctx.grant_permissions(["clipboard-read", "clipboard-write"])
     page.go("#/apps", demo="books")
-    page.p.locator('.apps-fam button:has-text("Copy message")').first.click()
+    page.p.locator('#appsGeneral button:has-text("Copy message")').first.click()
     assert "Message copied" in page.toast()
     msg = page.p.evaluate("navigator.clipboard.readText()")
-    assert "?code=" in msg and "club code" in msg
+    assert "?code=" in msg and "club code" in msg and "National League Table" in msg
     page.p.locator('.apps-card button:has-text("QR code")').nth(1).click()
     m = page.p.wait_for_selector(".modal", timeout=15000)
     assert "NGL TRAINING LEAGUE" in m.inner_text().upper() and "training-league/" in m.inner_text()
@@ -60,3 +60,28 @@ def test_training_league_table_only_view(page, base_url):
     assert "LEAGUE TABLE" in page.p.inner_text("#app h1").upper()
     assert not page.p.is_visible(".ftabbar") and not page.p.is_visible(".fam-top")
     assert page.p.locator(".tiles").count() == 0    # no filming in table-only view
+
+
+def test_every_club_gets_a_results_code_without_buying_books(account, browser, base_url):
+    """A real new club with no orders: its General League code is on the Apps Store page, and the link in it opens results for a parent."""
+    p = account["page"]
+    p.route("#/apps")
+    p.p.wait_for_selector("#appsGeneral", timeout=20000)
+    msg = p.p.input_value("#appsMsg")
+    code = msg.split("enter our club code: ")[1].split()[0]
+    assert code in p.p.inner_text("#appsGeneral b") and "?code=" + code in msg
+    assert p.p.locator(".apps-fam .row[data-gate]").count() == 3      # the other programmes still open with books
+    c = browser.new_context(viewport={"width": 390, "height": 844})
+    q = c.new_page()
+    q.goto(base_url + "?db=test&parent&code=" + code)
+    q.wait_for_function("(localStorage.getItem('ngl.family') || '').includes('general')", timeout=20000)
+    q.goto(base_url + "results/2027.html?db=test")
+    assert "Ava Sample" in q.evaluate("async () => (await fetch('https://raw.githubusercontent.com/Davidcbrooke/GYMNASTICS-RESULTS/main/autotest.json')).text()")
+    assert q.locator("#resultsLocked").count() == 0
+    c.close()
+
+
+def test_apps_page_fits_a_phone(phone):
+    phone.go("#/apps", demo=True)
+    phone.p.wait_for_selector("#appsGeneral", timeout=15000)
+    assert phone.p.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")

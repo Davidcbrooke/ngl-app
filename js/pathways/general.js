@@ -73,7 +73,6 @@ const tabs = {
         <p class="lead">Support your gymnasts’ progression in alignment with the NGL competitions. One book covers Levels 1–4, for girls and boys.</p>
         <p><b style="font:900 34px var(--cond);color:var(--navy)">${gbp(BOOK.price)}</b> per book for 50, less for bigger batches · RRP ${gbp(BOOK.rrp)} if you sell them on · printed and ready to post</p>
         <div class="batches" style="grid-template-columns:repeat(auto-fit,minmax(100px,1fr))">${batches('gbook').map(b => `<button class="batch" data-act="gl-batch" data-q="${b.qty}"><b>${b.qty.toLocaleString('en-GB')}</b><span>${gbp(b.unit)} each</span><small>${b.off ? 'Save ' + b.off + '%' : 'Smallest batch'}</small></button>`).join('')}</div>
-        <div class="card" style="border-left:4px solid var(--gen);margin:10px 0"><b>Unlocks the Family Hub.</b> Your first paid book order opens your parents’ code for the NGL app.</div>
         ${logoTick('glLogo', UI.logo)}
         <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div class="qty"><button data-act="gl-qty" data-d="-1" aria-label="50 fewer">−</button><input id="glQty" type="number" min="50" step="50" readonly value="${q}" aria-label="Number of books" style="width:70px;text-align:center;border:1.5px solid var(--line);border-radius:10px;padding:8px"><button data-act="gl-qty" data-d="1" aria-label="50 more">+</button></div>
           <button class="btn" data-act="gl-buy">Buy now</button></div>
@@ -107,7 +106,7 @@ const tabs = {
       <div class="grid g3" style="margin-top:16px">${benefit('My Skills Book', 'The General Skills Book on their phone: Bronze, Silver and Gold for every skill, Levels 1–4, in case the book goes missing.')}${benefit('Road to the Finals & league tables', 'Live results, the National League Table by subdivision and who is on course for the National Finals.')}${benefit('Training League', 'The table and every gymnast’s NGL Profile Card ratings, updated all season.')}</div>`;
   },
   async licence(p){
-    return noFeeCard(p, 'the Family Hub for your parents. Competitions, rules, results and the Training League are open to every club', '<a class="btn ghost" href="#/competitions">Reserve competition places</a>');
+    return noFeeCard(p, '', '<a class="btn ghost" href="#/competitions">Reserve competition places</a>');
   }
 };
 

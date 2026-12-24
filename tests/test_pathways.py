@@ -70,19 +70,19 @@ def test_preschool_no_licence_fee_for_new_club(account):
 
 
 # ---------- the book gateway (js/gate.js, 15 Dec 2026) ----------
-LOCKED = ["preschool/teach", "preschool/families", "schools/teach/secondary", "schools/compete", "schools/families", "recreational/families", "general/families"]
+LOCKED = ["preschool/teach", "preschool/families", "schools/teach/secondary", "schools/compete", "schools/families", "recreational/families"]
 
 
 def test_new_club_sees_every_tool_locked(account):
-    """A real new club with no orders: every tool shows the lock and the shop button, and My club shows no family codes."""
+    """A real new club with no orders: every tool shows the lock and the shop button, and My club shows only the General League code (open to every club since 24 Dec 2026, for results)."""
     pg = account["page"]
     for r in LOCKED:
         pg.route("#/programmes/" + r)
         pg.p.wait_for_selector(f"#page [data-gate={r.split('/')[0]}]", timeout=20000)
         assert pg.p.locator("#page [data-gate] a[href='#/shop']").count() == 1, r
     pg.route("#/club")
-    pg.p.wait_for_function("document.querySelectorAll('#page [data-gate]').length === 4", timeout=30000)
-    assert pg.p.locator("#page [data-act=fam-qr]").count() == 0
+    pg.p.wait_for_function("document.querySelectorAll('#page [data-gate]').length === 3", timeout=30000)
+    assert pg.p.locator("#page [data-act=fam-qr]").count() == 1
 
 
 def test_new_club_keeps_rotation_planner_and_open_pages(account):
