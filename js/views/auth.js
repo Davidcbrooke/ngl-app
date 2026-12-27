@@ -9,9 +9,9 @@ const shell = (inner) => `<div class="auth"><div><div class="box">
   <p class="foot">Exclusively for British Gymnastics Clubs · <a style="color:#fff" href="#" data-parent>I’m a parent</a> · <a style="color:#fff" href="?demo#/home">Look around with sample data</a></p></div></div>`;
 const field = (id, label, type = 'text', extra = '') => `<label class="field"><span>${label}</span><input id="${id}" type="${type}" ${extra}></label>`;
 
-export function showAuth(mode = 'login', msg = ''){
+export function showAuth(mode = 'login', msg = '', lead = ''){
   const root = document.getElementById('authRoot');
-  if (mode === 'register') root.innerHTML = shell(`<h1>Register your club</h1><p class="lead">Free for British Gymnastics clubs. One login for every NGL programme.</p>
+  if (mode === 'register') root.innerHTML = shell(`<h1>Register your club</h1><p class="lead">${lead ? esc(lead) : 'Free for British Gymnastics clubs. One login for every NGL programme.'}</p>
     <form id="f">${field('name', 'Club name', 'text', 'required autocomplete="organization"')}${field('contact', 'Your name', 'text', 'required autocomplete="name"')}
     ${field('bg', 'BG club number (optional)')}${field('email', 'Club email (this is your login)', 'email', 'required autocomplete="email"')}
     ${field('pw', 'Password (8 characters or more)', 'password', 'required minlength="8" autocomplete="new-password"')}

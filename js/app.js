@@ -77,8 +77,8 @@ async function start(){
   if (needGate() && !q0.has('jgsync')) return showGate();                 // phones: download the app first (not for the JustGo sync tab)
   let pend = ''; try { pend = localStorage.getItem('ngl.pending') || ''; } catch (_) {}
   const qa = fam.hasArrival(q0) ? q0 : new URLSearchParams(pend);
-  // The website's Club Login (?club) and "Register your club" (#register): always the club side, whatever family codes are saved here
-  const famPage = location.hash.startsWith('#/family'), reg = location.hash === '#register', clubLink = (q0.has('club') && !famPage) || reg;
+  // The website's Club Login (?club), "Register your club" (#register), "reserve places" (#book-general) and Club Support (#support): always the club side, whatever family codes are saved here
+  const famPage = location.hash.startsWith('#/family'), reg = location.hash === '#register', book = location.hash === '#book-general', support = location.hash === '#support', clubLink = (q0.has('club') && !famPage) || reg || book || support;
   if (!clubLink && fam.hasArrival(qa) && await fam.arrive(qa)) return fam.showFamily();
   // The website's Parent Login (?parent): the family Home (welcome, code box, saved programmes), even when a club is logged in here
   if (q0.has('parent') && !clubLink) return fam.showFamily();
@@ -96,7 +96,7 @@ async function start(){
     if (location.hash.startsWith('#/judge') || (who0 === 'judge' && !u && !clubLink)) return (await import('./views/judge.js')).showJudge();
     if (!u) { let who = ''; try { who = localStorage.getItem('ngl.who') || ''; } catch (_) {}
       if (q0.has('join')) { history.replaceState(null, '', location.pathname); return showAuth('register'); }   // "Find out how to join": club sign-up
-      if (clubLink) return showAuth(reg ? 'register' : 'login');
+      if (clubLink) return showAuth(reg || book ? 'register' : 'login', '', book ? 'Create your free account to see the 2027 competitions and reserve your places. One login for every NGL programme.' : '');
       if (fam.isParent()) return fam.showFamily();
       return who === 'club' ? showAuth() : showWelcome(); }   // first screen: Club or Parent
   }
@@ -111,6 +111,7 @@ async function start(){
   const who = CTX.staffOnly ? ((CTX.admin && CTX.admin.name) || c.email) : (c.contact || c.name || '');
   $('#who').innerHTML = `<span>${esc(who)}</span><div class="av">${esc(who.split(' ').map(w => w[0]).join('').slice(0, 2))}</div><button class="btn sm ghost" data-act="signout">${MODE === 'demo' ? 'Leave sample data' : 'Log out'}</button>`;
   if (ENV === 'sandbox') { $('#sandbox').hidden = false; $('#sandbox').textContent = 'SANDBOX · ' + (MODE === 'demo' ? 'sample data' : 'test database'); }
+  if (book || support) history.replaceState(null, '', location.pathname + location.search + (book ? '#/competitions' : '#/better'));   // logged in: straight to what the website link promised
   window.NGL_RENDER = render;
   window.NGL_ONHASH = () => { render(); window.scrollTo(0, 0); };
   window.addEventListener('hashchange', window.NGL_ONHASH);

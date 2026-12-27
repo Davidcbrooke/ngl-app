@@ -77,7 +77,7 @@ def test_register_link_opens_the_form_for_a_new_visitor(browser, base_url):
 
 
 def test_download_page_log_in_button_works_with_a_hash(browser, base_url):
-    for hash_ in ("#book-general", "#support", ""):
+    for hash_ in ("#/competitions", ""):
         ctx = browser.new_context(service_workers="block")
         ctx.add_init_script(REAL)
         p = ctx.new_page()
@@ -86,3 +86,29 @@ def test_download_page_log_in_button_works_with_a_hash(browser, base_url):
         p.wait_for_selector("#authRoot .auth", timeout=20000)
         assert p.locator(".land").count() == 0
         ctx.close()
+
+
+def test_website_links_skip_the_download_page_for_a_new_visitor(browser, base_url):
+    # "Find out more & reserve places", Club Support's "Log in to the NGL Club Hub" and the Judging Portal (27 Dec 2026)
+    for kw in ({}, {"user_agent": IPHONE, "viewport": {"width": 390, "height": 844}}):
+        for hash_, sel in (("#book-general", "#authRoot #contact"), ("#support", "#authRoot #pw"), ("#/judge", "text=Judging Pathway")):
+            ctx = browser.new_context(service_workers="block", **kw)
+            ctx.add_init_script(REAL)
+            p = ctx.new_page()
+            p.goto(base_url + "?db=test" + hash_)
+            p.wait_for_selector(sel, timeout=20000)
+            assert p.locator(".land").count() == 0
+            if hash_ == "#support":
+                assert p.locator("#contact").count() == 0      # the login, not the sign-up form
+            ctx.close()
+
+
+def test_website_links_open_the_right_page_when_logged_in(account):
+    p, b = account["page"].p, account["page"].base + "?db=test"
+    for hash_, want in (("#book-general", "#/competitions"), ("#support", "#/better")):
+        p.goto("about:blank")
+        p.goto(b + hash_)
+        p.wait_for_selector("#page h1", timeout=20000)
+        assert p.evaluate("location.hash") == want
+    p.goto(b + "#/home")
+    p.wait_for_selector("#page h1", timeout=20000)

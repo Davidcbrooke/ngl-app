@@ -23,7 +23,7 @@ window.addEventListener('appinstalled', () => { installed = true; deferredPrompt
 export function needGate(){
   const q = new URLSearchParams(location.search);
   if (q.has('gate')) return true;
-  if (location.hash === '#register') return false;   // the website's "Register your club": straight to the form, on phones too
+  if (['#register', '#book-general', '#support'].includes(location.hash) || /^#\/judge(\/|$)/.test(location.hash)) return false;   // the website's club and judging links: straight there, on phones too
   if (q.has('parent') && !isMobile) return false;   // Parent Login on a computer: straight to the code screen
   if (isStandalone || MODE === 'demo' || navigator.webdriver) return false;
   let ok = false; try { ok = localStorage.getItem('ngl.browser') === '1'; } catch (_) {}   // chose "Log in" here before
