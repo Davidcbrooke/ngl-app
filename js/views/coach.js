@@ -24,7 +24,7 @@ export async function showCoach(){
     let html; try { html = await rec.render(P, 'teach', tab); }
     catch (e) { console.error(e); html = sorry('That didn’t load', 'Check your internet connection and open the link again.'); }
     if (mine !== seq) return;
-    page.innerHTML = `<h1>${TITLES[tab]}</h1>${html}`; document.title = TITLES[tab] + ' · ' + club.name;
+    page.innerHTML = `<h1 class="coach-h1">${TITLES[tab]}</h1>${html}`; document.title = TITLES[tab] + ' · ' + club.name;
     document.dispatchEvent(new CustomEvent('ngl:rendered'));
   };
   window.NGL_RENDER = render;

@@ -401,3 +401,4 @@ a.card:hover{border-color:#cfcde3}.nav a{color:#dcdcf2}.nav a.on{color:var(--nav
 /* The coach link: the page on its own, no menu */
 .coach .app{display:block}.coach .side{display:none}.coach .page{margin:0 auto}.coach .top{padding:10px 16px}.coach-club b,.coach-club small{display:block}.coach-club small{color:var(--muted)}
 .chips+.bbgrid{margin-top:10px}
+.coach-h1{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}   /* read out by screen readers; each screen shows its own heading */

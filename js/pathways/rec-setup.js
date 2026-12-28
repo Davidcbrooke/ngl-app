@@ -169,9 +169,9 @@ function s1(){
     return `<div class="rs-bx" style="order:${k};background:${COLOURS[k][1]};color:${dark(k)}"><h3>${COLOURS[k][0]}</h3><div class="n" data-prev="${c}">${esc(g.map[c])}</div></div>`; }).join('')}</div></div></div>${list()}`;
 }
 function weeksBox(){
-  const t = W.g.term, w = t.start ? termWeeks(t) : [], now = termNow(W.club.recTerm || {}) || {}, wait = now === W.club.recTerm && now.next, later = W.set && termRunning(now) && now.start !== t.start && t.start && dayNo(new Date()) < anchorNo(t.start);
+  const t = W.g.term, w = t.start ? termWeeks(t) : [], now = termNow(W.club.recTerm || {}) || {}, wait = now === W.club.recTerm && now.next, half = w.find(x => x.half), mid = half && w.find(x => !x.half && x.from < half.from && x.to > half.to), later = W.set && termRunning(now) && now.start !== t.start && t.start && dayNo(new Date()) < anchorNo(t.start);
   return `${w.length ? `<div class="rs-weeks" tabindex="0" role="region" aria-label="Your term, week by week">${w.map(x => x.half ? `<div class="wH"><b>Off</b>${dd(x.from)}<br>to ${dd(x.to)}</div>` : `<div class="w${letterFor(x.wk, t.weeks)}"><b>${x.wk} · ${letterFor(x.wk, t.weeks)}</b>${dd(x.from)}<br>${x.wk > t.weeks - 2 ? 'Assessment' : 'to ' + dd(x.to)}</div>`).join('')}</div>` : ''}
-    ${t.start && weekendStart(t.start) ? '<p class="rs-note">Term starts at the weekend, so weeks count from that day. Every class has its first lesson in Week 1.</p>' : ''}
+    ${t.start && weekendStart(t.start) ? `<p class="rs-note">Term starts at the weekend, so weeks count from that day. Every class has its first lesson in Week 1.${mid ? ` Half term falls inside Week ${mid.wk}: weekend classes have it before the break, weekday classes after.` : ''}</p>` : ''}
     ${later ? '<p class="rs-note">Your current term carries on until it finishes, then this one takes over.</p>' : wait ? `<p class="rs-note">Next term is already set: ${longDay(now.next.start)}, ${now.next.weeks} weeks. It takes over by itself when this term finishes.</p>` : ''}`;
 }
 function s2(){
