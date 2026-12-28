@@ -70,6 +70,7 @@ async function render(){
 
 async function start(){
   const q0 = new URLSearchParams(location.search), fam = await import('./views/family.js');
+  if (q0.has('coach')) return (await import('./views/coach.js')).showCoach();   // a club's coach link: no login, no download page
   // Came from an old family site or a club's QR code: keep what it brought (also on the phone, for Android's installed app)
   if (fam.hasArrival(q0)) { try { localStorage.setItem('ngl.pending', location.search); } catch (_) {} }
   if (q0.get('judge') === 'invite') { try { localStorage.setItem('ngl.judgeInvite', JSON.stringify({clubId: q0.get('jc') || '', club: q0.get('jn') || '', email: q0.get('je') || '', name: q0.get('jp') || ''})); localStorage.setItem('ngl.who', 'judge'); } catch (_) {}

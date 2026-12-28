@@ -140,11 +140,12 @@ def test_rec_groups_are_built_from_classes(page):
     harness(page)
     page.p.locator("#weekTable tr:has(td.group-cell:text-is('Orange')) .session-chip").first.click()
     assert toast(page, "This group is built from your Recreational classes")
-    page.p.wait_for_selector("#recView .rc-slot")
-    assert page.p.locator("#recView .rc-slot").count() == 3
-    assert "✓ Every group does every piece" in page.p.inner_text("#recView")
-    # one more group in the 4pm class: a 4th colour row (Red, Rotation B) appears on the planner
-    page.p.select_option("#recView .rc-slot[data-id=rc1] [data-rc=groups]", "4")
+    page.p.wait_for_selector("#recView .rs-steps")
+    page.p.click("#recView .rs-steps button >> nth=2")
+    assert page.p.locator("#recView [data-rs=openset]").count() == 3
+    # one more group in the 4pm class: a 4th colour row (Red, Rotation B) appears on the planner once it's saved
+    page.p.click("#recView [data-rs=openset] >> nth=0"); page.p.click("#recView [data-rs=groups][data-i='0'][data-v='4']")
+    page.p.click("#recView [data-rs=save]"); assert toast(page, "Saved")
     page.p.click("#rpRoot .sub a[data-tab=planner]")
     red_mon = page.p.locator("#weekTable tr:has(td.group-cell:text-is('Red')) td.day-cell").first
     assert red_mon.locator(".session-chip").count() == 10      # 4pm (now) + 5pm
@@ -322,7 +323,7 @@ def test_route_rec_guard_goes_to_recreational(page):
     page.p.wait_for_selector("#weekTable")
     page.p.locator("#weekTable tr:has(td.group-cell:text-is('Orange')) .session-chip").first.click()
     page.p.wait_for_function("location.hash === '#/tools/rotation/recreational'", timeout=5000)
-    page.p.wait_for_selector("#recView .rc-slot")
+    page.p.wait_for_selector("#recView .rs-steps")
 
 
 # ---------------------------------------------------------------- start a new term

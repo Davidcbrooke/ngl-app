@@ -122,28 +122,6 @@
 .rotp .rc-card p{line-height:1.5;margin:0 0 10px}
 .rotp .rc-note{font-size:13px!important;color:var(--muted)!important}
 .rotp .rc-warn{color:var(--red)}
-.rotp .rc-slot{display:grid;grid-template-columns:2fr 1fr .8fr auto;gap:10px;align-items:end;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--rp-paper)}
-.rotp .rc-f label{display:block;font-size:12px;font-weight:700;color:var(--navy);margin-bottom:3px}
-.rotp .rc-f select,.rotp .rc-f input,.rotp .rc-map select,.rotp .rc-pat select{width:100%;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;font:inherit;font-size:14px;background:#fff}
-.rotp .rc-del{background:#fff;border:1.5px solid var(--line);border-radius:99px;padding:8px 12px;font-size:13px;cursor:pointer;color:var(--muted);min-height:38px}
-.rotp .rc-names{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
-.rotp .rc-g{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 10px}
-.rotp .rc-g i{width:12px;height:12px;border-radius:50%;display:inline-block}
-.rotp .rc-g input{border:0;width:90px;font-size:13px;outline:none;font:inherit}
-.rotp .rc-g small{font-size:11px;color:var(--muted);font-weight:700}
-.rotp .rc-slot .rc-note{grid-column:1/-1;margin:0}
-.rotp .rc-days{display:flex;flex-wrap:wrap;gap:4px}
-.rotp .rc-day{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:6px 8px;font-size:13px;font-weight:700;cursor:pointer;color:var(--navy);min-height:36px}
-.rotp .rc-day.on{background:var(--navy);border-color:var(--navy);color:#fff}
-@media(max-width:640px){.rotp .rc-daysf{grid-column:1/-1}.rotp .rc-slot{grid-template-columns:1fr 1fr}}
-.rotp .rc-map{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;align-items:center;margin-bottom:8px;font-size:14px;color:var(--navy)}
-.rotp .rc-patwrap{overflow-x:auto;margin:10px 0}
-.rotp .rc-pat{border-collapse:collapse;font-size:14px;min-width:760px;width:100%}
-.rotp .rc-pat th{text-align:left;color:var(--navy);font-size:12px;text-transform:uppercase;letter-spacing:.04em;padding:4px}
-.rotp .rc-pat .rc-sub th{font-weight:600;color:#6b6890;text-transform:none}
-.rotp .rc-pat td{padding:3px 4px;white-space:nowrap;border:0}
-.rotp .rc-pat td.rc-wk2{border-left:3px solid var(--line);padding-left:8px}
-.rotp .rc-pat select{min-width:92px;padding:6px}
 .rotp .rc-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
 
 /* in-tool NGL Admin: sponsors and ideas */

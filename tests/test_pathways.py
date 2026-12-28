@@ -110,7 +110,7 @@ def test_only_a_paid_book_order_unlocks(page):
 
 
 # ---------- Recreational ----------
-@pytest.mark.parametrize("tab", ["", "/teach", "/teach/plan", "/teach/warmups", "/teach/club", "/awards", "/compete", "/families", "/licence"])
+@pytest.mark.parametrize("tab", ["", "/teach", "/teach/plan", "/teach/warmups", "/teach/setup", "/teach/rotations", "/teach/club", "/awards", "/compete", "/families", "/licence"])
 def test_recreational_tabs_open(page, tab):
     page.go(f"#/programmes/recreational{tab}", demo="books")
     page.p.wait_for_timeout(1500)
@@ -132,7 +132,8 @@ def test_recreational_lesson_plan_ladder(page):
 
 def test_recreational_run_your_class(page):
     page.go("#/programmes/recreational/teach", demo="books")
-    page.p.click("[data-act=rec-run-set][data-k=startCode] >> nth=0", timeout=20000)
+    page.p.click("[data-act=rec-run-set][data-k=cls] >> nth=0", timeout=20000)          # the class's own rotation order and times
+    page.p.click("[data-act=rec-run-set][data-k=gi] >> nth=0")
     page.p.click("[data-act=rec-run-start]")
     page.p.wait_for_selector(".stephead >> text=Warm-up", timeout=10000)
     page.p.click("[data-act=rec-run-next]")

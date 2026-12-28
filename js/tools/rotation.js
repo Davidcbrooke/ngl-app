@@ -8,7 +8,9 @@
 //     NGL Admin → Rotation Planner clubs reads and imports; the public copy families and the stream page read at
 //     rotaLive/{uid} = {json, clubName, term, updatedAt}; sponsor logos rotaSponsors/{id} = {id, image, name, w, h, addedAt};
 //     ideas rotaFeedback/{id} = {message, name, clubName, email, uid, submittedAt, status}.
-//   - Recreational licence = clubs/{uid}.licences.recreational.status 'live'; term = clubs/{uid}.recTerm (the club plan);
+//   - Recreational: open to clubs whose Recreational award books are paid for (js/gate.js) or with an older 'live' licence.
+//     Set up in one place, js/pathways/rec-setup.js (this planner's Recreational tab shows the same screens); the rules for
+//     who goes where are in js/pathways/rec-rotation.js; term = clubs/{uid}.recTerm; coach link = clubs/{uid}.recCoach;
 //     Pre-School term plan = clubs/{uid}.plans.preschool (engine: preschool/data.js, window.NGLPS).
 //   - ?demo: a realistic sample club, every change in memory, nothing is ever written.
 //   - No emoji (DESIGN.md): icons are line SVGs. Native confirm()/alert() are app dialogs with the same words.
@@ -17,6 +19,9 @@ import api, { MODE } from '../data.js';
 import { esc, toast, modal, head } from '../ui.js';
 import { APPACTS } from '../admin-registry.js';
 import { loadScript } from '../pathways/index.js';
+import { openPaths } from '../gate.js';
+import { COLOURS as REC_COLOURS, PIECES as REC_PIECES, RULES as REC_RULES, hasPiece, classDays as cDays, patternFor, sessionsFor, areaFor, classesFrom, usualLen } from '../pathways/rec-rotation.js';
+import * as recSetup from '../pathways/rec-setup.js';
 import { termPos, termNow, termRunning, termWeeks, letterFor, weekendStart, anchorNo, halfMonday, dayNo, isoOf } from '../term-dates.js';
 
 const LIVE_DB = MODE !== 'demo';
@@ -88,7 +93,7 @@ let selectedLocColour = '#4a90d9';
 let mobDayIdx = 1;
 let sponsorList = [];
 let totalsSortCol = null, totalsSortDir = 'desc';
-const S = {loaded: null, tab: 'planner', err: '', admin: null, canAdmin: false, status: '', unsub: null,
+const S = {loaded: null, at: 0, recOpen: false, liveBack: '', tab: 'planner', err: '', admin: null, canAdmin: false, status: '', unsub: null,
   adminClubs: null, demoFeedback: null, mounted: null, lastJson: '', syncToast: false};
 
 const wired = () => location.hash.startsWith('#/tools');
@@ -108,7 +113,7 @@ function demoClub(c){
   const y = new Date().getFullYear(), st = demoMondayWeeksAgo(4);
   return {...c, name: c.name || 'SAADI Gymnastics', contact: c.contact || 'Dave Brooke', email: c.email || 'demo@club.example',
     licences: {recreational: {status: 'live'}},
-    recTerm: {start: st, weeks: 14, halfTerm: '', classLen: 60, pieces: {VT: 'table', BM: 'beam', BA: 'bars', FT: 'fasttrack'}},
+    recTerm: c.recTerm || {start: st, weeks: 14, halfTerm: '', classLen: 60, pieces: {VT: 'table', BM: 'beam', BA: 'bars', FT: 'fasttrack'}},
     plans: {preschool: {club: c.name || 'SAADI Gymnastics', startWeek: 1, seasonal: false, terms: [{name: 'This term ' + y, start: st, weeks: 14, half: 7}]}}};
 }
 function demoData(){
@@ -147,16 +152,10 @@ const demoFeedbackList = () => [
 // ================================================================
 // NGL RECREATIONAL: groups built from the club plan (Programmes → Recreational)
 // ================================================================
-const REC_RULES = {45:{warm:8, cool:4}, 60:{warm:10, cool:5}, 75:{warm:10, cool:5}};
-const REC_WEEK_A = ['FF','VT','BM'], REC_WEEK_B = ['BF','BA','FT'];
-const REC_PIECES = {FF:'Forward floor', BF:'Backward floor', VT:'Vault', BM:'Beam', BA:'Bars', FT:'Fast Track'};
-const REC_COLOURS = [['Orange','#F28C28'],['Yellow','#F5C518'],['Blue','#2F80ED'],['Red','#E5383B'],['Green','#2EAD5B'],['Purple','#8E44AD']];
-const REC_LOCS = [['FLOOR','#4a90d9'],['FORWARD FLOOR','#4a90d9'],['BACKWARD FLOOR','#2c6fb8'],['VAULT','#5cb85c'],['BEAM','#e8914f'],['BARS','#7b68ee'],['FAST TRACK','#d9534f']];
+const REC_ORDER = ['FF','BF','VT','BM','BA','FT'];
 const REC_MAP = {warm:'FLOOR', FF:'FORWARD FLOOR', BF:'BACKWARD FLOOR', VT:'VAULT', BM:'BEAM', BA:'BARS', FT:'FAST TRACK'};
-const REC_MAX = 3;   // groups per rotation
-
-// The club's Recreational licence (was CLUB.rec {status:'active', expires} on the old hub)
-function recActive(){ const r = CLUB && CLUB.licences && CLUB.licences.recreational; return !!(r && r.status === 'live'); }
+// Recreational is open once the club's award books are paid for, or with an older Recreational licence
+function recActive(){ const r = CLUB && CLUB.licences && CLUB.licences.recreational; return S.recOpen || !!(r && r.status === 'live'); }
 function recTerm(){
   const t = termNow((CLUB && CLUB.recTerm) || {}) || {};   // next term takes over on its own when this one finishes
   return {start:t.start || '', weeks:+t.weeks || 14, halfTerm:t.halfTerm || '', classLen:+t.classLen || 60,
@@ -165,7 +164,7 @@ function recTerm(){
 // Which week of the club's term is it? Half term doesn't count.
 function recWeekInfo(t, today){
   today = today || new Date();
-  if(!t.start) return {letter:null, label:'Add your term dates in your club plan to switch weeks automatically'};
+  if(!t.start) return {letter:null, label:'Add your term dates in Set up to switch weeks automatically'};
   const {wk, half} = termPos(t, today);
   if(half) return {letter:null, label:'Half term'};
   if(wk < 1) return {letter:'A', label:'Term starts ' + new Date(t.start + 'T00:00:00').toLocaleDateString('en-GB', {day:'numeric', month:'long'})};
@@ -179,9 +178,18 @@ function recSettings(){
   if(!DATA.rec.map.cool) DATA.rec.map.cool = DATA.rec.map.warm;
   return DATA.rec;
 }
+// The areas this club's Recreational classes use are on its list of locations. Only the names in use are added, and none are ever removed.
+const REC_CAT = {FF:'Floor', BF:'Floor', warm:'Floor', cool:'Floor', VT:'Vault', BM:'Beam', BA:'Bars', FT:'Tumble / Track'};
+function recArea(name, code){
+  const want = String(name || '').trim().toLowerCase(), have = DATA.locations.find(l => String(l.name).trim().toLowerCase() === want);
+  if(have) return have.name;
+  DATA.locations.push({id:genId(), name:String(name).trim(), category:REC_CAT[code], colour:LOC_COLOURS[REC_CAT[code]]});
+  return String(name).trim();
+}
 function recEnsureLocations(){
-  const have = new Set(DATA.locations.map(l => l.name));
-  REC_LOCS.forEach(([n, c]) => { if(!have.has(n)) DATA.locations.push({id:genId(), name:n, category:n.includes('FLOOR') ? 'Floor' : 'Other', colour:c}); });
+  const R = recSettings(), has = hasPiece(recTerm().pieces);
+  ['warm','cool',...REC_ORDER.filter(has)].forEach(c => recArea(R.map[c], c));
+  Object.values(R.warmBy || {}).forEach(n => { if(n) recArea(n, 'warm'); });
 }
 // Rebuild the Recreational groups and their sessions. Rotation A = Rotation Week A apparatus
 // in Week A; Rotation B does the other set, and they swap each week (stored as locationB).
@@ -193,38 +201,22 @@ function applyRec(){
   if(!recActive()) return;
   const R = recSettings(); if(!R.classes.length) return;
   recEnsureLocations();
-  const t = recTerm(), map = R.map;
-  const has = c => !['VT','BM','BA'].includes(c) || t.pieces[c] !== 'none';
-  const setA = REC_WEEK_A.filter(has), setB = REC_WEEK_B.filter(has);
-  const rots = (set, j, start, len, rl) => {
-    const teach = len - rl.warm - rl.cool, n = set.length, base = Math.floor(teach / n), out = [];
-    let at = start + rl.warm;
-    for(let r = 0; r < n; r++){ const d = r === n - 1 ? teach - base * (n - 1) : base; out.push({code:set[(j + r) % n], at, d}); at += d; }
-    return out;
-  };
+  const t = recTerm();
   R.classes.slice().sort((a, b) => a.start - b.start).forEach(c => cDays(c).forEach(day => {
-    const len = cLen(c, t), rl = cRule(c, t);
     for(let gi = 0; gi < Math.min(6, +c.groups || 0); gi++){
-      const [cname, hex] = REC_COLOURS[gi], rotA = gi < REC_MAX, j = rotA ? gi : gi - REC_MAX;
+      const [cname, hex] = REC_COLOURS[gi];
       // one row per colour: every class's Orange group sits on the Orange row, one after the other
       const id = `rec_${gi}`;
       let g = DATA.groups.find(x => x.id === id);
-      if(!g){ g = {id, name:cname, section:'recreational', colour:hex, days:[], rec:true, rotation:rotA ? 'A' : 'B'}; DATA.groups.push(g); }
+      if(!g){ g = {id, name:cname, section:'recreational', colour:hex, days:[], rec:true, rotation:gi < 3 ? 'A' : 'B'}; DATA.groups.push(g); }
       if(!g.days.includes(day)) g.days.push(day);
       const nm = (c.names && c.names[gi]) || '';
-      const pat = recPattern(gi, has);
-      const wk1 = pat ? rots(pat.A, 0, c.start, len, rl) : rots(rotA ? setA : setB, j, c.start, len, rl);
-      const wk2 = pat ? rots(pat.B, 0, c.start, len, rl) : rots(rotA ? setB : setA, j, c.start, len, rl);
-      const warmLoc = (R.warmBy && R.warmBy[gi]) || map.warm, coolLoc = map.cool || map.warm;
-      const L = [{location:warmLoc, start_min:c.start, duration:rl.warm, title:nm ? nm + ' · Warm-up' : 'Warm-up', shared:true}];
-      for(let r = 0; r < Math.max(wk1.length, wk2.length); r++){
-        const a = wk1[r] || wk1[wk1.length - 1], b = wk2[r] || wk2[wk2.length - 1];
-        // when the two weeks have different numbers of rotations (no bars, say) the timings differ: keep week 1's
-        const s = {location:map[a.code], start_min:a.at, duration:a.d, title:''};
-        if(map[b.code] !== map[a.code]) s.locationB = map[b.code];
-        L.push(s);
-      }
-      L.push({location:coolLoc, start_min:c.start + len - rl.cool, duration:rl.cool, title:'Cool-down', shared:true});
+      const L = sessionsFor(c, gi, R, t).map(x => {
+        const s = {location:areaFor(R, gi, x.code), start_min:x.start, duration:x.d, title:x.code === 'warm' ? (nm ? nm + ' · Warm-up' : 'Warm-up') : x.code === 'cool' ? 'Cool-down' : ''};
+        if(x.codeB && areaFor(R, gi, x.codeB) !== s.location) s.locationB = areaFor(R, gi, x.codeB);
+        if(!x.codeB) s.shared = true;
+        return s;
+      });
       DATA.sessions[day][id] = (DATA.sessions[day][id] || []).concat(L).sort((a, b) => a.start_min - b.start_min);
     }
   }));
@@ -232,56 +224,45 @@ function applyRec(){
   DATA.groups = DATA.groups.filter(g => !g.rec).concat(recG);
   recG.forEach(g => g.days.sort((a, b) => DAYS.indexOf(a) - DAYS.indexOf(b)));
 }
-// The club's own rotation pattern for a group (Week A and Week B), if it has set one
-function recPattern(gi, has){
-  const p = DATA.rec && DATA.rec.pattern && DATA.rec.pattern[gi];
-  if(!p || !Array.isArray(p.A) || !Array.isArray(p.B)) return null;
-  const A = p.A.filter(c => REC_PIECES[c] && (!has || has(c))), B = p.B.filter(c => REC_PIECES[c] && (!has || has(c)));
-  return A.length && B.length ? {A, B} : null;
-}
-// The NGL standard pattern, for filling in the grid
-function recStdPattern(gi){
-  const rotA = gi < REC_MAX, j = rotA ? gi : gi - REC_MAX, turn = set => set.map((_, r) => set[(j + r) % set.length]);
-  return {A:turn(rotA ? REC_WEEK_A : REC_WEEK_B), B:turn(rotA ? REC_WEEK_B : REC_WEEK_A)};
-}
 const REC_KEYS = [['FORWARD','FF'],['BACKWARD','BF'],['VAULT','VT'],['BEAM','BM'],['BAR','BA'],['FAST','FT'],['TRACK','FT'],['TRAMP','FT']];
 const recCodeOf = loc => { const u = String(loc || '').toUpperCase(); const k = REC_KEYS.find(([w]) => u.includes(w)); return k ? k[1] : null; };
 // Rows brought across from the old planner that are named after a colour (ORANGE, YELLOW…)
 function recOldColourRows(){
   return REC_COLOURS.map(([n], gi) => ({gi, g:DATA.groups.find(g => !g.rec && String(g.name).trim().toUpperCase() === n.toUpperCase())})).filter(x => x.g);
 }
-// Read the pattern, warm-up areas and piece locations from those rows
-function recCopyFromRows(){
-  const R = recSettings(), found = recOldColourRows(); let n = 0;
-  R.pattern = R.pattern || {}; R.warmBy = R.warmBy || {};
+// Read the pattern, warm-up areas and piece locations from those rows, for the set-up guide
+export function recFromOldRows(){
+  const found = recOldColourRows(), out = {n:0, names:found.map(x => x.g.name), pattern:{}, warmBy:{}, map:{}};
   found.forEach(({gi, g}) => {
     const day = DAYS.find(d => (DATA.sessions[d] && DATA.sessions[d][g.id] || []).length); if(!day) return;
     const L = DATA.sessions[day][g.id].slice().sort((a, b) => a.start_min - b.start_min);
     let i = 0; while(i < L.length && !recCodeOf(L[i].location)) i++;
     if(i >= L.length) return;
-    if(i > 0) R.warmBy[gi] = L[i - 1].location;
+    if(i > 0) out.warmBy[gi] = L[i - 1].location;
     const A = [], B = [];
     for(; i < L.length && A.length < 3 && recCodeOf(L[i].location); i++){
       const s = L[i], a = recCodeOf(s.location), b = recCodeOf(s.locationB || s.location);
-      A.push(a); B.push(b); R.map[a] = s.location; if(s.locationB) R.map[b] = s.locationB;
+      A.push(a); B.push(b); out.map[a] = s.location; if(s.locationB) out.map[b] = s.locationB;
     }
-    if(i < L.length && !recCodeOf(L[i].location) && L[i].start_min === L[i - 1].start_min + L[i - 1].duration) R.map.cool = L[i].location;
-    if(A.length){ R.pattern[gi] = {A, B}; n++; }
+    if(i < L.length && !recCodeOf(L[i].location) && L[i].start_min === L[i - 1].start_min + L[i - 1].duration) out.map.cool = L[i].location;
+    if(A.length){ out.pattern[gi] = {A, B}; out.n++; }
   });
-  const w = Object.values(R.warmBy); if(w.length) R.map.warm = w[0];
-  return n;
+  const w = Object.values(out.warmBy); if(w.length) out.map.warm = w[0];
+  return out;
 }
-// A class can have its own length and warm-up/cool-down (a 45-minute pre-school class, say); otherwise the club plan's
-function cLen(c, t){ return +(c && c.len) || (t || recTerm()).classLen; }
-function cRule(c, t){ const L = cLen(c, t), d = REC_RULES[L] || REC_RULES[60];
-  return {warm:c && c.warm != null && c.warm !== '' ? +c.warm : d.warm, cool:c && c.cool != null && c.cool !== '' ? +c.cool : d.cool}; }
-// A class runs on one or more days (older saves had a single day)
-function cDays(c){ return (c.days && c.days.length ? c.days : [c.day || 'Monday']).slice().sort((a, b) => DAYS.indexOf(a) - DAYS.indexOf(b)); }
+export async function recDeleteOldRows(){
+  const rows = recOldColourRows(); if(!rows.length) return false;
+  if(!await ask(`Delete the old ${rows.map(x => x.g.name).join(', ')} rows from the Weekly Planner? Your Recreational groups built here stay.`, 'Delete')) return false;
+  const ids = new Set(rows.map(x => x.g.id));
+  DATA.groups = DATA.groups.filter(g => !ids.has(g.id));
+  DAYS.forEach(d => { if(DATA.sessions[d]) ids.forEach(id => delete DATA.sessions[d][id]); });
+  scheduleAutoSave(); return true;
+}
 function recGuard(groupId){
   const g = groupId && getGroupById(groupId);
   if(!g || !g.rec) return false;
   toast('This group is built from your Recreational classes');
-  go('rec');
+  recSetup.openAt(3); go('rec');
   return true;
 }
 // Week A / Week B follow the term dates for Recreational clubs
@@ -310,83 +291,19 @@ const recEsc = esc;
 function renderRec(){
   if(!recActive()){
     return `<div class="rc-wrap"><div class="card rc-card"><h2>NGL Recreational</h2>
-      <p>Clubs on the <b>NGL Recreational</b> programme can have their Recreational groups and rotations built here automatically from their club plan, switching Week A and Week B from their term dates.</p>
-      <p>Your other classes work exactly as before on the Weekly Planner.</p>
+      <p>Clubs on the <b>NGL Recreational</b> programme can have their Recreational groups and rotations built here automatically, switching Week A and Week B from their term dates.</p>
+      <p>It opens with your first paid order of Recreational award books. Your other classes work exactly as before on the Weekly Planner.</p>
       <p><a class="btn" href="#/programmes/recreational">Find out about NGL Recreational</a></p></div></div>`;
   }
-  const R = recSettings(), t = recTerm(), rule = REC_RULES[t.classLen] || REC_RULES[60], wi = recWeekInfo(t);
-  const locOpts = sel => DATA.locations.map(l => `<option ${l.name === sel ? 'selected' : ''}>${recEsc(l.name)}</option>`).join('');
-  const used = ['FF','BF','VT','BM','BA','FT'].filter(c => !['VT','BM','BA'].includes(c) || t.pieces[c] !== 'none');
-  const rows = R.classes.map(c => {
-    const end = c.start + cLen(c, t), cr = cRule(c, t);
-    const clash = R.classes.find(o => o !== c && cDays(o).some(d => cDays(c).includes(d)) && o.start < end && c.start < o.start + cLen(o, t));
-    const hh = String(Math.floor(c.start / 60)).padStart(2, '0') + ':' + String(c.start % 60).padStart(2, '0');
-    const id = esc(c.id);
-    return `<div class="rc-slot" data-id="${id}">
-      <div class="rc-f rc-daysf"><label>Days</label><div class="rc-days">${DAYS.map(d => `<button type="button" class="rc-day ${cDays(c).includes(d) ? 'on' : ''}" data-rc-day="${d}" aria-pressed="${cDays(c).includes(d)}">${d.slice(0,3)}</button>`).join('')}</div></div>
-      <div class="rc-f"><label for="rcs_${id}">Class starts</label><input id="rcs_${id}" type="time" step="300" data-rc="start" value="${hh}"></div>
-      <div class="rc-f"><label for="rcg_${id}">Groups</label><select id="rcg_${id}" data-rc="groups">${[1,2,3,4,5,6].map(n => `<option ${n === +c.groups ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
-      <button class="rc-del" data-rc-del>Remove</button>
-      <div class="rc-f"><label for="rcl_${id}">Length</label><select id="rcl_${id}" data-rc="len"><option value="">Club plan (${t.classLen} min)</option>${[30,45,60,75,90].map(n => `<option value="${n}" ${n === +c.len ? 'selected' : ''}>${n} min</option>`).join('')}</select></div>
-      <div class="rc-f"><label for="rcw_${id}">Warm-up (min)</label><input id="rcw_${id}" type="number" min="0" max="30" data-rc="warm" value="${c.warm != null ? c.warm : ''}" placeholder="${cr.warm}"></div>
-      <div class="rc-f"><label for="rcc_${id}">Cool-down (min)</label><input id="rcc_${id}" type="number" min="0" max="30" data-rc="cool" value="${c.cool != null ? c.cool : ''}" placeholder="${cr.cool}"></div>
-      <div class="rc-names">${Array.from({length:+c.groups}, (_, gi) => `<span class="rc-g"><i style="background:${REC_COLOURS[gi][1]}"></i><input data-rc-name="${gi}" aria-label="${REC_COLOURS[gi][0]} group name" value="${recEsc((c.names && c.names[gi]) || '')}" placeholder="${REC_COLOURS[gi][0]}"><small>Rotation ${gi < REC_MAX ? 'A' : 'B'}</small></span>`).join('')}</div>
-      <p class="rc-note">${fmtTime(c.start)} to ${fmtTime(end)} · warm-up ${cr.warm} min, cool-down ${cr.cool} min${clash ? ` <b class="rc-warn">Overlaps the ${fmtTime(clash.start)} class</b>` : ''}</p></div>`;
-  }).join('');
-  // Rotation pattern grid
-  const nG = Math.max(0, ...R.classes.map(c => +c.groups || 0));
-  const hasP = c => used.includes(c), cur = gi => recPattern(gi, hasP) || recStdPattern(gi);
-  const pOpts = sel => `<option value="">–</option>` + used.map(c => `<option value="${c}" ${c === sel ? 'selected' : ''}>${REC_PIECES[c]}</option>`).join('');
-  const warns = [];
-  for(let gi = 0; gi < nG; gi++){
-    const p = cur(gi), miss = used.filter(c => !p.A.includes(c) && !p.B.includes(c));
-    if(miss.length) warns.push(`${REC_COLOURS[gi][0]} never goes on ${miss.map(c => REC_PIECES[c]).join(', ')}`);
-  }
-  ['A','B'].forEach((w, wix) => [0,1,2].forEach(r => {
-    const seen = {};
-    for(let gi = 0; gi < nG; gi++){ const c = cur(gi)[w][r]; if(!c) continue;
-      if(seen[c] != null) warns.push(`Week ${wix + 1}, rotation ${r + 1}: ${REC_COLOURS[seen[c]][0]} and ${REC_COLOURS[gi][0]} are both on ${REC_PIECES[c]}`); else seen[c] = gi; }
-  }));
-  const oldRows = recOldColourRows(), custom = !!(R.pattern && Object.keys(R.pattern).length);
-  const patCard = nG ? `<div class="card rc-card"><h2>Your rotation pattern</h2>
-      <p>Which piece each group goes to in each rotation. ${custom ? 'This is <b>your club’s own pattern</b>.' : 'This is the <b>NGL standard pattern</b>. Change any box to match what your club runs.'} The Weekly Planner, the live screen and <b>Run your class</b> in the Hub all follow it.</p>
-      <div class="rc-patwrap"><table class="rc-pat"><thead><tr><th>Group</th><th>Warm-up</th><th colspan="3">Week A</th><th colspan="3">Week B</th></tr>
-        <tr class="rc-sub"><th></th><th></th><th>1st</th><th>2nd</th><th>3rd</th><th>1st</th><th>2nd</th><th>3rd</th></tr></thead><tbody>
-        ${Array.from({length:nG}, (_, gi) => { const p = cur(gi); return `<tr><td><span class="rc-g"><i style="background:${REC_COLOURS[gi][1]}"></i>${REC_COLOURS[gi][0]}</span></td>
-          <td><select data-rc-warm="${gi}" aria-label="${REC_COLOURS[gi][0]} warm-up area">${locOpts((R.warmBy && R.warmBy[gi]) || R.map.warm)}</select></td>
-          ${['A','B'].map(w => [0,1,2].map(r => `<td class="${w === 'B' && r === 0 ? 'rc-wk2' : ''}"><select data-rc-pat="${gi}|${w}|${r}" aria-label="${REC_COLOURS[gi][0]}, Week ${w}, rotation ${r + 1}">${pOpts(p[w][r])}</select></td>`).join('')).join('')}</tr>`; }).join('')}
-      </tbody></table></div>
-      ${warns.length ? `<p class="rc-warn">${warns.map(recEsc).join('<br>')}</p>` : '<p class="rc-note">✓ Every group does every piece, and no two groups are on the same piece at the same time.</p>'}
-      <div class="rc-btns">
-        ${oldRows.length ? `<button class="btn" data-rc-copy>Copy from my ${oldRows.map(x => recEsc(x.g.name)).join(', ')} rows</button>` : ''}
-        ${custom ? `<button class="btn ghost" data-rc-std>Go back to the NGL standard pattern</button>` : ''}
-        ${oldRows.length && custom ? `<button class="btn ghost" data-rc-delold>Delete the old ${oldRows.length} colour rows</button>` : ''}
-      </div></div>` : '';
-  return `<div class="rc-wrap">
-    <div class="card rc-card"><h2>Recreational classes</h2>
-      <p>Add a line for each class time, and tick the days it runs. The first 3 groups go on <b>Rotation A</b> and the rest on <b>Rotation B</b>. Each week the two rotations swap apparatus, and each group starts on a different piece. Groups are coloured Orange, Yellow, Blue, Red, Green, Purple; add names if you like.</p>
-      ${rows || '<p class="rc-note">No classes yet.</p>'}
-      <button class="btn" data-rc-add>+ Add a class</button></div>
-    ${patCard}
-    <div class="card rc-card"><h2>From your club plan</h2>
-      <p>Classes are <b>${t.classLen} minutes</b>: ${rule.warm} minutes warm-up, rotations, ${rule.cool} minutes cool-down. <b>This week:</b> ${recEsc(wi.label)}${wi.letter ? ` · ${weekName(wi.letter)}` : ''}.</p>
-      <div class="rc-btns" style="margin:4px 0 10px"><button class="btn ghost" data-act="rp-recprint">Print term sheet</button><span class="rc-note">Both rotation weeks, class times and the term calendar on one page. Save it as a PDF for a back-up.</span></div>
-      <p class="rc-note">Week A and Week B switch on their own from your term dates. For new dates, use <b>Start a new term</b> at the top. To change class length or apparatus, update your club plan in <a href="#/programmes/recreational/teach">Programmes → Recreational</a>.</p></div>
-    <div class="card rc-card"><h2>Where each piece is in your hall</h2>
-      <p class="rc-note">Forward and backward floor run at the same time (one group from each rotation), so they need two areas of floor.</p>
-      <div class="rc-map"><b>Warm-up</b><select data-rc-map="warm" aria-label="Warm-up">${locOpts(R.map.warm)}</select></div>
-      <div class="rc-map"><b>Cool-down</b><select data-rc-map="cool" aria-label="Cool-down">${locOpts(R.map.cool)}</select></div>
-      ${used.map(c => `<div class="rc-map"><b>${REC_PIECES[c]}</b><select data-rc-map="${c}" aria-label="${REC_PIECES[c]}">${locOpts(R.map[c])}</select></div>`).join('')}</div>
-  </div>`;
+  return recSetup.html();
 }
-function refreshRec(){ const v = document.getElementById('recView'); if (v) v.innerHTML = renderRec(); }
 // ================================================================
 // RECREATIONAL TERM SHEET: one A4 landscape page for the whole term
 // ================================================================
 function recPrintSheet(){
   const R = recSettings(), t = recTerm(), rule = REC_RULES[t.classLen] || REC_RULES[60];
   const used = ['FF','BF','VT','BM','BA','FT'].filter(c => !['VT','BM','BA'].includes(c) || t.pieces[c] !== 'none');
-  const hasP = c => used.includes(c), cur = gi => { const s = recStdPattern(gi); return recPattern(gi, hasP) || {A:s.A.filter(hasP), B:s.B.filter(hasP)}; };
+  const hasP = c => used.includes(c), cur = gi => patternFor(R, gi, hasP);
   const nG = Math.max(0, ...R.classes.map(c => +c.groups || 0));
   if(!R.classes.length || !nG){ toast('Add your Recreational classes first'); return; }
   const PCOL = {FF:'#4a90d9', BF:'#2c6fb8', VT:'#5cb85c', BM:'#e8914f', BA:'#7b68ee', FT:'#d9534f'};
@@ -400,7 +317,7 @@ function recPrintSheet(){
   const table = w => `<div class="wk"><div class="wkh"><span class="badge ${w}">Week ${w === 'A' ? 1 : 2}</span></div><table class="rot"><thead><tr><th>Group</th>${slots.map(([n, a, b]) => `<th>${n}<small>${a}–${b} min</small></th>`).join('')}</tr></thead><tbody>${
     Array.from({length:nG}, (_, gi) => { const p = cur(gi)[w];
       return `<tr><th><i style="background:${REC_COLOURS[gi][1]}"></i>${REC_COLOURS[gi][0]}</th><td class="wm">${recEsc(nice((R.warmBy && R.warmBy[gi]) || R.map.warm))}</td>${
-        Array.from({length:nR}, (_, r) => p[r] ? `<td class="pc" style="background:${PCOL[p[r]]}">${REC_PIECES[p[r]]}</td>` : '<td class="wm">–</td>').join('')
+        Array.from({length:nR}, (_, r) => p[r] ? `<td class="pc" style="background:${PCOL[p[r]]}">${REC_PIECES[p[r]][0]}</td>` : '<td class="wm">–</td>').join('')
       }<td class="wm">${recEsc(nice(R.map.cool || R.map.warm))}</td></tr>`; }).join('')}</tbody></table></div>`;
   // class times, grouped by the days they run
   const span = ds => { const ix = ds.map(d => DAYS.indexOf(d)); return ds.length > 2 && ix.every((x, i) => !i || x === ix[i - 1] + 1) ? ds[0] + ' to ' + ds[ds.length - 1] : ds.join(', '); };
@@ -424,7 +341,7 @@ function recPrintSheet(){
     termLine = `${season} term ${st.getFullYear()} · ${t.weeks} weeks from ${st.toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long'})} · `;
   }
   const club = recEsc((CLUB && CLUB.name) || 'Your club');
-  const areas = used.map(c => { const loc = nice(R.map[c]); return `<div><i style="background:${PCOL[c]}"></i>${REC_PIECES[c]}${loc.toLowerCase() === REC_PIECES[c].toLowerCase() ? '' : ' · ' + recEsc(loc)}</div>`; }).join('');
+  const areas = used.map(c => { const loc = nice(R.map[c]); return `<div><i style="background:${PCOL[c]}"></i>${REC_PIECES[c][0]}${loc.toLowerCase() === REC_PIECES[c][0].toLowerCase() ? '' : ' · ' + recEsc(loc)}</div>`; }).join('');
   const w = window.open('', '_blank');
   if(!w){ toast('Allow pop-ups to print the term sheet', false); return; }
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${club} · Recreational term sheet</title>
@@ -458,66 +375,62 @@ ${cal}<div class="foot"><span>NGL Recreational · nglrecreational.co.uk</span><s
 (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { const i = document.querySelector('img'); const go = () => setTimeout(() => window.print(), 150); if(i && !i.complete){ i.onload = i.onerror = go; } else go(); });<\/script></body></html>`);
   w.document.close();
 }
-function recChanged(){ applyRec(); recAutoWeek(true); scheduleAutoSave(); refreshRec(); }
-document.addEventListener('change', e => {
-  const v = document.getElementById('recView'); if(!v || !v.contains(e.target)) return;
-  const R = recSettings(), slot = e.target.closest('.rc-slot');
-  if(e.target.dataset.rcMap){
-    if(e.target.dataset.rcMap === 'warm' && R.warmBy) R.warmBy = {};   // one warm-up area for everyone again
-    R.map[e.target.dataset.rcMap] = e.target.value; return recChanged(); }
-  if(e.target.dataset.rcWarm != null){ R.warmBy = R.warmBy || {}; R.warmBy[e.target.dataset.rcWarm] = e.target.value; return recChanged(); }
-  if(e.target.dataset.rcPat){
-    const [gi, w, r] = e.target.dataset.rcPat.split('|'), t = recTerm();
-    const has = c => !['VT','BM','BA'].includes(c) || t.pieces[c] !== 'none';
-    const p = recPattern(+gi, has) || recStdPattern(+gi), np = {A:p.A.slice(), B:p.B.slice()};
-    np[w][+r] = e.target.value; np[w] = np[w].filter(Boolean);
-    R.pattern = R.pattern || {}; R.pattern[gi] = np; return recChanged();
+
+// ================================================================
+// FOR THE SET-UP GUIDE, THE RECREATIONAL HUB AND THE COACH LINK (js/pathways/rec-setup.js, recreational.js, js/views/coach.js)
+// ================================================================
+// The club's record and plan, loaded once and shared. fresh: read it again if it's more than a minute old (another computer may have changed it)
+export async function recSource(fresh){
+  if(S.err || (fresh && LIVE_DB && S.loaded && !liveMode && Date.now() - S.at > 60000)){ if(saveTimer) await saveNow(); S.loaded = null; }
+  if(!S.loaded) S.loaded = load();
+  await S.loaded;
+  return {club:CLUB, data:DATA, open:recActive(), none:!!S.none, err:S.err, oldRows:recOldColourRows().map(x => x.g.name)};
+}
+// A change to the club's own record: sample data keeps it in memory only
+async function putClub(fields){
+  if(LIVE_DB){ const {fs, D} = await fb(); await fs.setDoc(fs.doc(D, 'clubs', currentClubId), fields, {merge:true}); api.clubChanged(); }   // the rest of the app reads the club again
+  else Object.assign(await api.club(), fields);
+  CLUB = Object.assign({}, CLUB, fields);
+}
+export const recSaveDraft = d => putClub({recSetup:d});
+// Save the set-up: classes, areas, order and term together, then the public copy families, coaches and the gym screen follow.
+// g = {sets, map, warmBy, pattern, pieces, term {start, weeks, halfTerm}}
+export async function recSave(g){
+  if(LIVE_DB){   // start from what's saved now, so nothing changed on another computer is lost
+    if(saveTimer) await saveNow();
+    const {fs, D} = await fb(), snap = await fs.getDoc(fs.doc(D, 'clubs', currentClubId)); CLUB = snap.exists() ? snap.data() : {};
+    normalise(CLUB.rotaJson ? JSON.parse(CLUB.rotaJson) : null);
   }
-  if(!slot) return;
-  const c = R.classes.find(x => x.id === slot.dataset.id); if(!c) return;
-  if(e.target.dataset.rc === 'groups') c.groups = +e.target.value;
-  else if(['len','warm','cool'].includes(e.target.dataset.rc)){ const k = e.target.dataset.rc, val = e.target.value; if(val === '') delete c[k]; else c[k] = Math.max(0, +val); }
-  else if(e.target.dataset.rc === 'start'){ const [h, m] = e.target.value.split(':').map(Number); if(!isNaN(h)) c.start = h * 60 + (m || 0); }
-  else if(e.target.dataset.rcName != null){ c.names = c.names || []; c.names[+e.target.dataset.rcName] = e.target.value.trim(); }
-  recChanged();
-});
-document.addEventListener('click', async e => {
-  const v = document.getElementById('recView'); if(!v || !v.contains(e.target)) return;
-  const R = recSettings();
-  const dayBtn = e.target.closest('[data-rc-day]');
-  if(dayBtn){
-    const c = R.classes.find(x => x.id === dayBtn.closest('.rc-slot').dataset.id); if(!c) return;
-    const d = dayBtn.dataset.rcDay, cur = cDays(c);
-    c.days = cur.includes(d) ? cur.filter(x => x !== d) : [...cur, d];
-    if(!c.days.length) c.days = [d];   // a class needs at least one day
-    delete c.day; return recChanged();
+  const R = recSettings(), len = usualLen(g.sets), raw = CLUB.recTerm || {}, now = termNow(raw) || {}, {start, weeks, halfTerm} = g.term;
+  const keep = {classLen:len, pieces:Object.assign({}, g.pieces), custom:true, startBlock:1}, dates = {start, weeks, halfTerm:halfTerm || ''};
+  // a new first day while this term is still running waits its turn, exactly as Start a new term does
+  const later = termRunning(now) && now.start !== start && dayNo(new Date()) < anchorNo(start);
+  const term = later ? Object.assign({}, now, keep, {next:Object.assign({name:ntName(start), custom:true, startBlock:1}, dates)})
+    : Object.assign({}, now, keep, dates, {name:now.start === start && now.name ? now.name : ntName(start), next:now === raw && raw.next && raw.next.start > start ? raw.next : null});
+  R.map = Object.fromEntries(Object.entries(Object.assign({}, R.map, g.map)).map(([c, n]) => [c, g.map[c] && hasPiece(g.pieces)(c) ? recArea(n, c) : n]));
+  const warmBy = Object.fromEntries(Object.entries(g.warmBy || {}).filter(x => x[1]).map(([gi, n]) => [gi, recArea(n, 'warm')]));
+  if(Object.keys(warmBy).length) R.warmBy = warmBy; else delete R.warmBy;
+  if(g.pattern) R.pattern = g.pattern; else delete R.pattern;
+  R.classes = classesFrom(g.sets, R.classes, len, genId);
+  CLUB = Object.assign({}, CLUB, {recTerm:term}); applyRec(); recAutoWeek(true);
+  lastSaveTime = Date.now(); await dbPutRota(DATA, {recTerm:term, recSetup:null});
+  return {later};
+}
+// Go Live from anywhere in the app (a real click: it unlocks the sound and goes full screen). Exit Live comes back to `back`.
+export function goLive(back){
+  if(bellEnabled) unlockLiveAudio();
+  try{ document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); }catch(e){}
+  S.liveBack = back || ''; if(back) location.hash = BASE + '/screen'; else go('live');
+}
+// The coach link: Run your class on a coach's own phone, no login. It carries a code kept with the public copy (rotaLive);
+// a new link gives a new code, so the old one stops working.
+export async function recCoachLink(renew){
+  if(!CLUB.recCoach || renew){
+    await putClub({recCoach:!LIVE_DB ? 'sample' : Array.from(crypto.getRandomValues(new Uint8Array(12)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('')});
+    if(LIVE_DB) await saveNow(); if(S.status === 'Save failed') throw new Error('not saved');
   }
-  if(e.target.closest('[data-rc-copy]')){
-    const n = recCopyFromRows(); recChanged();
-    return toast(n ? `Copied the pattern for ${n} group${n === 1 ? '' : 's'}. Check the Weekly Planner, then delete the old rows.` : 'Couldn’t find a rotation in those rows', !!n);
-  }
-  if(e.target.closest('[data-rc-std]')){
-    if(!await ask('Go back to the NGL standard pattern? Your own pattern will be cleared.', 'Go back')) return;
-    delete R.pattern; delete R.warmBy; return recChanged();
-  }
-  if(e.target.closest('[data-rc-delold]')){
-    const rows = recOldColourRows();
-    if(!await ask(`Delete the old ${rows.map(x => x.g.name).join(', ')} rows from the Weekly Planner? Your Recreational groups built here stay.`, 'Delete')) return;
-    const ids = new Set(rows.map(x => x.g.id));
-    DATA.groups = DATA.groups.filter(g => !ids.has(g.id));
-    DAYS.forEach(d => { if(DATA.sessions[d]) ids.forEach(id => delete DATA.sessions[d][id]); });
-    recChanged(); return toast('Old rows deleted');
-  }
-  if(e.target.closest('[data-rc-add]')){
-    const last = R.classes[R.classes.length - 1];
-    R.classes.push({id:genId(), days:last ? cDays(last) : ['Monday','Tuesday','Wednesday','Thursday','Friday'], start:last ? last.start + cLen(last) : 16 * 60, groups:3});
-    recChanged();
-  }else if(e.target.closest('[data-rc-del]')){
-    const id = e.target.closest('.rc-slot').dataset.id;
-    if(!await ask('Remove this class and its groups?', 'Remove')) return;
-    R.classes = R.classes.filter(c => c.id !== id); recChanged();
-  }
-});
+  return (LIVE_DB ? '?coach=' : '?demo&books&coach=') + encodeURIComponent((currentClubId || 'demo') + '.' + CLUB.recCoach);
+}
 
 // ================================================================
 // BRING DATA ACROSS FROM THE OLD PLANNER (old login, or an export file). Reads only: nothing in the old planner changes.
@@ -580,27 +493,30 @@ async function load(){
   S.err = '';
   try { S.admin = await api.adminMe(); } catch (_) { S.admin = null; }
   S.canAdmin = !!(S.admin && (S.admin.owner || (S.admin.sections || []).includes('rotation')));
+  S.at = Date.now();
+  S.recOpen = await openPaths().then(o => !!o.recreational).catch(() => false);
   try {
-    if (!LIVE_DB) { currentClubId = 'demo'; CLUB = demoClub(await api.club()); normalise(demoData()); sponsorList = DEMO_SPONSORS.slice(); }
+    if (!LIVE_DB) { const c = await api.club(); currentClubId = 'demo'; CLUB = demoClub(c); normalise(c.rotaJson ? JSON.parse(c.rotaJson) : demoData()); sponsorList = DEMO_SPONSORS.slice(); }
     else {
       const {fs, A, D} = await fb(); currentClubId = A.currentUser.uid;
       const snap = await fs.getDoc(fs.doc(D, 'clubs', currentClubId));
-      CLUB = snap.exists() ? snap.data() : {}; S.lastJson = CLUB.rotaJson || '';
+      CLUB = snap.exists() ? snap.data() : {}; S.none = !snap.exists(); S.lastJson = CLUB.rotaJson || '';
       let rota = null; try { rota = CLUB.rotaJson ? JSON.parse(CLUB.rotaJson) : null; } catch (e) { console.warn('Rotation data unreadable', e); }
       normalise(rota);
       loadSponsors();
     }
   } catch (e) { console.error(e); S.err = 'Couldn’t load your rotations just now. Check your connection and try again.'; normalise(null); return; }
   applyRec(); recAutoWeek(false);
-  if(recActive() && recSettings().classes.length) scheduleAutoSave();   // keeps the live screen up to date with the club plan
   mobDayIdx = DAYS.indexOf(getTodayName()); if(mobDayIdx < 0) mobDayIdx = 1;
 }
-async function dbPutRota(data){
-  const {fs, D} = await fb(), json = JSON.stringify(data);
+async function dbPutRota(data, also){
+  const json = JSON.stringify(data);
   S.lastJson = json;
-  await fs.setDoc(fs.doc(D, 'clubs', currentClubId), {rotaJson: json, rotaUpdatedAt: fs.serverTimestamp()}, {merge: true});
+  if (!LIVE_DB) return putClub(Object.assign({rotaJson: json}, also));
+  const {fs, D} = await fb();
+  await putClub(Object.assign({rotaJson: json, rotaUpdatedAt: fs.serverTimestamp()}, also));
   // public copy for the live screen link and the family app
-  await fs.setDoc(fs.doc(D, 'rotaLive', currentClubId), {json, clubName: (CLUB && CLUB.name) || '', term: recActive() ? JSON.stringify(publicTerm()) : '', updatedAt: fs.serverTimestamp()})
+  await fs.setDoc(fs.doc(D, 'rotaLive', currentClubId), {json, clubName: (CLUB && CLUB.name) || '', term: recActive() ? JSON.stringify(publicTerm()) : '', coach: (CLUB && CLUB.recCoach) || '', updatedAt: fs.serverTimestamp()})
     .catch(e => console.warn('Live copy not saved', e));
 }
 // The public copy carries the whole term record (own plan or not, and next term if it's waiting) for the gym screen link and families
@@ -612,12 +528,12 @@ function scheduleAutoSave(){
   saveTimer = setTimeout(saveNow, 2500);
 }
 async function saveNow(){
-  clearTimeout(saveTimer);
+  clearTimeout(saveTimer); saveTimer = null;
   const btn = document.querySelector('[data-act="rp-save"]');
   if(btn){ btn.lastChild.textContent = ' Saving…'; btn.disabled = true; }
   lastSaveTime = Date.now();
   try{
-    if (LIVE_DB) await dbPutRota(DATA);
+    await dbPutRota(DATA);
     const n = new Date();
     setStatus(`Saved ${n.getHours()}:${String(n.getMinutes()).padStart(2,'0')}` + (LIVE_DB ? '' : ' (sample data: nothing is stored)'));
   }catch(e){ console.error(e); setStatus('Save failed'); }
@@ -678,6 +594,8 @@ function getDayBounds(day){
   else{min=Math.min(min,8*60);max=Math.max(max,20*60);}
   return{min,max};
 }
+const inRoom = name => { const l = getLocByName(name); return !!l && l.category === 'Rooms'; };
+export const sameArea = (a, b) => a === b || (/^full hall$/i.test(a) && !inRoom(b)) || (/^full hall$/i.test(b) && !inRoom(a));
 function getConflicts(day){
   if(!DATA.sessions||!DATA.sessions[day]) return new Set();
   const all=[];
@@ -685,7 +603,7 @@ function getConflicts(day){
   const keys=new Set();
   for(let i=0;i<all.length;i++) for(let j=i+1;j<all.length;j++){
     const a=all[i],b=all[j];
-    if((a.sh&&b.sh)||NO_CONFLICT.includes(a.loc)||NO_CONFLICT.includes(b.loc)||a.loc!==b.loc||a.s>=b.e||b.s>=a.e) continue;
+    if((a.sh&&b.sh)||NO_CONFLICT.includes(a.loc)||NO_CONFLICT.includes(b.loc)||!sameArea(a.loc,b.loc)||a.s>=b.e||b.s>=a.e) continue;
     keys.add(`${a.gid}:${a.idx}`); keys.add(`${b.gid}:${b.idx}`);
   }
   return keys;
@@ -1212,6 +1130,7 @@ async function saveNewTerm(btn){
     if (LIVE_DB && fields.plans) { try { localStorage.ngl_ps_plan = JSON.stringify(fields.plans.preschool); } catch (_) {} }
     document.dispatchEvent(new CustomEvent('ngl:new-term'));
     applyRec(); recAutoWeek(true); closeDlg('newTermModal'); draw(); await saveNow();
+    if (!document.getElementById('rpRoot') && window.NGL_RENDER) window.NGL_RENDER();   // opened from the Recreational Overview
     toast(`${name} is set. ${NT.rec ? 'Recreational starts at Week 1, Rotation Week A. ' : ''}${NT.pre ? 'Pre-School starts with ' + P.THEMES[(NT.theme || 1) - 1].name + '.' : ''}`);
   } catch (e) { console.error(e); btn.disabled = false; dlgErr('nt_err', 'Couldn’t save the new term. Check your connection and try again.'); }
 }
@@ -1239,7 +1158,7 @@ async function saveClubProfile(btn){
 }
 
 // ---------- Stream link ----------
-async function qrSVG(text, cell = 6){
+export async function qrSVG(text, cell = 6){
   await loadScript(QR_JS);
   const q = window.qrcode(0, 'M'); q.addData(text); q.make();
   return q.createSvgTag({cellSize: cell, margin: 2, scalable: true});
@@ -1473,7 +1392,7 @@ function stopLive(){
   document.body.classList.remove('rp-live-on');
   try{ if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); }catch(e){}
 }
-function exitLive(){ stopLive(); go('planner'); }
+function exitLive(){ const back = S.liveBack; S.liveBack = ''; stopLive(); if (back) location.hash = back; else go('planner'); }
 // Full screen: asked for on Go Live (a real click). Opened straight from a bookmark on the gym TV, this button asks instead.
 function fsButton(){ const b = document.getElementById('rpFsBtn'); if (b) b.hidden = !!document.fullscreenElement || !document.documentElement.requestFullscreen; }
 document.addEventListener('fullscreenchange', () => { fsButton(); if (liveMode) setTimeout(() => liveMode && renderTimeline(getTodayName()), 500); });
@@ -1976,6 +1895,7 @@ function mount(){
   else {
     if (liveMode) stopLive();
     if (S.tab === 'admin') loadFeedbackInbox();
+    if (S.tab === 'rec' && recActive()) recSetup.mount();
   }
   startRealtimeListener();
   S.mounted = S.tab;
@@ -2000,12 +1920,7 @@ export const RP = {
   'rp-mobwk'(b){ currentWeek = b.dataset.w; draw(); },
   'rp-mobday'(b){ mobDayIdx = (mobDayIdx + Number(b.dataset.by) + DAYS.length) % DAYS.length; draw(); },
   'rp-save'(){ saveNow(); },
-  'rp-golive'(){
-    // "Go Live" is a real click, so use it to unlock sound for later automatic alerts, and to go full screen
-    if (bellEnabled) unlockLiveAudio();
-    try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {}
-    go('live');
-  },
+  'rp-golive'(){ goLive(); },
   'rp-exit'(){ exitLive(); },
   'rp-fs'(){ try { document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {} if (bellEnabled) unlockLiveAudio(); },
   'rp-bell'(){ toggleBell(); },
@@ -2066,10 +1981,11 @@ const css = () => CSS || (CSS = new Promise(res => {
    the app passes ['rotation', …]; the leading 'rotation' is optional. */
 export default async function rotationPlanner(parts = []){
   parts = (parts || []).slice(); if (parts[0] === 'rotation') parts.shift();
-  if (!S.loaded) S.loaded = load();
-  await Promise.all([S.loaded, css()]);   // the live screen sizes itself from the page, so its styles must be in first
+  await Promise.all([recSource(), css()]);   // the live screen sizes itself from the page, so its styles must be in first
   let t = TAB_OF[parts[0] || ''] || 'planner';
   if (t === 'admin' && !S.canAdmin) t = 'planner';
+  if (t === 'rec' && recActive()) await recSetup.prepare();
+  if (LIVE_DB && !S.synced && !S.err && recActive() && recSettings().classes.length) { S.synced = true; scheduleAutoSave(); }   // keeps the public copy up to date with the term
   S.tab = t;
   return `<div id="rpRoot" class="rotp${t === 'live' ? ' rp-on-live' : ''}">${body()}</div>`;
 }

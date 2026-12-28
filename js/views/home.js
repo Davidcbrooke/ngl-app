@@ -3,6 +3,7 @@ import { canBuy, generalSaleFrom } from './competitions.js';
 import api from '../data.js';
 import { esc, gbp, date, ic, pill, path } from '../ui.js';
 import { PATHWAYS } from '../config.js';
+import { setupStatus } from '../pathways/rec-setup.js';
 
 const CHECK = [
   ['reg', 'Register your club', 'Done: welcome to the NGL', '#/club'],
@@ -23,7 +24,12 @@ export default async function home(_, ctx = {}){
   const done = Object.assign({reg: 1, res: mine.length ? 1 : 0}, JSON.parse(localStorage.ngl_done || '{}'));
   const n = CHECK.filter(x => done[x[0]]).length;
   const live = PATHWAYS.filter(p => open[p.k]);
+  // Recreational set-up: start it, or carry on where the club left off (sample data arrives already set up)
+  const rs = open.recreational && !c.none ? setupStatus(c) : null, rsAt = '#/programmes/recreational/teach/setup';
   const attn = [
+    rs && !rs.set && rs.draft && [`Recreational set-up: step ${rs.step} of 4`, 'We’ve saved everything so far', rsAt, 'Carry on', 1],
+    rs && !rs.set && !rs.draft && (api.mode !== 'demo' || c.rotaJson) && ['Set up Recreational', 'Four short steps: your gym, your term, your classes, then check', rsAt, 'Start', 1],
+    rs && rs.set && rs.draft && ['Recreational changes not saved yet', 'Coaches and families still see your old set-up', rsAt, 'Carry on'],
     ctx.needsVerify && ['Confirm your email', 'Brings in any competition places booked before you joined', '#/club', 'Confirm'],
     unpaid.length && [`${unpaid.length} order${unpaid.length > 1 ? 's' : ''} not paid yet`, `${gbp(due)} · finish payment to confirm`, '#/shop/orders', 'Finish payment', 1],
     needMusic && [`${needMusic} gymnast${needMusic === 1 ? '' : 's'} need${needMusic === 1 ? 's' : ''} floor music`, `${esc(mc.ev.title)} · by ${date(mc.ev.deadline, {day:'numeric', month:'short'})}${musicDue.length > 1 ? ' · and ' + (musicDue.length - 1) + ' more' : ''}`, '#/competitions/music', 'Upload'],

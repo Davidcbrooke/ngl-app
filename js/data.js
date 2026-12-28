@@ -11,7 +11,7 @@ const demoInvites = [{id: 'demo0', name: 'Priya Shah', email: 'priya@example.com
 export const MODE = Q0.has('demo') || (ENV !== 'live' && !Q0.has('db')) ? 'demo' : 'firebase';
 
 const demo = {
-  club: {name:'SAADI Gymnastics', contact:'Dave Brooke', email:'demo@club.example', bgNumber:'BG123456',
+  club: {name:'SAADI Gymnastics', contact:'Dave Brooke', email:'demo@club.example', bgNumber:'BG123456', recSample:true,   // its Recreational classes are the planner's own sample ones
     schoolsList: [{id:'s1', name:'Redbourn Primary School', children:140}, {id:'s2', name:'Harpenden Junior School', children:165}],
     schoolEvents: [{id:'e1', title:'NGL Schools Graduation', date:'2027-07-10', time:'10:00', venue:'SAADI Gymnastics, Harpenden', schoolName:'', medals:0}]},
   licences: {
@@ -165,6 +165,7 @@ const demoApi = {
   async groupbuyMine(){ return (await GB()).demoGroupOrders(); },
   async groupbuyBoard(roundId, cb){ cb((await GB()).demoOpenTotals()); return () => {}; },
   async updateClub(){ throw new Error('Sample data: nothing is saved.'); },
+  async coachClub(id, code){ const m = await import('./tools/rotation.js'), s = await m.recSource(); return code === 'sample' ? {name: s.club.name, term: s.club.recTerm, data: s.data} : null; },
   async signOut(){ location.replace(location.pathname); }
 };
 
@@ -325,8 +326,18 @@ const fbApi = {
   async recContent(){
     const {fs, D} = await fb();
     const meta = await fs.getDoc(fs.doc(D, 'recContent', 'meta')); if (!meta.exists()) return null;
-    const key = meta.data().key, names = ['plan', 'warmups', 'book', 'competition', 'imgIndex', 'videos'];
-    const snaps = await Promise.all(names.map(k => fs.getDoc(fs.doc(D, 'recShared', key, 'docs', k)))), c = {version: meta.data().version || ''};
+    return this.recDocs(meta.data().key, meta.data().version || '');
+  },
+  // The coach link (js/views/coach.js): no login, so it reads the same published programme the families' app does.
+  // The link's code is on the club's public copy, rotaLive/{clubId}; a link that has been replaced opens nothing.
+  async recPublic(){ return this.recDocs(REC_KEY, ''); },
+  async coachClub(id, code){
+    const {fs, D} = await fb(), s = await fs.getDoc(fs.doc(D, 'rotaLive', id)), d = s.exists() ? s.data() : null;
+    return d && d.coach && d.coach === code ? {name: d.clubName || 'Your club', term: d.term ? JSON.parse(d.term) : {}, data: JSON.parse(d.json || '{}')} : null;
+  },
+  async recDocs(key, version){
+    const {fs, D} = await fb(), names = ['plan', 'warmups', 'book', 'competition', 'imgIndex', 'videos'];
+    const snaps = await Promise.all(names.map(k => fs.getDoc(fs.doc(D, 'recShared', key, 'docs', k)))), c = {version};
     snaps.forEach((s, i) => { if (s.exists()) c[names[i]] = JSON.parse(s.data().json); });
     if (!c.plan) return null;
     const chunks = [...new Set(Object.values(c.imgIndex || {}))].sort((a, b) => a - b);
@@ -405,6 +416,7 @@ const fbApi = {
     await fs.setDoc(fs.doc(D, 'clubs', A.currentUser.uid), fields, {merge: true});
     CLUB = null;
   },
+  clubChanged(){ CLUB = null; },   // the Rotation Planner saves its own record: read the club again next time
   // Account
   async signIn(email, pw){ const {auth, A} = await fb(); CLUB = null; ADMIN_ME = undefined; return auth.signInWithEmailAndPassword(A, email, pw); },
   async register(d){
