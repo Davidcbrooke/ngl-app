@@ -3,6 +3,7 @@
 // copied word for word in rec-engine.js. Content: the published programme in the database when there is
 // one, otherwise the public sample (Weeks 1 & 2, Level 1, the competition routines).
 import { openPaths } from '../gate.js';
+import { termNow, termPos } from '../term-dates.js';
 import { appLink } from '../config.js';
 import api from '../data.js';
 import { esc, gbp, date, pill, ic } from '../ui.js';
@@ -52,7 +53,7 @@ async function loadContent(){
   S.content = {...c, imgIndex: idx}; S.kind = 'sample';
 }
 async function ready(){
-  const [lic, club, open] = await Promise.all([api.licences(), api.club(), openPaths()]); S.lic = lic.recreational || {}; S.club = club; S.open = open.recreational;
+  const [lic, club, open] = await Promise.all([api.licences(), api.club(), openPaths()]); S.lic = lic.recreational || {}; S.club = club.recTerm ? {...club, recTerm: termNow(club.recTerm)} : club; S.open = open.recreational;
   await loadContent(); if (S.content && !S.content.imgIndex) S.content.imgIndex = {}; return S;
 }
 
@@ -69,7 +70,7 @@ function planNow(){
   if (sample()) return null;
   const t = S.club.recTerm, plan = clubPlan(), blocks = plan.blocks; if (!t || !t.start) return null;
   if (t.custom) { const n = clubWeekNow(t, plan); return n && !n.outside ? n : null; }
-  const wk = Math.floor((Date.now() - new Date(t.start + 'T00:00:00')) / (7 * 864e5)) + 1, W = t.weeks || 14, sb = t.startBlock || 1;
+  const {wk} = termPos(t), W = t.weeks || 14, sb = t.startBlock || 1;
   if (wk < 1 || wk > W) return null;
   if (wk > W - 2) return {block: blocks.find(x => x.assessment).n, week: wk === W - 1 ? 'A' : 'B', wk, W};
   return {block: ((sb - 1) + Math.floor((wk - 1) / 2)) % 6 + 1, week: (wk - 1) % 2 === 0 ? 'A' : 'B', wk, W};

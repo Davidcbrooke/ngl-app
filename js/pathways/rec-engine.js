@@ -2,6 +2,7 @@
 // (nglrecreational-site/index.html, "club plan generator"), so plans come out exactly the same.
 // Input: NGL content + the club's term settings. Output: the club's fortnights, stations and a coverage report.
 // If the engine changes in the live hub, copy it here again (and vice versa) until switch-over.
+import { termPos } from '../term-dates.js';
 const PLAN_WEEK_A = ['FF','VT','BM'], PLAN_WEEK_B = ['BF','BA','FT'];
 const CLASS_RULES = {
   45: {warm:8, cool:4, rot:11, cap:4, stretch:1},
@@ -107,18 +108,11 @@ function buildClubPlan(content, term){
   return {settings: t, rule, blocks, coverage: byBook, removed, adapted,
     twoPiece: key4.length > 0, noBars, F, odd};
 }
-const _mon = x => { const d = new Date(x); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d; };  // weeks run Monday to Sunday
 // Which club week is it? Half-term week is skipped.
 function clubWeekNow(term, plan, today){
   const t = planDefaults(term);
   if(!t.start) return null;
-  const day = 86400000, start = _mon(t.start + 'T00:00:00'), now = today || new Date();
-  let wk = Math.floor((now - start) / (7 * day)) + 1;
-  let half = false;
-  if(t.halfTerm){
-    const hw = Math.floor((new Date(t.halfTerm + 'T00:00:00') - start) / (7 * day)) + 1;
-    if(wk === hw) half = true; else if(wk > hw) wk -= 1;
-  }
+  const {wk, half, back} = termPos(t, today);   // js/term-dates.js: half term skipped, weekend starts counted from that day
   if(wk < 1 || wk > t.weeks) return {wk, W:t.weeks, outside:true};
   const blocks = plan.blocks;
   const at = w => {
@@ -127,7 +121,7 @@ function clubWeekNow(term, plan, today){
     return {block: b.n, week: b.odd ? 'A' : ((w - 1) % 2 === 0 ? 'A' : 'B')};
   };
   // Half term: no classes; point at the first teaching week after the break
-  if(half){ const back = new Date(_mon(t.halfTerm + 'T00:00:00').getTime() + 7 * day); return Object.assign({wk, W:t.weeks, half:true, back}, at(Math.min(wk, t.weeks))); }
+  if(half){ return Object.assign({wk, W:t.weeks, half:true, back}, at(Math.min(wk, t.weeks))); }
   return Object.assign({wk, W:t.weeks}, at(wk));
 }
 

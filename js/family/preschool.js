@@ -36,7 +36,7 @@ function setup(cfg, key, sample){
   S.key = key; S.sample = sample; S.rows = P.plan(cfg);
   // current week: the last week that has started (or the first upcoming one)
   const today = P.iso(new Date(Date.UTC(new Date().getFullYear(), new Date().getMonth(), new Date().getDate())));
-  S.idx = 0; S.rows.forEach((r, i) => { if (r.date <= today) S.idx = i; });
+  S.idx = Math.max(0, P.rowAt(S.rows, today));
   // During half term or the holidays, show the week classes restart, with a clear notice
   S.brk = P.breakNow(S.rows, today); if (S.brk) S.idx = S.brk.next;
 }
@@ -55,7 +55,7 @@ function empty(club){
 function page(cfg){
   const rows = S.rows, idx = S.idx, BRK = S.brk, demo = S.sample;
   const r = rows[idx], t = r.theme;
-  const end = P.iso(new Date(P.parse(r.date).getTime() + 6 * 864e5));
+  const end = P.endOf(r);
   const termRows = rows.filter(x => x.termIndex === r.termIndex);
   const bk = r.seasonal ? null : (book === 2 ? r.b2 : r.b1), c = bk && bk.country;
   // last non-seasonal week at or before this one, for the journey

@@ -36,13 +36,15 @@ const lockText = t => t.seasonal ? 'In the Seasonal Pack' : 'In ' + PACKNAME[pac
 function defaultCfg(){ const y = new Date().getFullYear(), sy = new Date().getMonth() >= 7 ? y : y - 1;
   return {club: S.club.name || '', startWeek: 1, seasonal: false, terms: [{name: `Autumn ${sy}`, start: `${sy}-09-07`, weeks: 14, half: 7},
     {name: `Spring ${sy + 1}`, start: `${sy + 1}-01-04`, weeks: 12, half: 6}, {name: `Summer ${sy + 1}`, start: `${sy + 1}-04-19`, weeks: 13, half: 6}]}; }
+// A new term set in the Rotation Planner: read the plan again
+document.addEventListener('ngl:new-term', () => { S.cfg = null; });
 function cfg(){
   if (!S.cfg) { let c = S.club.plans && S.club.plans.preschool; if (!c) { try { c = JSON.parse(localStorage.ngl_ps_plan || 'null'); } catch (_) {} } S.cfg = c || defaultCfg(); }
   if (!S.lic.seasonal && api.mode !== 'demo') S.cfg.seasonal = false;
   return S.cfg;
 }
 const familyLink = () => { const code = S.lic && S.lic.code; return code ? appLink('?code=' + encodeURIComponent(code)) : appLink('?p=' + P.encode(cfg())); };
-function thisWeek(){ const rows = P.plan(cfg()), today = P.iso(new Date()); let i = -1; rows.forEach((r, k) => { if (r.date <= today) i = k; });
+function thisWeek(){ const rows = P.plan(cfg()), today = P.iso(new Date()), i = P.rowAt(rows, today);
   const brk = P.breakNow(rows, today); return {rows, i: brk ? brk.next : (i < 0 ? 0 : i), started: i >= 0, brk}; }
 const dd = d => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', {day: 'numeric', month: 'short', timeZone: 'UTC'});
 
@@ -86,12 +88,12 @@ const tabs = {
       return pills + `<p class="lead">One plan for every week of the passport. Each teaches that week’s two Book 1 and two Book 2 sticker skills inside its theme. <b>Week 1 is a free sample.</b> The rest come in packs of 10 weeks, plus the Seasonal Pack: <a href="#/shop">buy them in the shop</a>.</p>
         <div class="ps-plans">${P.THEMES.map(card).join('')}</div><h2 style="margin-top:22px">Seasonal Pack</h2><div class="ps-plans">${P.SEASONAL.map(card).join('')}</div>`;
     }
-    const c = cfg(), rows = P.plan(c), today = P.iso(new Date()); let cur = 0; rows.forEach((r, i) => { if (r.date <= today) cur = i; });
+    const c = cfg(), rows = P.plan(c), today = P.iso(new Date()), cur = Math.max(0, P.rowAt(rows, today));
     const cc = b => `<img class="ps-medal" src="${IMG}medal${P2(b.country.n)}.png" alt=""> <b>${esc(b.country.name)}</b><br>${b.skills.map((s, k) => `<span class="ps-n">${b.nos[k]}</span>${esc(s)}`).join('<br>')}`;
     const tables = c.terms.map((t, ti) => { const tr = rows.filter(r => r.termIndex === ti); if (!tr.length) return '';
       const f = tr.find(r => !r.seasonal), l = [...tr].reverse().find(r => !r.seasonal);
       const open = tr.some(r => rows.indexOf(r) === cur) || (ti === 0 && !rows.some(r => r.date <= today));
-      return `<details class="ps-det" ${open ? 'open' : ''}><summary><b>${esc(t.name || 'Term ' + (ti + 1))}</b> <small>· ${tr.length} weeks${f ? ` · programme weeks ${f.w}–${l.w}` : ''}</small></summary>
+      return `<details class="ps-det" ${open ? 'open' : ''}><summary><b>${esc(t.name || 'Term ' + (ti + 1))}</b> <small>· ${tr.length} weeks${t.from ? ' · starts at the theme you chose' : ''}${f ? ` · programme weeks ${f.w}–${l.w}` : ''}</small></summary>
         <div class="btn-row" style="margin:6px 0 10px"><button class="btn sm" data-act="ps-cal" data-ti="${ti}">Print term calendar</button></div>
         <div class="ps-tbl"><table><tr><th>Wk</th><th>Week of</th><th>Lesson plan</th><th>Book 1</th><th>Book 2</th></tr>
         ${tr.map(r => `<tr class="${rows.indexOf(r) === cur ? 'now' : ''}"><td>${r.week}</td><td>${dd(r.date)}</td><td><b>${esc(r.theme.name)}</b>${r.seasonal ? ' <small>Seasonal</small>' : `<br><small>Week ${r.w}</small>`}</td>

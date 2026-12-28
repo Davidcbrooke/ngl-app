@@ -92,15 +92,23 @@
     const mk = ci => ({country:COUNTRIES[ci], skills:[COUNTRIES[ci].skills[k * 2], COUNTRIES[ci].skills[k * 2 + 1]], nos:[k * 2 + 1, k * 2 + 2]});
     return {w, levelWeek:k + 1, newLevel:k === 0, b1:mk(c), b2:mk(c + 10), theme:THEMES[w - 1]};
   }
+  // A term that starts on a Saturday or Sunday counts from that day (same rule as js/term-dates.js), so Saturday's and Monday's
+  // classes both have their first lesson in week 1. A term can also name the theme it starts with: from = 1 to 40.
+  const wkend = s => [0, 6].includes(parse(s).getUTCDay());
+  const plus = (s, n) => iso(new Date(parse(s).getTime() + n * DAY));
+  function halfMon(t){ if(!t.half) return ''; const x = parse(plus(t.start, t.half * 7)); return plus(iso(x), (8 - x.getUTCDay()) % 7); }
   function plan(cfg){
     let g = Math.max(0, (cfg.startWeek || 1) - 1);
     const used = {}, rows = [];
     (cfg.terms || []).filter(t => t.start && t.weeks > 0).forEach((t, ti) => {
       // Teaching weeks run Monday to Sunday: a term that starts mid-week (e.g. Tuesday 1 September)
       // still counts the following Monday as its next week.
-      const s0 = parse(t.start), s = new Date(s0.getTime() - ((s0.getUTCDay() + 6) % 7) * DAY), seas = season(t.start);
+      const we = wkend(t.start), hm = we ? halfMon(t) : '';
+      const s0 = parse(t.start), s = we ? s0 : new Date(s0.getTime() - ((s0.getUTCDay() + 6) % 7) * DAY), seas = season(t.start);
+      if(t.from >= 1 && t.from <= 40){ const lap = Math.floor(g / 40); g = lap * 40 + t.from - 1 + (rows.length && t.from - 1 < g % 40 ? 40 : 0); }
       for(let i = 0; i < t.weeks; i++){
-        const date = new Date(s.getTime() + (i + (t.half && i >= t.half ? 1 : 0)) * 7 * DAY);
+        let date = new Date(s.getTime() + (i + (!we && t.half && i >= t.half ? 1 : 0)) * 7 * DAY);
+        if(hm && iso(date) >= hm) date = new Date(date.getTime() + 7 * DAY);
         const d = iso(date), md = d.slice(5), y = d.slice(0, 4);
         let sp = null;
         if(cfg.seasonal){
@@ -109,6 +117,8 @@
           if(sp) used[sp.id + y] = 1;
         }
         const base = {term:t.name || ('Term ' + (ti + 1)), termIndex:ti, week:i + 1, date:d};
+        if(we) Object.assign(base, {we:t.start, hm, weeks:t.weeks});
+        if(hm && d < hm && plus(d, 6) >= hm) base.end = plus(d, 13);   // half term falls inside this Saturday-to-Friday week
         if(sp){ rows.push(Object.assign(base, {seasonal:true, theme:sp})); continue; }
         const w = (g % 40) + 1, lap = Math.floor(g / 40);
         rows.push(Object.assign(base, weekInfo(w), {lap}));
@@ -120,15 +130,31 @@
   function encode(cfg){ return btoa(unescape(encodeURIComponent(JSON.stringify(cfg)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
   function decode(s){ try{ s = s.replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(decodeURIComponent(escape(atob(s)))); }catch(e){ return null; } }
 
+  // Which row is today's lesson (the last week that has started)? -1 before the first term.
+  function rowNo(r, today, inBreak){ return Math.floor((parse(today) - parse(r.we)) / (7 * DAY)) + 1 - (r.hm && today >= plus(r.hm, 7) && !inBreak ? 1 : 0); }
+  function rowAt(rows, today){
+    let i = -1; rows.forEach((r, k) => { if(r.date <= today) i = k; });
+    if(i < 0 || !rows[i].we) return i;
+    const n = Math.max(1, Math.min(rowNo(rows[i], today), rows[i].weeks));
+    return rows.findIndex(r => r.termIndex === rows[i].termIndex && r.week === n);
+  }
+  const endOf = r => r.end || plus(r.date, 6);
+
   /* Is today in a break between teaching weeks? Half term = the break is inside a term; holiday = between terms.
      Returns {half, holiday, next (row index of the week classes restart), back ('YYYY-MM-DD')} or null. */
   function breakNow(rows, today){
-    let i = -1; rows.forEach((r, k) => { if(r.date <= today) i = k; });
-    if(i < 0 || i >= rows.length - 1) return null;
-    const ends = iso(new Date(parse(rows[i].date).getTime() + 6 * DAY));
+    let i = rowAt(rows, today);
+    if(i < 0) return null;
+    const w = rows[i];
+    if(w.we && w.hm && today >= w.hm && today <= plus(w.hm, 6)){
+      const nx = Math.min(rowNo(w, today, true), w.weeks), k = rows.findIndex(r => r.termIndex === w.termIndex && r.week === nx);
+      return {half:true, holiday:false, next:k, back:plus(w.hm, 7)};
+    }
+    if(i >= rows.length - 1) return null;
+    const ends = w.end || iso(new Date(parse(rows[i].date).getTime() + 6 * DAY));
     if(today <= ends) return null;
     const half = rows[i + 1].termIndex === rows[i].termIndex;
     return {half, holiday: !half, next: i + 1, back: rows[i + 1].date};
   }
-  root.NGLPS = {COUNTRIES, THEMES, SEASONAL, plan, weekInfo, encode, decode, iso, parse, breakNow};
+  root.NGLPS = {COUNTRIES, THEMES, SEASONAL, plan, weekInfo, encode, decode, iso, parse, breakNow, rowAt, endOf};
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -3,6 +3,7 @@ import api from '../data.js';
 import { modal, toast, esc, gbp } from '../ui.js';
 import rec, { UI, BANDS, recPrint, recSheet } from './recreational.js';
 import { vatOn } from '../prices.js';
+import { termNow } from '../term-dates.js';
 
 const redraw = () => { window.NGL_RENDER && window.NGL_RENDER(); window.scrollTo(0, 0); };
 const go = hash => { if (location.hash === hash) redraw(); else location.hash = hash; };
@@ -32,7 +33,9 @@ export const REC = {
     if (s && UI.cdraft) { UI.cdraft.start = s.value; UI.cdraft.halfTerm = h ? h.value : ''; }
     UI.cstep = +b.dataset.n; redraw(); },
   'rec-cp-set'(b){ const d = UI.cdraft, k = b.dataset.k, v = b.dataset.v; if (['VT', 'BM', 'BA', 'FT'].includes(k)) d.pieces[k] = v; else d[k] = +v; window.NGL_RENDER(); },
-  async 'rec-cp-save'(b){ const t = Object.assign({}, UI.cdraft, {custom: true}); b.disabled = true;
+  async 'rec-cp-save'(b){ b.disabled = true;
+    // next term waits in recTerm.next; once it has taken over, saving here clears it so it can't replace these dates
+    const was = ((await api.club()) || {}).recTerm, t = Object.assign({}, UI.cdraft, {custom: true}); if (was && was.next && termNow(was) !== was) t.next = null;
     try { await api.updateClub({recTerm: t}); rec.reset(); UI.cstep = 0; toast('Club plan saved. Coaches now see your plan.'); redraw(); }
     catch (x) { console.error(x); b.disabled = false; toast(x.message.startsWith('Sample') ? x.message : 'Couldn’t save. Please try again.', false); } },
 

@@ -166,6 +166,20 @@
 .rp-fbbtn svg{width:18px;height:18px;color:var(--rp-gold)}
 @media(max-width:860px){.rp-fbbtn{bottom:136px;right:12px;padding:10px 14px;font-size:13px}}
 
+/* start a new term */
+.rp-newterm svg{width:15px;height:15px;vertical-align:-2px}
+.rp-nt .nt-prog{border:1.5px solid var(--line);border-left:7px solid var(--c);border-radius:12px;padding:10px 14px;margin:10px 0}
+.rp-nt .nt-prog p{margin:4px 0 0;font-size:14px;color:var(--muted)}.rp-nt .nt-prog .field{margin:8px 0 0}
+.rp-nt .nt-rec{--c:#E88230}.rp-nt .nt-pre{--c:#E8559A}
+.rp-nt .nt-tick{display:flex;align-items:center;gap:8px;font-size:16px;min-height:32px}.rp-nt .nt-tick input{width:20px;height:20px;margin:0}
+.rp-nt .nt-tip{background:var(--wash);border-radius:10px;padding:9px 12px;font-size:13.5px;margin:8px 0}
+.rp-nt .nt-tbl{max-height:270px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.rp-nt table{display:table;width:100%;border-collapse:collapse;font-size:13.5px;margin:0}.rp-nt thead{display:table-header-group}.rp-nt tbody{display:table-row-group}
+.rp-nt tr,.rp-nt table tr:first-child:has(th){display:table-row}.rp-nt th,.rp-nt td{display:table-cell;padding:6px 10px;text-align:left;border-bottom:1px solid var(--line)}
+.rp-nt thead th{position:sticky;top:0;background:var(--navy);color:#fff}.rp-nt tr.ht td{background:var(--wash);font-weight:700;text-align:center}
+.rp-nt .nt-ab{display:inline-block;min-width:24px;text-align:center;border-radius:6px;font-weight:800;color:#fff;background:var(--navy)}.rp-nt .nt-ab.B{background:#a3480a}
+@media(max-width:520px){.rp-nt .rp-row2{grid-template-columns:1fr}}
+
 /* dialogs */
 .rp-dlg h2{margin-top:0}
 .rp-dlg .field small{font-weight:400;color:var(--muted)}

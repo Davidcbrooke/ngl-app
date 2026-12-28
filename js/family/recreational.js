@@ -9,6 +9,7 @@
 import { esc, modal as uiModal } from '../ui.js';
 import { CALENDAR } from '../data.js';
 import { fb } from '../firebase.js';
+import { termNow, termPos, letterFor } from '../term-dates.js';
 import { CLASS_RULES, buildClubPlan, clubWeekNow } from '../pathways/rec-engine.js';
 
 const SAMPLE_URL = 'content/rec-sample.json';
@@ -60,6 +61,14 @@ const live = {
     const {fs, D} = await fb();
     const s = await fs.getDoc(fs.doc(D, 'rotaLive', S.club.clubId));
     return s.exists() && s.data().json ? JSON.parse(s.data().json) : null;
+  },
+  // The club's term dates come with the planner's public copy, so a new term reaches families without a new code
+  async loadTerm(){
+    if(!S.club || !S.club.clubId) return null;
+    const {fs, D} = await fb();
+    const s = await fs.getDoc(fs.doc(D, 'rotaLive', S.club.clubId));
+    const t = s.exists() && s.data().term ? JSON.parse(s.data().term) : null;
+    return t && t.start ? t : null;
   }
 };
 let SAMPLE = null;
@@ -71,7 +80,8 @@ const demo = {
     return {...SAMPLE, imgIndex: idx};
   },
   async loadImgChunk(n){ return ((SAMPLE && SAMPLE.images) || [])[n] || {}; },
-  async loadRota(){ return demoRota(); }
+  async loadRota(){ return demoRota(); },
+  async loadTerm(){ return null; }
 };
 const api = () => S.demo ? demo : live;
 // Sample club term: started a few days ago, 14 weeks, from block 1
@@ -122,8 +132,8 @@ function whereAreWe(term){
   }
   const assessIdx = blocks.findIndex(b => b.assessment);
   const assessN = assessIdx >= 0 ? blocks[assessIdx].n : blocks[blocks.length - 1].n;   // the public sample has no assessment block
-  const start = new Date(term.start + 'T00:00:00'), now = new Date();
-  const wk = Math.floor((now - start) / (7 * 86400000)) + 1;
+  const start = new Date(term.start + 'T00:00:00');
+  const {wk} = termPos(term);
   const W = term.weeks || 14, sb = term.startBlock || 1;
   if(wk < 1) return {block: sb, week: 0, note: `Term starts ${fmtDay(start)}. Here’s what the first fortnight will look like.`};
   if(wk > W) return {block: assessN, week: W, note: 'This term has finished. Your club will update the dates for next term.'};
@@ -378,13 +388,8 @@ function pieceCode(loc, rota){
 }
 function rotaWeekLetter(term){
   const t = term || {}; if(!t.start) return 'A';
-  const day = 86400000, mon = x => { const d = new Date(x); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d; };
-  const start = mon(t.start + 'T00:00:00'); let wk = Math.floor((new Date() - start) / (7 * day)) + 1;
-  if(t.halfTerm){ const hw = Math.floor((new Date(t.halfTerm + 'T00:00:00') - start) / (7 * day)) + 1; if(wk >= hw) wk -= (wk === hw ? 0 : 1); }
-  const W = +t.weeks || 14;
-  if(wk < 1) return 'A';
-  if(wk > W - 2) return wk === W - 1 ? 'A' : 'B';
-  return (wk - 1) % 2 === 0 ? 'A' : 'B';
+  const {wk} = termPos(t);
+  return wk < 1 ? 'A' : letterFor(wk, +t.weeks || 14);
 }
 const DAYS_F = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const fmtT = m => { const h = Math.floor(m / 60), mm = String(Math.round(m % 60)).padStart(2, '0'); return (h % 12 || 12) + ':' + mm + (h < 12 ? 'am' : 'pm'); };
@@ -613,14 +618,19 @@ async function screenComps(){
     <div class="foot">Dates come from the NGL competition calendar.</div>`;
 }
 
+let TERM = null, TERM_FOR = '';
 /* ---------- Entry point for the family shell ---------- */
 export default async function render(ctx){
   CTX = ctx; injectCss();
   const doc = ctx.doc || {};
   S.demo = !!ctx.demo;
   const key = S.demo ? 'demo' : doc.key;
-  const term = doc.term || (S.demo ? DEMO_TERM : null);
-  S.club = {clubName: ctx.clubName || doc.clubName || 'Your club', clubId: doc.clubId, key, term};
+  S.club = {clubName: ctx.clubName || doc.clubName || 'Your club', clubId: doc.clubId, key, term: null};
+  if(TERM_FOR !== key + '|' + doc.clubId){ TERM = null; try{ TERM = await api().loadTerm(); TERM_FOR = key + '|' + doc.clubId; }catch(e){ console.warn('Term dates not loaded', e); } }
+  // a public copy saved before 28 Dec 2026 doesn't say whether the club has its own plan: keep the code's own term until the planner is next opened
+  const shared = TERM && !('custom' in TERM) && doc.term ? doc.term : TERM;
+  const term = termNow(shared || doc.term || (S.demo ? DEMO_TERM : null));
+  S.club.term = term;
   const pk = JSON.stringify(term || null);
   if(S.planKey !== pk){ S.planKey = pk; S.plan = null; }
   if(!INIT){ INIT = true;   // the app follows the child whose progress is saved on this phone

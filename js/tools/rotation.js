@@ -17,6 +17,7 @@ import api, { MODE } from '../data.js';
 import { esc, toast, modal, head } from '../ui.js';
 import { APPACTS } from '../admin-registry.js';
 import { loadScript } from '../pathways/index.js';
+import { termPos, termNow, termRunning, termWeeks, letterFor, weekendStart, anchorNo, halfMonday, dayNo, isoOf } from '../term-dates.js';
 
 const LIVE_DB = MODE !== 'demo';
 const BASE = '#/tools/rotation';
@@ -30,6 +31,7 @@ const TAB_OF = {'': 'planner', planner: 'planner', groups: 'settings', totals: '
 
 const ICON = {
   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>',
+  cal: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',
   play: '<path d="M7 4l13 8-13 8z"/>',
   save: '<path d="M5 3h11l4 4v14H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/>',
   bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
@@ -156,26 +158,19 @@ const REC_MAX = 3;   // groups per rotation
 // The club's Recreational licence (was CLUB.rec {status:'active', expires} on the old hub)
 function recActive(){ const r = CLUB && CLUB.licences && CLUB.licences.recreational; return !!(r && r.status === 'live'); }
 function recTerm(){
-  const t = (CLUB && CLUB.recTerm) || {};
+  const t = termNow((CLUB && CLUB.recTerm) || {}) || {};   // next term takes over on its own when this one finishes
   return {start:t.start || '', weeks:+t.weeks || 14, halfTerm:t.halfTerm || '', classLen:+t.classLen || 60,
     pieces:Object.assign({VT:'table', BM:'beam', BA:'bars', FT:'fasttrack'}, t.pieces || {})};
 }
-const _mon = x => { const d = new Date(x); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d; };  // weeks run Monday to Sunday
 // Which week of the club's term is it? Half term doesn't count.
 function recWeekInfo(t, today){
   today = today || new Date();
   if(!t.start) return {letter:null, label:'Add your term dates in your club plan to switch weeks automatically'};
-  const day = 86400000, start = _mon(t.start + 'T00:00:00');
-  let wk = Math.floor((today - start) / (7 * day)) + 1;
-  if(t.halfTerm){
-    const hw = Math.floor((new Date(t.halfTerm + 'T00:00:00') - start) / (7 * day)) + 1;
-    if(wk === hw) return {letter:null, label:'Half term'};
-    if(wk > hw) wk -= 1;
-  }
-  if(wk < 1) return {letter:'A', label:'Term starts ' + start.toLocaleDateString('en-GB', {day:'numeric', month:'long'})};
+  const {wk, half} = termPos(t, today);
+  if(half) return {letter:null, label:'Half term'};
+  if(wk < 1) return {letter:'A', label:'Term starts ' + new Date(t.start + 'T00:00:00').toLocaleDateString('en-GB', {day:'numeric', month:'long'})};
   if(wk > t.weeks) return {letter:null, label:'Term has finished'};
-  if(wk > t.weeks - 2) return {letter: wk === t.weeks - 1 ? 'A' : 'B', label:`Week ${wk} of ${t.weeks} (assessment)`};
-  return {letter: (wk - 1) % 2 === 0 ? 'A' : 'B', label:`Week ${wk} of ${t.weeks}`};
+  return {letter: letterFor(wk, t.weeks), label:`Week ${wk} of ${t.weeks}${wk > t.weeks - 2 ? ' (assessment)' : ''}`};
 }
 function recSettings(){
   DATA.rec = DATA.rec || {};
@@ -376,7 +371,7 @@ function renderRec(){
     <div class="card rc-card"><h2>From your club plan</h2>
       <p>Classes are <b>${t.classLen} minutes</b>: ${rule.warm} minutes warm-up, rotations, ${rule.cool} minutes cool-down. <b>This week:</b> ${recEsc(wi.label)}${wi.letter ? ` · ${weekName(wi.letter)}` : ''}.</p>
       <div class="rc-btns" style="margin:4px 0 10px"><button class="btn ghost" data-act="rp-recprint">Print term sheet</button><span class="rc-note">Both rotation weeks, class times and the term calendar on one page. Save it as a PDF for a back-up.</span></div>
-      <p class="rc-note">Week A and Week B switch on their own from your term dates. To change class length, apparatus or term dates, update your club plan in <a href="#/programmes/recreational/teach">Programmes → Recreational</a>.</p></div>
+      <p class="rc-note">Week A and Week B switch on their own from your term dates. For new dates, use <b>Start a new term</b> at the top. To change class length or apparatus, update your club plan in <a href="#/programmes/recreational/teach">Programmes → Recreational</a>.</p></div>
     <div class="card rc-card"><h2>Where each piece is in your hall</h2>
       <p class="rc-note">Forward and backward floor run at the same time (one group from each rotation), so they need two areas of floor.</p>
       <div class="rc-map"><b>Warm-up</b><select data-rc-map="warm" aria-label="Warm-up">${locOpts(R.map.warm)}</select></div>
@@ -417,17 +412,14 @@ function recPrintSheet(){
   // term calendar, Monday to Sunday weeks, half term skipped
   let cal = '', termLine = '';
   if(t.start){
-    const day = 86400000, st = new Date(t.start + 'T00:00:00'), m0 = _mon(st);
-    const hw = t.halfTerm ? Math.floor((new Date(t.halfTerm + 'T00:00:00') - m0) / (7 * day)) + 1 : 0;
-    const fd = d => d.getDate() + ' ' + d.toLocaleDateString('en-GB', {month:'short'});
-    const cells = [];
-    for(let c = 1; c <= t.weeks + (hw ? 1 : 0); c++){
-      const a = new Date(m0), b = new Date(m0); a.setDate(a.getDate() + 7 * (c - 1)); b.setDate(b.getDate() + 7 * (c - 1) + 6); const from = a < st ? st : a;
-      if(c === hw){ cells.push(`<div class="cw ht"><b>HT</b><span>${fd(from)}–${fd(b)}</span><em>Half term</em></div>`); continue; }
-      const wk = hw && c > hw ? c - 1 : c, as = wk > t.weeks - 2, L = as ? (wk === t.weeks - 1 ? 1 : 2) : ((wk - 1) % 2 === 0 ? 1 : 2);
-      cells.push(`<div class="cw ${as ? 'as' : L === 1 ? 'A' : 'B'}"><b>Wk ${wk}</b><span>${fd(from)}–${fd(b)}</span><em>Week ${L === 1 ? 'A' : 'B'}${as ? ' · Assess' : ''}</em></div>`);
-    }
-    cal = `<div class="calh">Term calendar <small>which rotation week to use · the last two weeks are assessment · weeks run Monday to Sunday</small></div><div class="cal" style="grid-template-columns:repeat(${cells.length},1fr)">${cells.join('')}</div>`;
+    const st = new Date(t.start + 'T00:00:00');
+    const cells = termWeeks(t).map(c => {
+      const span = `<span>${ntDay(c.from)}–${ntDay(c.to)}</span>`;
+      if(c.half) return `<div class="cw ht"><b>HT</b>${span}<em>Half term</em></div>`;
+      const as = c.wk > t.weeks - 2, L = letterFor(c.wk, t.weeks);
+      return `<div class="cw ${as ? 'as' : L}"><b>Wk ${c.wk}</b>${span}<em>Week ${L}${as ? ' · Assess' : ''}</em></div>`;
+    });
+    cal = `<div class="calh">Term calendar <small>which rotation week to use · the last two weeks are assessment · weeks run ${weekendStart(t.start) ? 'from the day term starts' : 'Monday to Sunday'}</small></div><div class="cal" style="grid-template-columns:repeat(${cells.length},1fr)">${cells.join('')}</div>`;
     const mo = st.getMonth(), season = mo >= 8 ? 'Autumn' : mo <= 2 ? 'Spring' : 'Summer';
     termLine = `${season} term ${st.getFullYear()} · ${t.weeks} weeks from ${st.toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long'})} · `;
   }
@@ -608,9 +600,11 @@ async function dbPutRota(data){
   S.lastJson = json;
   await fs.setDoc(fs.doc(D, 'clubs', currentClubId), {rotaJson: json, rotaUpdatedAt: fs.serverTimestamp()}, {merge: true});
   // public copy for the live screen link and the family app
-  await fs.setDoc(fs.doc(D, 'rotaLive', currentClubId), {json, clubName: (CLUB && CLUB.name) || '', term: recActive() ? JSON.stringify(recTerm()) : '', updatedAt: fs.serverTimestamp()})
+  await fs.setDoc(fs.doc(D, 'rotaLive', currentClubId), {json, clubName: (CLUB && CLUB.name) || '', term: recActive() ? JSON.stringify(publicTerm()) : '', updatedAt: fs.serverTimestamp()})
     .catch(e => console.warn('Live copy not saved', e));
 }
+// The public copy carries the whole term record (own plan or not, and next term if it's waiting) for the gym screen link and families
+function publicTerm(){ const raw = (CLUB && CLUB.recTerm) || {}, t = recTerm(); return Object.assign({}, t, {custom: !!raw.custom}, termNow(raw) === raw && raw.next ? {next: raw.next} : {}); }
 function setStatus(t){ S.status = t; const el = document.getElementById('rpSaveStatus'); if (el) el.textContent = t; }
 function scheduleAutoSave(){
   setStatus('Unsaved changes…');
@@ -726,7 +720,7 @@ function body(){
         <button class="btn ghost" data-act="rp-save">${svg('save')}<span> Save</span></button>
         <span class="rp-status" id="rpSaveStatus" role="status">${esc(S.status)}</span>
         <div class="rp-week" role="group" aria-label="Rotation week">${wk('A')}${wk('B')}</div>
-        <span class="rp-links"><a class="btn sm ghost" href="${NGL_ROTA_URL}guide/" target="_blank" rel="noopener">Instructions</a>
+        <span class="rp-links"><button class="btn sm rp-newterm" data-act="rp-newterm">${svg('cal')} Start a new term</button><a class="btn sm ghost" href="${NGL_ROTA_URL}guide/" target="_blank" rel="noopener">Instructions</a>
           <button class="btn sm ghost" data-act="rp-move">Bring data across</button>
           <button class="btn sm ghost" data-act="rp-profile">Profile</button></span>
       </div>`
@@ -1115,6 +1109,114 @@ function weeklyTotalsHTML(){
 }
 
 // ---------- Profile ----------
+// ================================================================
+// START A NEW TERM: one set of dates for both programmes. Recreational goes back to Week 1, Rotation Week A;
+// Pre-School carries on with its next theme (or any theme the club picks).
+//   Recreational → clubs/{uid}.recTerm (waits in recTerm.next while the current term is still running)
+//   Pre-School   → clubs/{uid}.plans.preschool.terms (and the family code's copy)
+// ================================================================
+const ntDay = n => new Date(n * 864e5).toLocaleDateString('en-GB', {day: 'numeric', month: 'short', timeZone: 'UTC'});
+const ntLong = s => new Date(s + 'T00:00:00').toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long'});
+const psPlan = () => (CLUB && ((CLUB.plans && CLUB.plans.preschool) || CLUB.preschoolPlan)) || null;
+const usesPre = () => DATA.groups.some(isPreGroup);
+let NT = null;   // the form while the box is open
+function ntName(start){ const m = +start.slice(5, 7); return (m >= 8 ? 'Autumn ' : m <= 3 ? 'Spring ' : 'Summer ') + start.slice(0, 4); }
+// Earlier Pre-School terms, trimmed so none runs past the new first day; later ones stay; anything the new term covers is replaced
+function ntOldTerms(P, plan, start, weeks){
+  const first = dayNo(start), last = first + (weeks + 1) * 7, rows = P.plan(plan), terms = (plan.terms || []).filter(t => t.start && t.weeks > 0), before = [], after = [];
+  terms.forEach((t, ti) => {
+    const n = dayNo(t.start);
+    if (n >= first - 13 && n <= last) return;
+    if (n > last) { after.push(t); return; }
+    const weeksKept = rows.filter(r => r.termIndex === ti && dayNo(r.date) < first - (weekendStart(start) ? 0 : 6)).length;
+    if (weeksKept) before.push(Object.assign({}, t, {weeks: weeksKept}));
+  });
+  return {before, after};
+}
+function ntNextTheme(P, plan, start, weeks){
+  if (!plan) return null;
+  const {before} = ntOldTerms(P, plan, start, weeks); if (!before.length) return null;
+  const core = P.plan(Object.assign({}, plan, {terms: before})).filter(r => !r.seasonal);
+  return core.length ? core[core.length - 1].w % 40 + 1 : plan.startWeek || 1;
+}
+function ntHalfWeeks(start, half){ return half ? Math.max(0, Math.round((halfMonday(half) - (weekendStart(start) ? anchorNo(start) + (7 - (anchorNo(start) + 3) % 7) : anchorNo(start))) / 7)) : 0; }
+function ntPrePlan(P){
+  const plan = psPlan(), t = {name: NT.name || ntName(NT.start), start: NT.start, weeks: NT.weeks, half: ntHalfWeeks(NT.start, NT.half)};
+  if (!plan) return {club: (CLUB && CLUB.name) || '', startWeek: NT.theme || 1, seasonal: false, terms: [t]};
+  const {before, after} = ntOldTerms(P, plan, NT.start, NT.weeks);
+  if (!before.length) return Object.assign({}, plan, {startWeek: NT.theme || plan.startWeek || 1, terms: [t, ...after]});
+  if (NT.theme && NT.theme !== ntNextTheme(P, plan, NT.start, NT.weeks)) t.from = NT.theme;
+  return Object.assign({}, plan, {terms: [...before, t, ...after]});
+}
+async function openNewTerm(){
+  if (!window.NGLPS) { try { await loadScript(PS_BASE + 'data.js'); } catch (e) { toast('Couldn’t load the Pre-School themes. Check your connection.', false); return; } }
+  const raw = (CLUB && CLUB.recTerm) || {}, wait = termNow(raw) === raw && raw.next;
+  NT = wait ? {name: wait.name || '', start: wait.start, weeks: +wait.weeks || 12, half: wait.halfTerm || ''} : {name: '', start: '', weeks: 12, half: ''};
+  NT.rec = recActive(); NT.pre = usesPre() || !!psPlan(); NT.theme = 0; NT.picked = false;
+  modal(`<div class="rp-dlg rp-nt" id="newTermModal"><h2>Start a new term</h2>
+    <p class="rp-note">Set the dates once. The planner, the gym screen, your coaches and your families all follow them.</p>
+    <div class="rp-row2"><label class="field"><span>First day of term</span><input type="date" id="nt_start" value="${esc(NT.start)}"></label>
+      <label class="field"><span>Teaching weeks <small>(not counting half term)</small></span><select id="nt_weeks">${[10, 11, 12, 13, 14, 15].map(w => `<option ${w === NT.weeks ? 'selected' : ''}>${w}</option>`).join('')}</select></label>
+      <label class="field"><span>Half term <small>(any day in the week off)</small></span><input type="date" id="nt_half" value="${esc(NT.half)}"></label>
+      <label class="field"><span>Term name</span><input type="text" id="nt_name" maxlength="40" placeholder="Spring 2027" value="${esc(NT.name)}"></label></div>
+    <div class="nt-prog nt-rec"><label class="nt-tick"><input type="checkbox" id="nt_rec" ${NT.rec ? 'checked' : 'disabled'}> <b>Recreational</b></label>
+      <p>${NT.rec ? 'Goes back to <b>Week 1, Rotation Week A</b>. The last two weeks are assessment.' : 'This follows your term dates once you’re on the NGL Recreational programme.'}</p></div>
+    <div class="nt-prog nt-pre"><label class="nt-tick"><input type="checkbox" id="nt_pre" ${NT.pre ? 'checked' : ''}> <b>Pre-School</b></label>
+      <label class="field"><span>Starts with</span><select id="nt_theme"></select></label><p id="nt_themenote"></p></div>
+    <div id="nt_preview"></div>
+    <p class="err" id="nt_err" role="alert"></p>
+    <div class="btn-row"><button class="btn ghost" data-close>Cancel</button><button class="btn" data-act="rp-newterm-save">Save new term</button></div></div>`);
+  ntRefresh();
+}
+function ntRefresh(){
+  const q = id => document.getElementById(id), P = window.NGLPS; if (!q('newTermModal')) return;
+  NT.start = q('nt_start').value; NT.weeks = +q('nt_weeks').value; NT.half = q('nt_half').value; NT.name = q('nt_name').value.trim(); NT.rec = q('nt_rec').checked; NT.pre = q('nt_pre').checked;
+  if (NT.start) q('nt_name').placeholder = ntName(NT.start);
+  const next = NT.start ? ntNextTheme(P, psPlan(), NT.start, NT.weeks) : null;
+  if (!NT.picked) NT.theme = next || 1;
+  q('nt_theme').innerHTML = P.THEMES.map(t => `<option value="${t.n}" ${t.n === NT.theme ? 'selected' : ''}>Week ${t.n}: ${esc(t.name)}${t.n === next ? ' (next in your plan)' : ''}</option>`).join('');
+  q('nt_theme').disabled = !NT.pre;
+  q('nt_themenote').innerHTML = next ? (NT.theme === next ? `Carries on from last term.` : `Your plan would carry on with <b>${esc(P.THEMES[next - 1].name)}</b>.`)
+    : NT.start ? 'We don’t have last term’s Pre-School plan, so choose the theme your classes are up to.' : 'Add the first day of term to see which theme is next.';
+  const box = q('nt_preview'); if (!NT.start || ntProblem()) { box.innerHTML = ''; return; }
+  const pre = {}; if (NT.pre) { const plan = ntPrePlan(P), ti = plan.terms.findIndex(t => t.start === NT.start); P.plan(plan).filter(r => r.termIndex === ti).forEach(r => pre[r.week] = r.theme.name); }
+  const raw = (CLUB && CLUB.recTerm) || {}, waits = NT.rec && termRunning(termNow(raw)) && dayNo(new Date()) < anchorNo(NT.start);
+  box.innerHTML = `${weekendStart(NT.start) ? `<p class="nt-tip">Term starts on a ${ntLong(NT.start).split(' ')[0].replace(',', '')}, so weeks count from that day. Every class has its first lesson in Week 1.</p>` : ''}
+    ${waits ? '<p class="nt-tip">Your current Recreational term carries on until it finishes, then this one takes over.</p>' : ''}
+    <div class="nt-tbl"><table><thead><tr><th>Week</th><th>Dates</th>${NT.rec ? '<th>Recreational</th>' : ''}${NT.pre ? '<th>Pre-School</th>' : ''}</tr></thead><tbody>${termWeeks({start: NT.start, weeks: NT.weeks, halfTerm: NT.half}).map(c => c.half
+      ? `<tr class="ht"><td colspan="${2 + NT.rec + NT.pre}">Half term · ${ntDay(c.from)} to ${ntDay(c.to)}</td></tr>`
+      : `<tr><td>${c.wk}</td><td>${ntDay(c.from)} to ${ntDay(c.to)}</td>${NT.rec ? `<td><span class="nt-ab ${letterFor(c.wk, NT.weeks)}">${letterFor(c.wk, NT.weeks)}</span>${c.wk > NT.weeks - 2 ? ' Assessment' : ''}</td>` : ''}${NT.pre ? `<td>${esc(pre[c.wk] || '')}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+}
+function ntProblem(){
+  if (!NT.start) return 'Please add the first day of term.';
+  if (NT.half) { const h = halfMonday(NT.half), a = anchorNo(NT.start); if (h <= a || h >= a + NT.weeks * 7) return 'Half term needs to be during the term. Check the two dates.'; }
+  if (!NT.rec && !NT.pre) return 'Tick Recreational, Pre-School or both.';
+  return '';
+}
+async function saveNewTerm(btn){
+  ntRefresh(); const bad = ntProblem(); if (bad) { dlgErr('nt_err', bad); return; }
+  dlgErr('nt_err', ''); btn.disabled = true;
+  const fields = {}, name = NT.name || ntName(NT.start), P = window.NGLPS;
+  if (NT.rec) {
+    const raw = (CLUB && CLUB.recTerm) || {}, now = termNow(raw) || {}, dates = {name, start: NT.start, weeks: NT.weeks, halfTerm: NT.half, custom: true, startBlock: 1};
+    const waits = termRunning(now) && dayNo(new Date()) < anchorNo(NT.start);
+    fields.recTerm = waits ? Object.assign({}, now, {next: dates}) : Object.assign({}, now, dates, {next: null});
+  }
+  if (NT.pre) fields.plans = {preschool: ntPrePlan(P)};
+  try {
+    if (LIVE_DB) {
+      await api.updateClub(fields);
+      if (fields.plans) { const lic = await api.licences(), code = lic.preschool && lic.preschool.code; if (code) await api.syncFamilyPlan(code, fields.plans.preschool); }
+    }
+    CLUB = Object.assign({}, CLUB, fields.recTerm ? {recTerm: fields.recTerm} : {}, fields.plans ? {plans: Object.assign({}, CLUB.plans, fields.plans)} : {});
+    if (LIVE_DB && fields.plans) { try { localStorage.ngl_ps_plan = JSON.stringify(fields.plans.preschool); } catch (_) {} }
+    document.dispatchEvent(new CustomEvent('ngl:new-term'));
+    applyRec(); recAutoWeek(true); closeDlg('newTermModal'); draw(); await saveNow();
+    toast(`${name} is set. ${NT.rec ? 'Recreational starts at Week 1, Rotation Week A. ' : ''}${NT.pre ? 'Pre-School starts with ' + P.THEMES[(NT.theme || 1) - 1].name + '.' : ''}`);
+  } catch (e) { console.error(e); btn.disabled = false; dlgErr('nt_err', 'Couldn’t save the new term. Check your connection and try again.'); }
+}
+document.addEventListener('change', e => { if (!e.target.closest || !e.target.closest('#newTermModal')) return; if (e.target.id === 'nt_theme') { NT.theme = +e.target.value; NT.picked = true; } dlgErr('nt_err', ''); ntRefresh(); });
+
 function openProfileModal(){
   modal(`<div class="rp-dlg" id="profileModal"><h2>Club Profile</h2>
     <p class="rp-note">Update your club details. These are visible to NGL administrators.</p>
@@ -1380,6 +1482,7 @@ let lastAlertMin = -999, lastFinalGoes = -999;
 function startLiveClock(){
   clearInterval(liveTimer);
   lastAlertMin = -999; lastFinalGoes = -999;
+  let liveDate = isoDay(new Date());
   function tick(){
     if (!document.getElementById('liveView')) { stopLive(); return; }
     const n = new Date();
@@ -1391,7 +1494,11 @@ function startLiveClock(){
     checkFinalGoes();
     checkPreschool();
     // re-render timeline every minute to show/hide groups as sessions start and end
-    if(n.getSeconds() === 0) renderTimeline(getTodayName());
+    if(n.getSeconds() === 0){
+      // a gym screen left on overnight moves to the new week (and the new term) by itself
+      if(liveDate !== isoDay(n)){ liveDate = isoDay(n); recAutoWeek(true); const l = document.getElementById('liveDayLabel'); if (l) l.textContent = getTodayName() + ' — ' + liveWeekName(); }
+      renderTimeline(getTodayName());
+    }
   }
   tick(); liveTimer = setInterval(tick, 1000);
 }
@@ -1720,9 +1827,8 @@ const FINAL_GOES_MAXGAP  = 5;     // a session only counts as "rotating" if the 
 let preShownFor = null;
 function preWeek(){
   const P = window.NGLPS, plan = CLUB && ((CLUB.plans && CLUB.plans.preschool) || CLUB.preschoolPlan); if(!P || !plan) return null;
-  const rows = P.plan(plan), today = P.iso(new Date()); let row = null;
-  rows.forEach(r => { if(r.date <= today) row = r; });
-  if(!row || (P.parse(today) - P.parse(row.date)) >= 7 * 86400000) return null;   // half term or holidays
+  const rows = P.plan(plan), today = isoDay(new Date()), row = rows[P.rowAt(rows, today)];
+  if(!row || today > P.endOf(row) || P.breakNow(rows, today)) return null;   // half term or holidays
   return row;
 }
 function preBoxHTML(r){
@@ -1907,6 +2013,8 @@ export const RP = {
   'rp-copylink'(b){ copyStreamLink(b); },
   'rp-move'(){ openMoveModal(); },
   'rp-move-go'(b){ moveGo(b); },
+  'rp-newterm'(){ openNewTerm(); },
+  'rp-newterm-save'(b){ saveNewTerm(b); },
   'rp-profile'(){ openProfileModal(); },
   'rp-profile-save'(b){ saveClubProfile(b); },
   'rp-feedback'(){ openFeedback(); },

@@ -323,3 +323,75 @@ def test_route_rec_guard_goes_to_recreational(page):
     page.p.locator("#weekTable tr:has(td.group-cell:text-is('Orange')) .session-chip").first.click()
     page.p.wait_for_function("location.hash === '#/tools/rotation/recreational'", timeout=5000)
     page.p.wait_for_selector("#recView .rc-slot")
+
+
+# ---------------------------------------------------------------- start a new term
+
+def new_term(pg, start, weeks, half=""):
+    pg.p.click("[data-act=rp-newterm]"); pg.p.wait_for_selector("#newTermModal")
+    pg.p.fill("#nt_start", start); pg.p.select_option("#nt_weeks", str(weeks)); pg.p.fill("#nt_half", half)
+    pg.p.dispatch_event("#nt_half", "change")
+
+
+def test_term_dates_weekend_start_and_break(page):
+    """Every class's nth lesson is week n when term starts on a Saturday, for Recreational and Pre-School alike."""
+    page.go("#/home", demo=True)
+    r = page.p.evaluate("""async () => { const T = await import('./js/term-dates.js'); const {loadScript} = await import('./js/pathways/index.js');
+        await loadScript('preschool/data.js'); const P = window.NGLPS, bad = [];
+        const run = (start, half, halfWeeks, weeks) => { const t = {start, halfTerm: half, weeks}, rows = P.plan({terms: [{start, weeks, half: halfWeeks}]});
+          const h = T.halfMonday(half), seen = {}, all = {};
+          for (let n = T.dayNo(start); n < T.dayNo(start) + (weeks + 1) * 7; n++) {
+            const iso = T.isoOf(n), d = new Date(iso + 'T12:00:00'), day = d.getDay(), p = T.termPos(t, d), brk = P.breakNow(rows, iso);
+            if (n >= h && n < h + 7) { if (!p.half || !brk || !brk.half) bad.push([iso, 'not half term']); continue; }
+            seen[day] = (seen[day] || 0) + 1; if (seen[day] > weeks) continue;
+            const row = rows[P.rowAt(rows, iso)];
+            if (p.half || p.wk !== seen[day] || !row || row.week !== seen[day] || brk) bad.push([iso, seen[day], p.wk, row && row.week, brk]); }
+          };
+        run('2027-01-02', '2027-02-15', 6, 11); run('2027-01-04', '2027-02-15', 6, 11); run('2027-04-18', '2027-05-31', 6, 13);
+        const t = {start: '2026-09-01', weeks: 14, halfTerm: '2026-10-26', next: {start: '2027-01-02', weeks: 11, halfTerm: '2027-02-15'}}, at = s => T.termNow(t, new Date(s + 'T12:00:00')).start;
+        return {bad, mid: at('2026-12-10'), hols: at('2026-12-28'), jan: at('2027-01-04'), tue: T.termPos({start: '2026-09-01'}, new Date('2026-09-07T12:00:00')).wk}; }""")
+    assert r["bad"] == []
+    assert (r["mid"], r["hols"], r["jan"]) == ("2026-09-01", "2027-01-02", "2027-01-02")
+    assert r["tue"] == 2                                          # a mid-week start still counts the next Monday as week 2
+
+
+def test_new_term_restarts_rec_and_continues_preschool(browser, base_url):
+    pg = clocked(browser, base_url, datetime.datetime(2026, 12, 28, 10, 0, 0))
+    try:
+        harness(pg)
+        # sample club: Pre-School began at week 1 four weeks ago, so the plan carries on at week 6 on 2 January
+        new_term(pg, "2027-01-02", 11, "2027-02-17")
+        t = pg.p.inner_text("#newTermModal")
+        assert "Every class has its first lesson in Week 1" in t and "carries on until it finishes" in t
+        chosen = pg.p.locator("#nt_theme option:checked").inner_text()
+        assert "(next in your plan)" in chosen
+        assert pg.p.locator("#nt_preview tbody tr").count() == 12
+        assert "15 Feb to 21 Feb" in pg.p.inner_text("#nt_preview tr.ht")
+        first = pg.p.locator("#nt_preview tbody tr").first.inner_text()
+        assert "2 Jan to 8 Jan" in first and "A" in first
+        pg.p.select_option("#nt_theme", "20")
+        assert "Superhero" in pg.p.locator("#nt_preview tbody tr").first.inner_text()
+        pg.p.click("[data-act=rp-newterm-save]")
+        pg.p.wait_for_selector("#newTermModal", state="detached")
+        club = pg.p.evaluate("JSON.parse(JSON.stringify(window.__rp._rp.club()))")
+        assert club["recTerm"]["next"]["start"] == "2027-01-02" and club["recTerm"]["pieces"]["FT"] == "fasttrack"
+        terms = club["plans"]["preschool"]["terms"]
+        assert terms[-1] == {"name": "Spring 2027", "start": "2027-01-02", "weeks": 11, "half": 6, "from": 20}
+        assert len(terms) == 2 and terms[0]["weeks"] < 14           # last term now stops when the new one starts
+        assert pg.errors == []
+    finally:
+        pg.close()
+
+
+def test_new_term_checks_the_dates(page):
+    harness(page)
+    page.p.click("[data-act=rp-newterm]"); page.p.click("[data-act=rp-newterm-save]")
+    assert "first day of term" in page.p.inner_text("#nt_err")
+    page.p.fill("#nt_start", "2027-01-02"); page.p.fill("#nt_half", "2027-08-02"); page.p.click("[data-act=rp-newterm-save]")
+    assert "during the term" in page.p.inner_text("#nt_err")
+
+
+def test_new_term_fits_a_phone(phone):
+    harness(phone); new_term(phone, "2027-01-02", 11, "2027-02-15")
+    assert phone.p.evaluate("(() => { const m = document.querySelector('.modal'); return m.scrollWidth <= m.clientWidth + 1; })()")
+    assert no_sideways(phone)
