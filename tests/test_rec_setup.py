@@ -281,3 +281,29 @@ def test_set_up_accessible(page, where):
     res = page.p.evaluate("""async () => (await axe.run(document, {resultTypes: ['violations']})).violations.filter(v => ['serious', 'critical'].includes(v.impact))
         .map(v => v.id + ': ' + v.help + ' (' + v.nodes.length + ') e.g. ' + v.nodes[0].target.join(' '))""")
     assert not res, "\n".join(res)
+
+
+# ---------- a real save (the separate TEST database, a made-up club) ----------
+def test_real_save_draft_and_coach_link(account, browser, base_url):
+    """With a real login: the draft is kept, saving clears it, and the coach link opens without a login until it's replaced."""
+    pg = account["page"]
+    pg.go("#/home")
+    r = pg.p.evaluate("""async sets => { const m = await import('./js/tools/rotation.js'), {fb} = await import('./js/firebase.js'), {A, fs, D} = await fb();
+      const id = A.currentUser.uid, me = async () => (await fs.getDoc(fs.doc(D, 'clubs', id))).data(), out = {id};
+      await m.recSource(true); const name = (await me()).name;
+      await m.recSaveDraft({step: 3, draft: '{"a":1}', base: 'x', at: new Date().toISOString()}); out.draft = (await me()).recSetup.step;
+      const map = {warm: 'Floor', cool: 'Floor', FF: 'Forward floor', BF: 'Backward floor', VT: 'Vault', BM: 'Beam', BA: 'Bars', FT: 'Fast track'};
+      await m.recSave({sets, map, warmBy: {}, pattern: null, pieces: {VT: 'table', BM: 'beam', BA: 'bars', FT: 'fasttrack'}, term: {start: '2027-01-09', weeks: 12, halfTerm: '2027-02-15'}});
+      const c = await me(); out.after = [c.recSetup, c.recTerm.start, JSON.parse(c.rotaJson).rec.classes.map(x => x.start), c.name === name];
+      out.link = await m.recCoachLink(); out.again = await m.recCoachLink(); return out; }""", [{"days": ["Monday", "Tuesday"], "times": [960, 1020], "len": 60, "groups": 6, "warm": None, "cool": None, "names": [""] * 6}])
+    assert r["draft"] == 3 and r["after"] == [None, "2027-01-09", [960, 1020], True]
+    assert r["link"] == r["again"] and r["link"].startswith("?coach=" + r["id"])
+    other = Page(browser, base_url, 390, 844)                              # a coach's phone: never signed in
+    try:
+        open_ = lambda link: (other.p.goto(f"{base_url}{link}&db=test"), other.p.wait_for_selector("#page h1", timeout=20000), other.p.inner_text("#page h1").lower())[-1]
+        assert "run your class" in open_(r["link"])
+        assert other.p.locator("[data-act=rec-run-set][data-k=day]").count() >= 2
+        new = pg.p.evaluate("async () => (await import('./js/tools/rotation.js')).recCoachLink(true)")
+        assert new != r["link"] and "replaced" in open_(r["link"]) and "run your class" in open_(new)
+    finally:
+        other.close()

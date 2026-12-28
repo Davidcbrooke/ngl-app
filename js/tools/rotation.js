@@ -427,8 +427,10 @@ export function goLive(back){
 export async function recCoachLink(renew){
   if(!CLUB.recCoach || renew){
     await putClub({recCoach:!LIVE_DB ? 'sample' : Array.from(crypto.getRandomValues(new Uint8Array(12)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('')});
-    if(LIVE_DB) await saveNow(); if(S.status === 'Save failed') throw new Error('not saved');
+    if(LIVE_DB) await saveNow();
   }
+  // only hand out a link that opens: the code has to be on the public copy too
+  if(LIVE_DB && !(await api.coachClub(currentClubId, CLUB.recCoach))){ await saveNow(); if(!(await api.coachClub(currentClubId, CLUB.recCoach))) throw new Error('not saved'); }
   return (LIVE_DB ? '?coach=' : '?demo&books&coach=') + encodeURIComponent((currentClubId || 'demo') + '.' + CLUB.recCoach);
 }
 
