@@ -493,10 +493,11 @@ function normalise(rota){
 }
 async function load(){
   S.err = '';
-  try { S.admin = await api.adminMe(); } catch (_) { S.admin = null; }
-  S.canAdmin = !!(S.admin && (S.admin.owner || (S.admin.sections || []).includes('rotation')));
+  // Who's looking and which books they have load at the same time as the rotations, so the planner opens without an extra wait
+  const who = Promise.all([(async () => api.adminMe())().catch(() => null), openPaths().then(o => !!o.recreational).catch(() => false)]).then(([admin, open]) => {
+    S.admin = admin; S.recOpen = open; S.canAdmin = !!(admin && (admin.owner || (admin.sections || []).includes('rotation')));
+  });
   S.at = Date.now();
-  S.recOpen = await openPaths().then(o => !!o.recreational).catch(() => false);
   try {
     if (!LIVE_DB) { const c = await api.club(); currentClubId = 'demo'; CLUB = demoClub(c); normalise(c.rotaJson ? JSON.parse(c.rotaJson) : demoData()); sponsorList = DEMO_SPONSORS.slice(); }
     else {
@@ -507,7 +508,8 @@ async function load(){
       normalise(rota);
       loadSponsors();
     }
-  } catch (e) { console.error(e); S.err = 'Couldn’t load your rotations just now. Check your connection and try again.'; normalise(null); return; }
+  } catch (e) { console.error(e); S.err = 'Couldn’t load your rotations just now. Check your connection and try again.'; normalise(null); await who; return; }
+  await who;
   applyRec(); recAutoWeek(false);
   mobDayIdx = DAYS.indexOf(getTodayName()); if(mobDayIdx < 0) mobDayIdx = 1;
 }
