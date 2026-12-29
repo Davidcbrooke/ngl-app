@@ -422,7 +422,7 @@ const fbApi = {
   async register(d){
     const {auth, fs, A, D} = await fb(); CLUB = null; ADMIN_ME = undefined;
     const cred = await auth.createUserWithEmailAndPassword(A, d.email, d.password);
-    await fs.setDoc(fs.doc(D, 'clubs', cred.user.uid), {name: d.name, contact: d.contact, email: d.email, bgNumber: d.bgNumber || '', phone: d.phone || '', createdAt: fs.serverTimestamp()});
+    await fs.setDoc(fs.doc(D, 'clubs', cred.user.uid), {name: d.name, contact: d.contact, email: d.email, bgNumber: d.bgNumber || '', affiliation: d.affiliation || '', affiliationOther: d.affiliationOther || '', phone: d.phone || '', createdAt: fs.serverTimestamp()});
     // Confirm-your-email link (made-up test addresses are skipped)
     if (!/@example\.com$/i.test(d.email)) auth.sendEmailVerification(cred.user).catch(e => console.warn('Verification email not sent', e.code || e));
     // Add the club to Brevo (welcome email an hour later). Live address only, never tests or sample data; a failure never stops registering.

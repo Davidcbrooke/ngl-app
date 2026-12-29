@@ -9,7 +9,7 @@ const demoClubs = [
   {id: 'demo', ...demo.club, createdAt: '2026-04-02', licences: demo.licences},
   {id: 'c2', name: 'Northgate Gymnastics Club', contact: 'Sam Patel', email: 'info@northgate.example', bgNumber: 'BG204511', createdAt: '2026-09-21',
    licences: {...DEFAULT_LICENCES, schools: {status: 'live', label: 'Licence live', band: '50–99 gymnasts', renews: '2027-09-21'}}},
-  {id: 'c3', name: 'Riverside Gym Academy', contact: 'Jo Evans', email: 'office@riverside.example', createdAt: '2026-11-24', licences: DEFAULT_LICENCES}
+  {id: 'c3', name: 'Riverside Gym Academy', contact: 'Jo Evans', email: 'office@riverside.example', affiliation: 'IGA', createdAt: '2026-11-24', licences: DEFAULT_LICENCES}
 ];
 const demoOrders = demo.orders.map(o => ({...o, clubId: 'demo', clubName: demo.club.name, status: o.status === 'paid' && o.id === 'ORD-K3M7Q' ? 'sent' : o.status}));
 const demoRes = demo.competitions.filter(c => c.reserved || c.waiting).map(c => ({id: c.ref || 'W-' + c.id, ref: c.ref, compId: c.id, clubId: 'demo', clubName: demo.club.name,

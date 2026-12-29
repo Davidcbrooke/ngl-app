@@ -83,6 +83,13 @@ a.card:hover{border-color:#cfcde3}.nav a{color:#dcdcf2}.nav a.on{color:var(--nav
 .field{display:block;margin:12px 0}.field span{display:block;font-weight:700;font-size:13px;margin-bottom:4px}
 .field input,.field textarea,.field select{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit}
 .field input:focus,.field textarea:focus{outline:none;border-color:var(--navy)}
+/* BG or non-BG club (js/affiliation.js): sign-up form */
+.aff{border:0;margin:12px 0;padding:0;min-width:0}.aff legend{font-weight:700;font-size:13px;margin-bottom:4px;padding:0}
+.aff-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.aff-opt{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;cursor:pointer}
+.aff-opt input{width:18px;height:18px;margin:0;accent-color:var(--navy);flex:none}
+.aff-opt:has(:checked){border-color:var(--navy);background:var(--wash)}.aff-opt:has(:focus-visible){outline:3px solid var(--navy);outline-offset:2px}
+.field[data-aff] select{background:#fff;min-height:44px}
 .btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 .err{color:var(--red);font-weight:600;font-size:14px;min-height:1.2em;margin:8px 0 0}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:90;padding:12px 18px;border-radius:12px;color:#fff;font-weight:700;box-shadow:0 10px 30px rgba(6,10,40,.3)}

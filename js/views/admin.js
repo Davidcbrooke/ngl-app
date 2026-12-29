@@ -3,6 +3,7 @@
 import adm, { nameKey } from '../admin-data.js';
 import { GROUPS, APPS, SCREENS, can, canApp } from '../admin-apps.js';
 import { APPACTS } from '../admin-registry.js';
+import { affiliationLabel, isNonBg, NON_BG } from '../affiliation.js';
 import { esc, gbp, date, dot, pill, tabs, head, path } from '../ui.js';
 
 const SUB = [['', 'Overview'], ['clubs', 'Clubs'], ['orders', 'Orders'], ['competitions', 'Competitions'], ['music', 'Floor music'], ['team', 'Team']];
@@ -108,6 +109,10 @@ async function team(){
     <p class="lead" style="font-size:13px;margin:10px 0 0">They get an email to set their own password, then see only the apps you ticked.</p></div>`;
 }
 
+// Interest from clubs outside British Gymnastics: asked on the sign-up form since 29 Dec 2026
+const nonBgLine = cl => { const n = cl.filter(isNonBg), by = NON_BG.map(([k]) => [k, n.filter(c => c.affiliation === k).length]).filter(x => x[1]);
+  return `<b>Non-BG clubs: ${n.length}</b>${by.length ? ' (' + by.map(([k, x]) => `${k} ${x}`).join(', ') + '). Type “non-BG” above to list them.' : '. The sign-up form has asked since 29 December 2026.'}`; };
+
 async function clubs(id, me){
   const [cl, ord, res] = await Promise.all([adm.clubs(), adm.orders(), adm.reservations()]);
   if (id) return clubPage(cl.find(c => c.id === id), me, ord, res);
@@ -116,15 +121,15 @@ async function clubs(id, me){
   const unpaidOf = c => ord.filter(o => o.clubId === c.id && !o.test && o.status === 'awaiting-payment').length;
   const placesOf = c => res.filter(r => r.clubId === c.id && r.status !== 'waiting' && r.status !== 'cancelled').reduce((n, r) => n + (+r.places || 0), 0);
   const waitOf = c => res.filter(r => r.clubId === c.id && r.status === 'waiting').length;
-  return `<div class="card"><label class="field" style="margin-top:0"><span>Find a club</span><input id="admFind" placeholder="Club name, contact, email or BG number" data-filter="#admClubs tr.c"></label>
-    <p class="lead" style="font-size:13px;margin:6px 0 10px">${cl.length} clubs. A paid book order unlocks each programme’s tools.</p>
+  return `<div class="card"><label class="field" style="margin-top:0"><span>Find a club</span><input id="admFind" placeholder="Club name, contact, email, BG number or non-BG" data-filter="#admClubs tr.c"></label>
+    <p class="lead" style="font-size:13px;margin:6px 0 10px">${cl.length} clubs. A paid book order unlocks each programme’s tools.<br>${nonBgLine(cl)}</p>
     <table id="admClubs"><tr><th>Club</th><th></th></tr>
     ${cl.map(c => { const pd = paidOf(c), un = unpaidOf(c), pl = placesOf(c), w = waitOf(c);
       const facts = [c.createdAt ? 'Joined ' + date(c.createdAt, {day: 'numeric', month: 'short'}) : '',
         pd.length ? `${pd.length} order${pd.length > 1 ? 's' : ''} paid · ${gbp(pd.reduce((n, o) => n + (+o.total || 0), 0))}` : 'No orders',
         un ? `<span style="color:#c6152e">${un} not paid</span>` : '',
         pl ? `${pl} comp place${pl > 1 ? 's' : ''} reserved` : 'No comp places reserved', w ? `${w} on a waiting list` : ''].filter(Boolean).join(' · ');
-      return `<tr class="c" data-text="${esc([c.name, c.contact, c.email, c.bgNumber].join(' ').toLowerCase())}"><td><b>${esc(c.name)}</b><br><small style="color:var(--muted)">${esc(c.contact || '')} · ${esc(c.email || '')}</small><br><small>${facts}</small></td>
+      return `<tr class="c" data-text="${esc([c.name, c.contact, c.email, c.bgNumber, affiliationLabel(c)].join(' ').toLowerCase())}"><td><b>${esc(c.name)}</b>${isNonBg(c) ? ' ' + pill(affiliationLabel(c), 'warn') : ''}<br><small style="color:var(--muted)">${esc(c.contact || '')} · ${esc(c.email || '')}</small><br><small>${facts}</small></td>
       <td><a class="btn sm ghost" href="#/admin/clubs/${esc(c.id)}">Open</a></td></tr>`; }).join('')}</table></div>`;
 }
 
@@ -133,7 +138,7 @@ async function clubPage(c, me = {}, ord = [], res = []){
   const cal = await adm.calendar();
   const mine = ord.filter(o => o.clubId === c.id), places = res.filter(r => r.clubId === c.id);
   return `<p style="margin:0 0 6px"><a href="#/admin/clubs">← All clubs</a></p><h2 style="font-size:24px">${esc(c.name)}</h2>
-  <p class="lead">${esc(c.contact || '')} · ${esc(c.email || '')}${c.phone ? ' · ' + esc(c.phone) : ''}${c.bgNumber ? ' · BG ' + esc(c.bgNumber) : ''}${(c.extraEmails || []).length ? '<br>Also emailed: ' + esc(c.extraEmails.join(', ')) : ''}
+  <p class="lead">${esc(c.contact || '')} · ${esc(c.email || '')}${c.phone ? ' · ' + esc(c.phone) : ''}${c.bgNumber ? ' · BG ' + esc(c.bgNumber) : affiliationLabel(c) ? ' · ' + esc(affiliationLabel(c)) : ''}${(c.extraEmails || []).length ? '<br>Also emailed: ' + esc(c.extraEmails.join(', ')) : ''}
   <br>Joined ${c.createdAt ? date(c.createdAt) : '–'}</p>
   <div class="grid g2"><div class="card"><h2>Orders</h2>${mine.length ? mine.map(o => `<div class="row"><div class="grow"><b>${esc(o.id)}</b><small>${date(o.date)} · ${esc(o.details)} · ${gbp(o.total)}</small></div>${statusPill(o)}</div>`).join('') : '<p class="empty">No orders.</p>'}</div>
   <div class="card"><h2>Competition places</h2>${places.length ? places.map(r => { const k = cal.find(x => x.id === r.compId) || {name: r.compId};

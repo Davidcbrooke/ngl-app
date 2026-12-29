@@ -90,6 +90,7 @@ def account(browser, base_url):
     pg.p.click("[data-mode=register]")
     pg.p.fill("#name", "AUTOTEST Gymnastics Club")
     pg.p.fill("#contact", "Auto Test")
+    pg.p.check("[name=aff][value=bg]")
     pg.p.fill("#email", email)
     pg.p.fill("#pw", pw)
     pg.p.click("#f button")
