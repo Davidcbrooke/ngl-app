@@ -293,7 +293,7 @@ const tabs = {
         : `<p class="lead">Your family code is being made. Refresh in a moment.</p>`) : `<span class="pill">The family app opens once your club is registered on the Club Hub</span>`}</div>`;
   },
   async licence(p){
-    return noFeeCard(p, 'the complete Recreational programme: lesson plans, warm-ups, your club plan, Run your class, competitions and the family app');
+    return noFeeCard(p, 'the complete Recreational programme: lesson plans, warm-ups, the set-up guide, Run your class, competitions and the family app');
   }
 };
 
